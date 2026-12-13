@@ -78,4 +78,6 @@ filterwarnings = ["error::RuntimeWarning"]
 
 [tool.coverage.run]
 source = ["app", "worker", "ai", "scripts"]
+# SQLAlchemy async runs on greenlets; without this, lines after a query look unexecuted.
+concurrency = ["thread", "greenlet"]
 branch = true

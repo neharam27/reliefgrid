@@ -17,3 +17,19 @@ One line per finished task. Gate output is pasted at the end of each phase.
 - 1.6 Chennai gazetteer: 101 places with Tamil aliases; coordinates compared with OpenStreetMap.
 - 1.7 Idempotent demo seed: 3 organizations, 28 accounts (25 volunteers), 20 camps with stock, 40 requests.
 - 1.8 Access matrix over every route: anonymous gets 401, disallowed roles get 403, unlisted public routes fail the build.
+- 1.8+ Review fix: a blank body token on a cookie refresh returned the new refresh token; now covered by a test.
+
+### Phase 1 gate (2026-12-13, Windows 11, Docker Desktop): passed
+
+```text
+docker compose down -v; docker compose up -d --build --wait
+  db, redis, elasticmq, api   healthy
+  migrate                     exited 0
+alembic current               0001 (head)
+python -m scripts.seed (x2)   3 organizations, 28 users, 25 volunteer profiles,
+                              20 camps, 80 inventory rows, 40 help requests (same both runs)
+GET /readyz                   database ok, redis ok, queue ok
+ruff check / format / mypy    clean (53 source files)
+pytest                        69 passed, 96% line and branch coverage
+pre-commit run --all-files    passed
+```
