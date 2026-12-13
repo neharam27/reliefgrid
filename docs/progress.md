@@ -40,3 +40,21 @@ pre-commit run --all-files    passed
 - 2.4 and 2.5 Worker with no-AI pipeline and dead-letter watch, plus sweeper; both run as compose services (ADR-009, ADR-010).
 - 2.6 to 2.10 Request search and nearby, status rules, atomic claim, audit trail, live events and failed-message retry. Contact numbers are hidden from volunteers who have not claimed.
 - 2.11 Proof tests: 100 concurrent claimers x 20 rounds, redelivery, sweeper recovery, poison message.
+- README, architecture and results updated.
+
+### Phase 2 gate (2026-12-13, Windows 11, Docker Desktop): passed
+
+```text
+docker compose up -d --build --wait    (over the Phase 1 database)
+  db, redis, elasticmq, api, worker, sweeper   healthy
+  migrate                                      exited 0
+alembic current                        0002 (head)
+GET /readyz                            database ok, redis ok, queue ok
+live flow                              form report -> approve -> claim -> en_route -> on_site
+                                       -> resolved; second claim 409; signed SMS accepted
+docker compose stop worker sweeper     both exit 0
+ruff check / format / mypy             clean
+pytest (fresh clone)                   433 passed, 95% line and branch coverage
+100 concurrent claims x 20 rounds      exactly one winner every round (docs/results.md)
+pre-commit run --all-files             passed
+```
