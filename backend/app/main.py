@@ -1,0 +1,40 @@
+"""Application factory: `uvicorn --factory app.main:create_app`."""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import APIRouter, FastAPI
+
+from app import health
+from app.config import Settings, get_settings
+from app.errors import register_error_handlers
+from app.logging import RequestContextMiddleware, configure_logging
+from app.resources import Resources
+
+API_PREFIX = "/api/v1"
+
+
+@asynccontextmanager
+async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
+    yield
+    await app.state.resources.close()
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level)
+
+    app = FastAPI(
+        title="ReliefGrid API",
+        version="0.1.0",
+        description="Flood-response coordination for Chennai.",
+        lifespan=_lifespan,
+    )
+    app.state.resources = Resources.create(settings)
+    app.add_middleware(RequestContextMiddleware)
+    register_error_handlers(app)
+
+    api = APIRouter(prefix=API_PREFIX)
+    app.include_router(health.router)
+    app.include_router(api)
+    return app

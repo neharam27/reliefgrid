@@ -10,3 +10,4 @@ One line per finished task. Gate output is pasted at the end of each phase.
 ## Phase 1: foundations
 
 - 1.1 Postgres 16 + PostGIS + pgvector image, compose services for db, redis and ElasticMQ with healthchecks.
+- 1.2 FastAPI skeleton: settings, JSON logs with trace_id, problem+json errors, healthz/readyz/metrics, non-root image.

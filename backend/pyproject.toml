@@ -1,0 +1,77 @@
+[project]
+name = "reliefgrid-backend"
+version = "0.1.0"
+description = "ReliefGrid API, worker and AI pipeline"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "aioboto3",
+    "alembic",
+    "asyncpg",
+    "bcrypt",
+    "fastapi",
+    "geoalchemy2",
+    "pgvector",
+    "prometheus-client",
+    "pydantic",
+    "pydantic-settings",
+    "pyjwt",
+    "redis",
+    "sqlalchemy[asyncio]",
+    "structlog",
+    "uvicorn[standard]",
+]
+
+[dependency-groups]
+dev = [
+    "httpx",
+    "mypy",
+    "pre-commit",
+    "pytest",
+    "pytest-asyncio",
+    "pytest-cov",
+    "ruff",
+    "testcontainers",
+    "time-machine",
+    "types-aiobotocore[sqs]",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "PTH", "RUF", "ASYNC", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S311"]
+"scripts/**" = ["S311"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Cookie", "fastapi.Header"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["app", "worker", "ai", "scripts", "tests"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["geoalchemy2.*", "pgvector.*", "asyncpg.*", "testcontainers.*", "aioboto3.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-markers"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+markers = ["slow: slow tests, excluded with -m 'not slow'"]
+filterwarnings = ["error::RuntimeWarning"]
+
+[tool.coverage.run]
+source = ["app", "worker", "ai", "scripts"]
+branch = true
