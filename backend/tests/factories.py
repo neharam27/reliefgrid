@@ -13,6 +13,7 @@ from app.db.models import (
     IntakeChannel,
     RawMessage,
     ReliefCamp,
+    RequestCluster,
     RequestStatus,
     UrgencyLevel,
     User,
@@ -105,3 +106,10 @@ async def make_camp(
     session.add(camp)
     await session.flush()
     return camp
+
+
+async def make_cluster(session: AsyncSession, **overrides: Any) -> RequestCluster:
+    cluster = RequestCluster(**overrides)
+    session.add(cluster)
+    await session.flush()
+    return cluster

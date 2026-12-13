@@ -9,6 +9,7 @@ from app import health
 from app.auth import routes as auth_routes
 from app.config import Settings, get_settings
 from app.errors import register_error_handlers
+from app.intake import routes as intake_routes
 from app.logging import RequestContextMiddleware, configure_logging
 from app.resources import Resources
 
@@ -37,6 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     api = APIRouter(prefix=API_PREFIX)
     api.include_router(auth_routes.router)
+    api.include_router(intake_routes.router)
     app.include_router(health.router)
     app.include_router(api)
     return app

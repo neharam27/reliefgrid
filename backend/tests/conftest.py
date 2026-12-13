@@ -89,6 +89,7 @@ def settings(database_url: str, redis_url: str, queue_url: str) -> Settings:
         aws_access_key_id="test",
         aws_secret_access_key="test",
         bcrypt_rounds=4,
+        worker_retry_delay_seconds=0,
     )
 
 
@@ -104,11 +105,13 @@ async def _truncate(resources: Resources) -> None:
     async with resources.engine.begin() as connection:
         await connection.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
     await resources.redis.flushdb()
+    await resources.queue.purge()
+    await resources.queue.purge(dead_letters=True)
 
 
 @pytest.fixture
 async def clean_state(app: FastAPI) -> AsyncIterator[None]:
-    """Leaves the database and Redis empty for the next test."""
+    """Leaves the database, Redis and queues empty for the next test."""
     yield
     await _truncate(app.state.resources)
 

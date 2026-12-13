@@ -25,6 +25,8 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://reliefgrid:reliefgrid@localhost:5433/reliefgrid"
     redis_url: str = "redis://localhost:6380/0"
+    db_pool_size: int = 10
+    db_max_overflow: int = 20
 
     # None means real AWS SQS.
     queue_endpoint_url: str | None = "http://localhost:9324"
@@ -40,6 +42,18 @@ class Settings(BaseSettings):
     bcrypt_rounds: int = 12
     cookie_secure: bool = False
     webhook_secret: SecretStr = SecretStr("local-dev-webhook-secret-change-me")
+
+    rate_limit_form_per_minute: int = 10  # per client address
+    rate_limit_webhook_per_minute: int = 120  # per sender
+
+    worker_concurrency: int = 10
+    worker_metrics_port: int = 9100
+    # Wait before a failed message is retried. Doubles each attempt, capped at a minute.
+    worker_retry_delay_seconds: int = 5
+    max_attempts: int = 5
+    sweeper_interval_seconds: int = 60
+    sweeper_pending_age_seconds: int = 120
+    sweeper_processing_timeout_seconds: int = 300
 
     llm_provider: Literal["fake", "anthropic", "openai"] = "fake"
     llm_model: str = "claude-haiku-5-5"

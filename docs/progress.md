@@ -33,3 +33,7 @@ ruff check / format / mypy    clean (53 source files)
 pytest                        69 passed, 96% line and branch coverage
 pre-commit run --all-files    passed
 ```
+
+## Phase 2: core request flow without AI
+
+- 2.1 to 2.3 Queue client, durable intake (form, signed webhooks, public status) and Redis rate limiting.

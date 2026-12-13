@@ -21,6 +21,11 @@ PUBLIC_ROUTES = {
     ("POST", "/api/v1/auth/login"),
     ("POST", "/api/v1/auth/refresh"),
     ("POST", "/api/v1/auth/logout"),
+    # Reporters have no account. The webhooks check an HMAC signature instead.
+    ("POST", "/api/v1/intake/form"),
+    ("POST", "/api/v1/intake/webhook/sms"),
+    ("POST", "/api/v1/intake/webhook/whatsapp"),
+    ("GET", "/api/v1/intake/{tracking_id}/status"),
 }
 
 

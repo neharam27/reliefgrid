@@ -2,6 +2,13 @@
 
 from prometheus_client import Counter, Histogram
 
+INTAKE_MESSAGES = Counter("intake_messages_total", "Messages accepted", ["channel"])
+ENQUEUE_FAILURES = Counter("queue_enqueue_failures_total", "Stored messages that failed to enqueue")
+WORKER_MESSAGES = Counter("worker_messages_total", "Queue messages handled", ["outcome"])
+WORKER_SECONDS = Histogram("worker_processing_seconds", "Time to process one message")
+SWEEPER_REQUEUED = Counter("sweeper_requeued_total", "Messages the sweeper put back on the queue")
+CLAIMS = Counter("claims_total", "Claim attempts", ["result"])
+
 HTTP_REQUESTS = Counter(
     "http_requests_total", "HTTP requests handled", ["method", "route", "status"]
 )

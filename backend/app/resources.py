@@ -20,7 +20,9 @@ class Resources:
 
     @classmethod
     def create(cls, settings: Settings) -> "Resources":
-        engine = build_engine(settings.database_url)
+        engine = build_engine(
+            settings.database_url, settings.db_pool_size, settings.db_max_overflow
+        )
         return cls(
             settings=settings,
             engine=engine,
@@ -30,5 +32,6 @@ class Resources:
         )
 
     async def close(self) -> None:
+        await self.queue.close()
         await self.redis.aclose()
         await self.engine.dispose()

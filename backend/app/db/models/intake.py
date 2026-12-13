@@ -35,5 +35,6 @@ class RawMessage(Base):
     tracking_code: Mapped[str] = mapped_column(unique=True)
     trace_id: Mapped[str | None]
     processing_started_at: Mapped[datetime | None]
+    requeued_at: Mapped[datetime | None]  # last time the sweeper re-enqueued it (ADR-009)
 
     __table_args__ = (Index(None, "processing_status", "received_at"),)

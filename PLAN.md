@@ -455,9 +455,9 @@ Deterministic keyword/regex extractor (English + Tanglish + a few Tamil-script k
 - **Gate:** `docker compose up` brings everything up healthy; `alembic upgrade head` succeeds; `pytest` green (auth + RBAC + migration tests); seed runs twice without errors.
 
 ### Phase 2 — Core request flow without AI (3–4 days)
-- [ ] 2.1 `queue/sqs.py`: `send(message_id, trace_id)`, `receive(max, wait=20)`, `delete`, `change_visibility`; aioboto3 with ElasticMQ endpoint locally.
-- [ ] 2.2 Intake service: in **one DB transaction** insert `raw_messages` (generate `tracking_code`, honour idempotency key); after commit, enqueue. If enqueue fails, still return 202 (the sweeper will pick it up) and log a warning plus a metric. Routes: `/intake/form` (rate-limited), `/intake/webhook/whatsapp` + `/sms` (HMAC-signed), `/intake/{id}/status` (public, returns a coarse status only, never personal data).
-- [ ] 2.3 Rate limiter (`ratelimit.py`) + tests (limit hit → 429 problem+json with `Retry-After`).
+- [x] 2.1 `queue/sqs.py`: `send(message_id, trace_id)`, `receive(max, wait=20)`, `delete`, `change_visibility`; aioboto3 with ElasticMQ endpoint locally.
+- [x] 2.2 Intake service: in **one DB transaction** insert `raw_messages` (generate `tracking_code`, honour idempotency key); after commit, enqueue. If enqueue fails, still return 202 (the sweeper will pick it up) and log a warning plus a metric. Routes: `/intake/form` (rate-limited), `/intake/webhook/whatsapp` + `/sms` (HMAC-signed), `/intake/{id}/status` (public, returns a coarse status only, never personal data).
+- [x] 2.3 Rate limiter (`ratelimit.py`) + tests (limit hit → 429 problem+json with `Retry-After`).
 - [ ] 2.4 Worker skeleton (`worker/main.py`): long-poll loop, configurable concurrency (asyncio semaphore, default 10), graceful shutdown on SIGTERM (finish in-flight, stop polling), Prometheus metrics. `pipeline.py` in **no-AI mode**: form submissions map directly to help_requests (form fields + gazetteer geocode of typed address), SMS/WhatsApp messages become `needs_review` with the raw text as description. Idempotent via the unique constraint.
 - [ ] 2.5 Sweeper (§9.2) as its own compose service (`python -m worker.sweeper`).
 - [ ] 2.6 Request queries: list with filters (status, urgency, need_type, area, bbox, since/until, text search on description), nearby (spec query, radius param capped at 25 km), detail with cluster + audit history.

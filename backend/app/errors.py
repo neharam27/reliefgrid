@@ -60,6 +60,33 @@ class ConflictError(AppError):
     title = "Conflict"
 
 
+class ClaimConflictError(ConflictError):
+    slug = "claim-conflict"
+    title = "Already taken"
+
+
+class VersionConflictError(ConflictError):
+    slug = "version-conflict"
+    title = "Changed by someone else"
+
+
+class InvalidTransitionError(ConflictError):
+    slug = "invalid-transition"
+    title = "Not possible in the current status"
+
+
+class InvalidSignatureError(AppError):
+    status = 401
+    slug = "invalid-signature"
+    title = "Invalid signature"
+
+
+class RateLimitedError(AppError):
+    status = 429
+    slug = "rate-limited"
+    title = "Too many requests"
+
+
 _HTTP_SLUGS = {
     401: "unauthorized",
     403: "forbidden",
