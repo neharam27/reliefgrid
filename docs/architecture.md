@@ -28,3 +28,39 @@ flowchart LR
 ```
 
 The diagram shows the target system. `docs/progress.md` says which parts exist today.
+
+## What runs today (Phase 2)
+
+- **Intake** writes the raw message to Postgres in one transaction, then enqueues its id. If the
+  queue is down the report is still accepted.
+- **Worker** claims the message with a conditional update, creates the request, and commits both
+  together. A redelivered message changes nothing. Without AI, every request waits for review.
+- **Sweeper** re-enqueues old pending messages and frees ones whose worker died.
+- **Request API** changes status only through a checked, conditional update with an audit entry, so
+  two people acting at once cannot both win.
+- **Events** are published to Redis after each commit. Nothing subscribes until the live dashboard.
+
+## Life of a request
+
+```mermaid
+stateDiagram-v2
+  [*] --> needs_review
+  needs_review --> open: approve
+  needs_review --> rejected: reject
+  needs_review --> merged
+  open --> claimed: claim or assign
+  open --> rejected
+  open --> merged
+  claimed --> en_route
+  en_route --> on_site
+  on_site --> resolved
+  claimed --> open: unclaim
+  en_route --> open: unclaim
+  claimed --> unreachable
+  en_route --> unreachable
+  on_site --> unreachable
+  unreachable --> open: coordinator reopens
+  resolved --> [*]
+  rejected --> [*]
+  merged --> [*]
+```

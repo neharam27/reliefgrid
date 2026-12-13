@@ -8,11 +8,18 @@ got no help. ReliefGrid aims to take every request into one durable intake, turn
 English and mixed text into structured tasks, and give coordinators, volunteers and relief camps
 one live picture.
 
-> **Status: Phase 1 of 9 (foundations) is complete.** There is no user interface yet. The plan is
-> in [PLAN.md](PLAN.md) and the running log in [docs/progress.md](docs/progress.md).
+> **Status: Phase 2 of 9 (the request flow, without AI) is complete.** There is no user interface
+> yet. The plan is in [PLAN.md](PLAN.md) and the running log in [docs/progress.md](docs/progress.md).
 
 ## What works today
 
+- Reports from a web form and from signed SMS and WhatsApp webhooks, stored before anything else,
+  with a tracking code and a public status page that shows no personal data
+- A background worker and a sweeper, so a redelivered or lost queue message neither doubles nor
+  loses a report
+- Coordinators review, approve, correct and assign; volunteers find nearby tasks and report progress
+- Claiming a task is atomic: in [100 simultaneous claims](docs/results.md), exactly one wins
+- An audit trail for every change, and reporters' phone numbers shown only to whoever is helping
 - Postgres 16 with PostGIS and pgvector, Redis, and an SQS-compatible queue with a dead-letter queue
 - A FastAPI service with JSON logs, a trace id on every request, problem+json errors, health checks
   and Prometheus metrics
@@ -58,6 +65,32 @@ Then open the API documentation at <http://127.0.0.1:8010/docs>. To stop everyth
 | Queue    | `127.0.0.1:9324`        |
 
 Change a port in `.env` if it is taken.
+
+### Try the whole flow
+
+Run these in one PowerShell window, after seeding. They report a need, approve it as the
+coordinator and claim it as a volunteer.
+
+```powershell
+$api = 'http://127.0.0.1:8010/api/v1'
+$report = Invoke-RestMethod "$api/intake/form" -Method Post -ContentType 'application/json' -Body (@{ phone = '+91 90000 00042'; description = 'Water at chest level, two elderly people upstairs'; location_text = '3rd Street, Velachery' } | ConvertTo-Json)
+```
+
+```powershell
+function Get-DemoHeaders($login) { @{ Authorization = 'Bearer ' + (Invoke-RestMethod "$api/auth/login" -Method Post -ContentType 'application/json' -Body (@{ login = $login; password = 'demo-password' } | ConvertTo-Json)).access_token } }
+$coordinator = Get-DemoHeaders 'coord@demo'
+$volunteer = Get-DemoHeaders 'boat@demo'
+```
+
+```powershell
+$request = (Invoke-RestMethod "$api/review-queue?limit=200" -Headers $coordinator) | Where-Object description -like 'Water at chest level, two elderly*' | Select-Object -Last 1
+Invoke-RestMethod "$api/requests/$($request.id)/approve" -Method Post -Headers $coordinator | Select-Object status, area, urgency
+```
+
+```powershell
+Invoke-RestMethod "$api/requests/$($request.id)/claim" -Method Post -Headers $volunteer | Select-Object status, contact_phone
+Invoke-RestMethod "$api/intake/$($report.tracking_id)/status"
+```
 
 ### Demo accounts
 
@@ -107,6 +140,7 @@ uv run --directory backend pre-commit install
 
 - [Architecture](docs/architecture.md)
 - [Decisions](docs/decisions.md): where the build differs from the plan, and why
+- [Measured results](docs/results.md)
 - [Original spec](docs/spec.md)
 
 ## Licence

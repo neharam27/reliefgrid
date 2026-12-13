@@ -1,0 +1,29 @@
+# Measured results
+
+Only numbers that were actually measured go here, with how to reproduce them.
+
+## Concurrent claim (2026-12-13, Phase 2)
+
+100 different volunteers claim the same open request at the same moment, each on its own database
+connection, against a real Postgres. Repeated 20 times.
+
+| Measure                                   | Result          |
+|-------------------------------------------|-----------------|
+| Rounds with exactly one winner            | 20 of 20        |
+| Successful claims (`200`)                 | 20 of 2,000     |
+| Refused claims (`409 claim-conflict`)     | 1,980 of 2,000  |
+| Double claims                             | 0               |
+| Peak database connections in use          | 100 in every round |
+| Time to answer all 100 (median, worst)    | 2.46 s, 5.13 s  |
+
+The times are for one laptop (Windows 11, Docker Desktop) with the requests sent in-process, so
+they show that the database handles the contention, not how fast a deployed service would be. The
+worst round was the first. Load tests with real latency figures belong to a later phase.
+
+**Does the test catch a race?** The claim was temporarily replaced with a naive "read the status,
+then write" version. In the first round all 100 volunteers were told they had the task, and the
+test failed.
+
+```powershell
+uv run --directory backend pytest tests/integration/test_concurrent_claim.py -s
+```

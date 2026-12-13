@@ -12,6 +12,7 @@ from fastapi import FastAPI
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import Settings
 from app.db.models import (
     AuditEvent,
     HelpRequest,
@@ -165,6 +166,23 @@ async def test_sweeper_recovers_a_message_that_was_never_enqueued(
     assert await Worker(resources).run_once() == [Outcome.PROCESSED]
     assert (await _reload(db, message)).processing_status is ProcessingStatus.PROCESSED
     assert len(await _requests(db)) == 1
+
+
+async def test_sweeper_tries_again_after_the_queue_was_unreachable(
+    resources: Resources, db: AsyncSession, settings: Settings
+) -> None:
+    message = await factories.make_raw_message(db, received_at=_ago(minutes=3))
+    await db.commit()
+    cut_off = Resources.create(
+        settings.model_copy(update={"queue_endpoint_url": "http://127.0.0.1:1"})
+    )
+    try:
+        assert (await sweep(cut_off)).requeued == 0
+    finally:
+        await cut_off.close()
+
+    assert (await _reload(db, message)).requeued_at is None
+    assert (await sweep(resources)).requeued == 1
 
 
 async def test_sweeper_leaves_fresh_and_just_requeued_messages(
