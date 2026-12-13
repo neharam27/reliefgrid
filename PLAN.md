@@ -451,7 +451,7 @@ Deterministic keyword/regex extractor (English + Tanglish + a few Tamil-script k
 - [x] 1.5 Auth: register (volunteer only, creates `volunteer_profiles`), login (phone + password), refresh with rotation + reuse detection (reusing a revoked refresh token revokes the whole family), `/auth/me`. `require_roles` dependency. Tests: happy paths, wrong password, inactive user, expired token, tampered token, refresh reuse attack, role denial.
 - [x] 1.6 Chennai gazetteer CSV (`ai/geocoding/data/chennai_gazetteer.csv`: name, aliases incl. Tamil script, lat, lng, type) with ≥ 60 neighbourhoods and landmarks (start from §12.2).
 - [x] 1.7 `scripts/seed.py` (idempotent): 3 organizations, users of every role with documented demo credentials (written into `.env.example`/README as **demo-only** values, e.g. `coord@demo` / `demo-password`), 25 volunteers spread across Chennai with capabilities, **20 relief camps** at real-ish locations with capacity + inventory, 40 sample requests in mixed statuses. `make seed` / compose one-off `docker compose run --rm api python -m scripts.seed`.
-- [ ] 1.8 RBAC matrix test scaffold (filled in as routes are added): iterates `app.routes`, each route declares allowed roles via a route attribute; test asserts every other role gets 401/403.
+- [x] 1.8 RBAC matrix test scaffold (filled in as routes are added): iterates `app.routes`, each route declares allowed roles via a route attribute; test asserts every other role gets 401/403.
 - **Gate:** `docker compose up` brings everything up healthy; `alembic upgrade head` succeeds; `pytest` green (auth + RBAC + migration tests); seed runs twice without errors.
 
 ### Phase 2 — Core request flow without AI (3–4 days)

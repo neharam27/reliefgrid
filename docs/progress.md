@@ -16,3 +16,4 @@ One line per finished task. Gate output is pasted at the end of each phase.
 - 1.5 Auth: register, login, refresh with rotation and reuse detection, logout, me, role guard.
 - 1.6 Chennai gazetteer: 101 places with Tamil aliases; coordinates compared with OpenStreetMap.
 - 1.7 Idempotent demo seed: 3 organizations, 28 accounts (25 volunteers), 20 camps with stock, 40 requests.
+- 1.8 Access matrix over every route: anonymous gets 401, disallowed roles get 403, unlisted public routes fail the build.
