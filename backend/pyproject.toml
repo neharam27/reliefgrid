@@ -45,6 +45,10 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "PTH", "RUF", "ASYNC", "S"]
 
+[tool.ruff.lint.isort]
+# The local alembic/ folder would otherwise make ruff treat the package as ours.
+known-third-party = ["alembic"]
+
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "S311"]
 "scripts/**" = ["S311"]

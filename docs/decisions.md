@@ -42,3 +42,18 @@ recorded here.
 - **Decision:** default host ports are API 8010, Postgres 5433, Redis 6380, ElasticMQ 9324. All are
   overridable in `.env`. Ports bind to 127.0.0.1 only.
 - **Consequences:** ReliefGrid can run next to other stacks. Container-internal ports are standard.
+
+## ADR-007: audit events carry trace_id
+
+- **Context:** the plan requires one `trace_id` to be followed from intake through to the audit log,
+  but the data model has no column for it.
+- **Decision:** add `audit_events.trace_id TEXT` in the initial migration.
+- **Consequences:** a request's whole journey can be queried, not only read from logs.
+
+## ADR-008: no `failed_retryable` processing status
+
+- **Context:** plan §9.1 step 1 selects `failed_retryable` messages, but the schema and step 10
+  only use `pending`, `processing`, `processed` and `failed`.
+- **Decision:** keep the four statuses. A retryable failure returns the message to `pending`;
+  `failed` means attempts are exhausted.
+- **Consequences:** one status enum, matching the spec.
