@@ -19,10 +19,12 @@ from app.db.models import (
     ProcessingStatus,
     RawMessage,
     RequestStatus,
+    UserRole,
 )
 from app.realtime.pubsub import CHANNEL
 from app.resources import Resources
 from tests import factories
+from tests.conftest import RoleHeaders
 from worker.main import Worker, retry_delay
 from worker.pipeline import Outcome, process_message
 from worker.sweeper import sweep
@@ -243,6 +245,33 @@ async def test_poison_message_fails_after_five_attempts_and_reaches_no_request(
     # SQS moved it to the dead-letter queue, and the monitor clears it from there.
     assert await worker.handle_dead_letters(wait_seconds=2) == 1
     assert (await _reload(db, message)).processing_status is ProcessingStatus.FAILED
+
+
+async def test_poison_message_is_visible_to_coordinators_and_can_be_requeued(
+    client: httpx.AsyncClient,
+    resources: Resources,
+    db: AsyncSession,
+    as_role: RoleHeaders,
+) -> None:
+    message = await factories.make_raw_message(
+        db, channel=IntakeChannel.WEB_FORM, form_payload={"nonsense": True}
+    )
+    await db.commit()
+    await resources.queue.send(message.id, None)
+    worker = Worker(resources)
+    for _ in range(5):
+        await worker.run_once()
+    headers = await as_role(UserRole.COORDINATOR)
+
+    [listed] = (await client.get("/api/v1/admin/failed-messages", headers=headers)).json()
+    assert (listed["id"], listed["attempts"]) == (str(message.id), 5)
+
+    await worker.run_once()  # lets the queue move the spent message to the dead letters
+    await worker.handle_dead_letters()
+    retry = await client.post(f"/api/v1/admin/failed-messages/{message.id}/retry", headers=headers)
+    assert retry.status_code == 202
+    assert await worker.run_once() == [Outcome.RETRY]
+    assert (await _reload(db, message)).attempts == 1
 
 
 async def test_dead_letter_with_attempts_left_stays_pending_for_the_sweeper(

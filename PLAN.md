@@ -465,7 +465,7 @@ Deterministic keyword/regex extractor (English + Tanglish + a few Tamil-script k
 - [x] 2.8 **Atomic claim** route using the spec's conditional UPDATE; `409 claim-conflict` with the current claimer's display name (not phone).
 - [x] 2.9 Audit service: every transition and edit writes `audit_events` with before/after JSON diffs (only changed fields).
 - [x] 2.10 Redis publisher (`realtime/pubsub.py`) called after commit for every state change (WebSocket consumer comes in Phase 3).
-- [ ] 2.11 Tests:
+- [x] 2.11 Tests:
   - **Concurrent claim:** 100 distinct volunteers, `asyncio.gather` of 100 claim requests against a real Postgres (separate connections) → exactly 1 × 200, 99 × 409, DB shows one `claimed_by`, one audit `claimed` event. Repeat the test 20× in a loop (parametrised) to catch flakiness.
   - **Redelivery:** process the same SQS message 3 times (and concurrently twice) → one help_request.
   - **Sweeper recovery:** insert a raw message without enqueueing (simulate a dropped enqueue) → run the sweeper → worker processes it. Also: a message stuck in `processing` beyond the timeout is recovered.

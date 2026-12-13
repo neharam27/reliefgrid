@@ -26,7 +26,9 @@ def postgres_container() -> PostgresContainer:
         check=True,
         capture_output=True,
     )
-    return PostgresContainer(POSTGRES_IMAGE, driver="asyncpg")
+    postgres = PostgresContainer(POSTGRES_IMAGE, driver="asyncpg")
+    # The concurrent claim test holds 100 connections at once.
+    return postgres.with_command("postgres -c max_connections=250")
 
 
 def redis_container() -> RedisContainer:
