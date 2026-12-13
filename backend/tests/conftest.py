@@ -1,7 +1,7 @@
 """Shared fixtures. Containers start only when a test asks for something that needs them."""
 
 import asyncio
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 
 import httpx
 import pytest
@@ -11,10 +11,13 @@ from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
+from app.auth.jwt import create_access_token
 from app.config import Settings
 from app.db.base import Base
+from app.db.models import UserRole
 from app.main import create_app
 from app.resources import Resources
+from tests import factories
 from tests.containers import (
     REPO_ROOT,
     elasticmq_container,
@@ -121,3 +124,18 @@ async def client(app: FastAPI, clean_state: None) -> AsyncIterator[httpx.AsyncCl
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as http:
         yield http
+
+
+RoleHeaders = Callable[[UserRole], Awaitable[dict[str, str]]]
+
+
+@pytest.fixture
+def as_role(db: AsyncSession, settings: Settings) -> RoleHeaders:
+    """`await as_role(UserRole.COORDINATOR)` gives headers for a new user with that role."""
+
+    async def headers(role: UserRole) -> dict[str, str]:
+        user = await factories.make_user(db, role)
+        await db.commit()
+        return {"Authorization": f"Bearer {create_access_token(user.id, settings)}"}
+
+    return headers

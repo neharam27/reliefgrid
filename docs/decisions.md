@@ -57,3 +57,19 @@ recorded here.
 - **Decision:** keep the four statuses. A retryable failure returns the message to `pending`;
   `failed` means attempts are exhausted.
 - **Consequences:** one status enum, matching the spec.
+
+## ADR-004: refresh tokens are opaque, rotated, and kept in an httpOnly cookie
+
+- **Context:** the spec says "JWT access and refresh tokens"; the plan leaves browser storage to be
+  chosen and asks for rotation with reuse detection.
+- **Decision:**
+  - The access token is a 15-minute JWT. The refresh token is a random string, stored only as a
+    SHA-256 hash, because it must be looked up to be revocable.
+  - Login and registration set it as an httpOnly, SameSite=Strict cookie scoped to `/api/v1/auth`,
+    and also return it in the body for non-browser clients.
+  - A refresh made with the cookie returns no refresh token in the body.
+  - Presenting an already-used token revokes every token from that login.
+  - `POST /auth/logout` is added, since a page cannot clear an httpOnly cookie itself.
+  - Login accepts a phone number or an email, because the demo accounts are email-style.
+- **Consequences:** page scripts cannot read a long-lived credential. The frontend must send only
+  one refresh at a time, or it will trip reuse detection.

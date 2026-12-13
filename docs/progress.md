@@ -12,3 +12,5 @@ One line per finished task. Gate output is pasted at the end of each phase.
 - 1.1 Postgres 16 + PostGIS + pgvector image, compose services for db, redis and ElasticMQ with healthchecks.
 - 1.2 FastAPI skeleton: settings, JSON logs with trace_id, problem+json errors, healthz/readyz/metrics, non-root image.
 - 1.3 Models for every table and the initial migration; up, down, up and model drift tested on a real container.
+- 1.4 Test harness on real Postgres, Redis and ElasticMQ containers, factories and `as_role`.
+- 1.5 Auth: register, login, refresh with rotation and reuse detection, logout, me, role guard.

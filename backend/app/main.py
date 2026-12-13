@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI
 
 from app import health
+from app.auth import routes as auth_routes
 from app.config import Settings, get_settings
 from app.errors import register_error_handlers
 from app.logging import RequestContextMiddleware, configure_logging
@@ -35,6 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_error_handlers(app)
 
     api = APIRouter(prefix=API_PREFIX)
+    api.include_router(auth_routes.router)
     app.include_router(health.router)
     app.include_router(api)
     return app
