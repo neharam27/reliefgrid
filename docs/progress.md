@@ -14,3 +14,4 @@ One line per finished task. Gate output is pasted at the end of each phase.
 - 1.3 Models for every table and the initial migration; up, down, up and model drift tested on a real container.
 - 1.4 Test harness on real Postgres, Redis and ElasticMQ containers, factories and `as_role`.
 - 1.5 Auth: register, login, refresh with rotation and reuse detection, logout, me, role guard.
+- 1.6 Chennai gazetteer: 101 places with Tamil aliases; coordinates compared with OpenStreetMap.
