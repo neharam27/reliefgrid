@@ -1,0 +1,42 @@
+#!/usr/bin/env pwsh
+# Windows equivalent of the Makefile:  .\scripts\dev.ps1 <command>
+param(
+    [Parameter(Mandatory = $true)]
+    [ValidateSet('up', 'down', 'logs', 'migrate', 'seed', 'test-backend', 'test-frontend',
+        'e2e', 'eval', 'replay', 'fmt', 'lint')]
+    [string]$Command
+)
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+
+function Invoke-Step([string]$Directory, [string]$Exe, [string[]]$Arguments) {
+    Push-Location (Join-Path $root $Directory)
+    try {
+        & $Exe @Arguments
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
+    finally { Pop-Location }
+}
+
+switch ($Command) {
+    'up' { Invoke-Step '.' docker @('compose', 'up', '-d', '--build', '--wait') }
+    'down' { Invoke-Step '.' docker @('compose', 'down') }
+    'logs' { Invoke-Step '.' docker @('compose', 'logs', '-f') }
+    'migrate' { Invoke-Step '.' docker @('compose', 'run', '--rm', 'migrate') }
+    'seed' { Invoke-Step '.' docker @('compose', 'run', '--rm', 'api', 'python', '-m', 'scripts.seed') }
+    'test-backend' { Invoke-Step 'backend' uv @('run', 'pytest') }
+    'test-frontend' { Invoke-Step 'frontend' pnpm @('test') }
+    'e2e' { Invoke-Step 'frontend' pnpm @('e2e') }
+    'eval' { Invoke-Step 'backend' uv @('run', 'python', '-m', 'ai.eval.run_eval', '--provider', 'fake') }
+    'replay' { Invoke-Step 'backend' uv @('run', 'python', '-m', 'scripts.simulate_flood') }
+    'fmt' {
+        Invoke-Step 'backend' uv @('run', 'ruff', 'format', '.')
+        Invoke-Step 'backend' uv @('run', 'ruff', 'check', '--fix', '.')
+    }
+    'lint' {
+        Invoke-Step 'backend' uv @('run', 'ruff', 'check', '.')
+        Invoke-Step 'backend' uv @('run', 'ruff', 'format', '--check', '.')
+        Invoke-Step 'backend' uv @('run', 'mypy')
+    }
+}
