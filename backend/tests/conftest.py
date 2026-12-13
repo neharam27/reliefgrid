@@ -117,6 +117,12 @@ async def clean_state(app: FastAPI) -> AsyncIterator[None]:
 
 
 @pytest.fixture
+def app_resources(app: FastAPI) -> Resources:
+    found: Resources = app.state.resources
+    return found
+
+
+@pytest.fixture
 async def db(app: FastAPI, clean_state: None) -> AsyncIterator[AsyncSession]:
     async with app.state.resources.sessions() as session:
         yield session

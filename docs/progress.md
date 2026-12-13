@@ -38,3 +38,4 @@ pre-commit run --all-files    passed
 
 - 2.1 to 2.3 Queue client, durable intake (form, signed webhooks, public status) and Redis rate limiting.
 - 2.4 and 2.5 Worker with no-AI pipeline and dead-letter watch, plus sweeper; both run as compose services (ADR-009, ADR-010).
+- 2.6 to 2.10 Request search and nearby, status rules, atomic claim, audit trail, live events and failed-message retry. Contact numbers are hidden from volunteers who have not claimed.

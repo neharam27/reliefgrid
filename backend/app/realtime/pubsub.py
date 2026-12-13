@@ -34,10 +34,14 @@ class Event(BaseModel):
     data: dict[str, Any]
 
 
-def request_event(event_type: str, request: HelpRequest) -> Event:
+def request_event(
+    event_type: str, request: HelpRequest, previous: RequestStatus | None = None
+) -> Event:
     """A snapshot. The fan-out must still strip contact details per recipient."""
     audience = ["coordinator"]
-    if request.status not in _COORDINATOR_ONLY:
+    # Volunteers also hear when something they could see is withdrawn, to drop it.
+    was_visible = previous is not None and previous not in _COORDINATOR_ONLY
+    if was_visible or request.status not in _COORDINATOR_ONLY:
         audience.append("volunteer")
     return Event(
         type=event_type,

@@ -460,11 +460,11 @@ Deterministic keyword/regex extractor (English + Tanglish + a few Tamil-script k
 - [x] 2.3 Rate limiter (`ratelimit.py`) + tests (limit hit → 429 problem+json with `Retry-After`).
 - [x] 2.4 Worker skeleton (`worker/main.py`): long-poll loop, configurable concurrency (asyncio semaphore, default 10), graceful shutdown on SIGTERM (finish in-flight, stop polling), Prometheus metrics. `pipeline.py` in **no-AI mode**: form submissions map directly to help_requests (form fields + gazetteer geocode of typed address), SMS/WhatsApp messages become `needs_review` with the raw text as description. Idempotent via the unique constraint.
 - [x] 2.5 Sweeper (§9.2) as its own compose service (`python -m worker.sweeper`).
-- [ ] 2.6 Request queries: list with filters (status, urgency, need_type, area, bbox, since/until, text search on description), nearby (spec query, radius param capped at 25 km), detail with cluster + audit history.
-- [ ] 2.7 State machine (§6.1) + `transition()` + routes: approve, reject, status, unclaim, assign, PATCH with version.
-- [ ] 2.8 **Atomic claim** route using the spec's conditional UPDATE; `409 claim-conflict` with the current claimer's display name (not phone).
-- [ ] 2.9 Audit service: every transition and edit writes `audit_events` with before/after JSON diffs (only changed fields).
-- [ ] 2.10 Redis publisher (`realtime/pubsub.py`) called after commit for every state change (WebSocket consumer comes in Phase 3).
+- [x] 2.6 Request queries: list with filters (status, urgency, need_type, area, bbox, since/until, text search on description), nearby (spec query, radius param capped at 25 km), detail with cluster + audit history.
+- [x] 2.7 State machine (§6.1) + `transition()` + routes: approve, reject, status, unclaim, assign, PATCH with version.
+- [x] 2.8 **Atomic claim** route using the spec's conditional UPDATE; `409 claim-conflict` with the current claimer's display name (not phone).
+- [x] 2.9 Audit service: every transition and edit writes `audit_events` with before/after JSON diffs (only changed fields).
+- [x] 2.10 Redis publisher (`realtime/pubsub.py`) called after commit for every state change (WebSocket consumer comes in Phase 3).
 - [ ] 2.11 Tests:
   - **Concurrent claim:** 100 distinct volunteers, `asyncio.gather` of 100 claim requests against a real Postgres (separate connections) → exactly 1 × 200, 99 × 409, DB shows one `claimed_by`, one audit `claimed` event. Repeat the test 20× in a loop (parametrised) to catch flakiness.
   - **Redelivery:** process the same SQS message 3 times (and concurrently twice) → one help_request.
