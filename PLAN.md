@@ -444,7 +444,7 @@ Deterministic keyword/regex extractor (English + Tanglish + a few Tamil-script k
 - **Gate:** repo has a clean first commit; pre-commit runs.
 
 ### Phase 1 — Foundations (2–3 days)
-- [ ] 1.1 Postgres image (§3.2) + `docker-compose.yml` with `db`, `redis`, `elasticmq` (config file creating `intake` queue + `intake-dlq` with redrive `maxReceiveCount=5`, visibility timeout 60 s), healthchecks on all services.
+- [x] 1.1 Postgres image (§3.2) + `docker-compose.yml` with `db`, `redis`, `elasticmq` (config file creating `intake` queue + `intake-dlq` with redrive `maxReceiveCount=5`, visibility timeout 60 s), healthchecks on all services.
 - [ ] 1.2 Backend skeleton: `uv` project, FastAPI app factory, `Settings`, structlog JSON logging with `trace_id` middleware (reads `X-Trace-Id` or generates one, echoes it in the response), problem+json error handlers, `/healthz`, `/readyz`, `/metrics`. Backend Dockerfile (multi-stage, non-root user, `uv sync --frozen`).
 - [ ] 1.3 SQLAlchemy models for **every** table in §6 + Alembic async env + initial migration (`CREATE EXTENSION` for postgis, vector, pgcrypto; enums; indexes incl. GIST and HNSW). Test: migrate up, down, up again on a testcontainer.
 - [ ] 1.4 Test harness: `conftest.py` with a session-scoped Postgres testcontainer (our image), Redis and ElasticMQ containers; per-test transaction rollback or truncate; `factories.py` for users, requests, camps; an `AsyncClient` fixture; auth helper `as_role(role)`.

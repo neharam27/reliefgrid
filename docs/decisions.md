@@ -26,3 +26,19 @@ recorded here.
   doubles as the eval baseline.
 - **Consequences:** `docker compose up` works with no secrets. Real-model quality is only measured
   by an explicit, approved eval run.
+
+## ADR-005: database image built on the official postgres image
+
+- **Context:** the plan builds on `postgis/postgis:16-3.4`. That image is Debian bullseye, and
+  `apt.postgresql.org` no longer serves `bullseye-pgdg`, so installing pgvector fails.
+- **Decision:** build from `postgres:16-bookworm` and install `postgresql-16-postgis-3` and
+  `postgresql-16-pgvector` from the PostgreSQL package repository.
+- **Consequences:** same Postgres major version and extensions. No preinstalled tiger or topology
+  schemas, and extensions are created only by the migration.
+
+## ADR-006: host ports avoid common defaults
+
+- **Context:** ports 8000, 3000, 9090 and 6379 are often taken by other local projects.
+- **Decision:** default host ports are API 8010, Postgres 5433, Redis 6380, ElasticMQ 9324. All are
+  overridable in `.env`. Ports bind to 127.0.0.1 only.
+- **Consequences:** ReliefGrid can run next to other stacks. Container-internal ports are standard.

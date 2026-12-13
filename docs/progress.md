@@ -6,3 +6,7 @@ One line per finished task. Gate output is pasted at the end of each phase.
 
 - 0.1 to 0.5: repository, docs skeleton, pre-commit, `.env.example`, Makefile and `scripts/dev.ps1`.
   Targets that need code from later phases (frontend, eval, replay) exist but cannot run yet.
+
+## Phase 1: foundations
+
+- 1.1 Postgres 16 + PostGIS + pgvector image, compose services for db, redis and ElasticMQ with healthchecks.
