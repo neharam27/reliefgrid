@@ -265,3 +265,13 @@ async def test_require_roles_without_token_returns_401(
     response = await coordinator_only.get("/coordinators")
     assert response.status_code == 401
     assert response.json()["type"] == "unauthorized"
+
+
+@pytest.mark.parametrize("body", [{"refresh_token": ""}, {"refresh_token": None}, {}])
+async def test_refresh_by_cookie_with_blank_body_token_never_exposes_the_new_token(
+    client: httpx.AsyncClient, body: dict[str, Any]
+) -> None:
+    await _register(client)
+    response = await client.post("/api/v1/auth/refresh", json=body)
+    assert response.status_code == 200
+    assert response.json()["refresh_token"] is None

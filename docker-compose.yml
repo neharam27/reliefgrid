@@ -9,6 +9,10 @@ x-backend-env: &backend-env
   WEBHOOK_SECRET: ${WEBHOOK_SECRET:-local-dev-webhook-secret-change-me}
   LLM_PROVIDER: ${LLM_PROVIDER:-fake}
   LLM_MODEL: ${LLM_MODEL:-claude-haiku-5-5}
+  ACCESS_TOKEN_TTL_MINUTES: ${ACCESS_TOKEN_TTL_MINUTES:-15}
+  REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-7}
+  BCRYPT_ROUNDS: ${BCRYPT_ROUNDS:-12}
+  COOKIE_SECURE: ${COOKIE_SECURE:-false}
   # Container-to-container addresses; the .env values are for processes on the host.
   DATABASE_URL: postgresql+asyncpg://reliefgrid:reliefgrid@db:5432/reliefgrid
   REDIS_URL: redis://redis:6379/0

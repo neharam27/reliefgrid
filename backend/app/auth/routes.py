@@ -87,7 +87,7 @@ async def refresh(
     user, replacement = await service.rotate_refresh_token(session, settings, token)
     # A cookie caller is a browser: never hand the long-lived token to page scripts.
     return _token_response(
-        response, settings, user, replacement, expose_refresh_token=from_body is not None
+        response, settings, user, replacement, expose_refresh_token=bool(from_body)
     )
 
 

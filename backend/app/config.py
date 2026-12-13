@@ -1,6 +1,7 @@
 """Application settings, read from the environment and an optional .env file."""
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal, Self
 
 from pydantic import SecretStr, model_validator
@@ -8,10 +9,14 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _PLACEHOLDER_MARKER = "change-me"
 _MIN_SECRET_LENGTH = 32
+# Anchored to this file, so the working directory never decides which .env is read.
+_BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=(_BACKEND_DIR.parent / ".env", _BACKEND_DIR / ".env"), extra="ignore"
+    )
 
     environment: Literal["local", "test", "dev", "prod"] = "local"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
