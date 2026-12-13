@@ -13,6 +13,14 @@ x-backend-env: &backend-env
   REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-7}
   BCRYPT_ROUNDS: ${BCRYPT_ROUNDS:-12}
   COOKIE_SECURE: ${COOKIE_SECURE:-false}
+  RATE_LIMIT_FORM_PER_MINUTE: ${RATE_LIMIT_FORM_PER_MINUTE:-10}
+  RATE_LIMIT_WEBHOOK_PER_MINUTE: ${RATE_LIMIT_WEBHOOK_PER_MINUTE:-120}
+  WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-10}
+  WORKER_RETRY_DELAY_SECONDS: ${WORKER_RETRY_DELAY_SECONDS:-5}
+  MAX_ATTEMPTS: ${MAX_ATTEMPTS:-5}
+  SWEEPER_INTERVAL_SECONDS: ${SWEEPER_INTERVAL_SECONDS:-60}
+  SWEEPER_PENDING_AGE_SECONDS: ${SWEEPER_PENDING_AGE_SECONDS:-120}
+  SWEEPER_PROCESSING_TIMEOUT_SECONDS: ${SWEEPER_PROCESSING_TIMEOUT_SECONDS:-300}
   # Container-to-container addresses; the .env values are for processes on the host.
   DATABASE_URL: postgresql+asyncpg://reliefgrid:reliefgrid@db:5432/reliefgrid
   REDIS_URL: redis://redis:6379/0
@@ -96,6 +104,54 @@ services:
         - python
         - -c
         - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=4)"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  worker:
+    build: ./backend
+    image: reliefgrid-backend
+    command: ["python", "-m", "worker.main"]
+    environment: *backend-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      elasticmq:
+        condition: service_healthy
+    stop_grace_period: 40s # lets in-flight messages finish
+    healthcheck:
+      # The metrics port answers only while the process is alive.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9100/metrics', timeout=4)"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  sweeper:
+    build: ./backend
+    image: reliefgrid-backend
+    command: ["python", "-m", "worker.sweeper"]
+    environment: *backend-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      elasticmq:
+        condition: service_healthy
+    stop_grace_period: 40s # lets in-flight messages finish
+    healthcheck:
+      # The metrics port answers only while the process is alive.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9100/metrics', timeout=4)"
       interval: 5s
       timeout: 5s
       retries: 20

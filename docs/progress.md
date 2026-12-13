@@ -37,3 +37,4 @@ pre-commit run --all-files    passed
 ## Phase 2: core request flow without AI
 
 - 2.1 to 2.3 Queue client, durable intake (form, signed webhooks, public status) and Redis rate limiting.
+- 2.4 and 2.5 Worker with no-AI pipeline and dead-letter watch, plus sweeper; both run as compose services (ADR-009, ADR-010).

@@ -10,7 +10,11 @@ from sqlalchemy.ext.asyncio import (
 
 def build_engine(database_url: str, pool_size: int = 10, max_overflow: int = 20) -> AsyncEngine:
     return create_async_engine(
-        database_url, pool_pre_ping=True, pool_size=pool_size, max_overflow=max_overflow
+        database_url,
+        pool_pre_ping=True,
+        pool_size=pool_size,
+        max_overflow=max_overflow,
+        hide_parameters=True,  # keeps phone numbers and message text out of error logs
     )
 
 

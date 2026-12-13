@@ -1,10 +1,10 @@
 import uuid
 from datetime import datetime
 
-from geoalchemy2 import Geography, WKBElement
+from geoalchemy2 import Geography, Geometry, WKBElement
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import REAL, ForeignKey, Index, text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import REAL, ForeignKey, Index, cast, func, text
+from sqlalchemy.orm import Mapped, column_property, mapped_column
 
 from app.db.base import Base, created_at, empty_text_array, updated_at, uuid_pk
 from app.db.geo import SRID
@@ -56,6 +56,9 @@ class HelpRequest(Base):
     is_spam: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
     review_reasons: Mapped[list[str]] = empty_text_array()
     embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIMENSIONS))
+    # Read-only coordinates, computed by the database on load.
+    lat: Mapped[float | None] = column_property(func.ST_Y(cast(location, Geometry)))
+    lng: Mapped[float | None] = column_property(func.ST_X(cast(location, Geometry)))
     status: Mapped[RequestStatus] = mapped_column(
         REQUEST_STATUS,
         default=RequestStatus.NEEDS_REVIEW,

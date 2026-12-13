@@ -1,0 +1,56 @@
+"""Publishes state changes on Redis. The WebSocket fan-out subscribes in Phase 3.
+
+Always call this after the commit, so a subscriber that reads back sees the change.
+A lost event only delays a screen update (clients refetch on reconnect), so publishing
+never fails the operation that caused it.
+"""
+
+import asyncio
+import uuid
+from datetime import UTC, datetime
+from typing import Any
+
+import structlog
+from pydantic import BaseModel, Field
+from redis.asyncio import Redis
+
+from app.db.models import HelpRequest, RequestStatus
+from app.requests.schemas import RequestOut
+
+CHANNEL = "rg:events"
+_PUBLISH_TIMEOUT_SECONDS = 1.0
+# Volunteers never receive requests that have not passed review.
+_COORDINATOR_ONLY = {RequestStatus.NEEDS_REVIEW, RequestStatus.REJECTED, RequestStatus.MERGED}
+
+log = structlog.get_logger(__name__)
+
+
+class Event(BaseModel):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4)
+    type: str
+    ts: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    trace_id: str | None
+    audience: list[str]
+    data: dict[str, Any]
+
+
+def request_event(event_type: str, request: HelpRequest) -> Event:
+    """A snapshot. The fan-out must still strip contact details per recipient."""
+    audience = ["coordinator"]
+    if request.status not in _COORDINATOR_ONLY:
+        audience.append("volunteer")
+    return Event(
+        type=event_type,
+        trace_id=request.trace_id,
+        audience=audience,
+        data=RequestOut.model_validate(request).model_dump(mode="json"),
+    )
+
+
+async def publish(redis: Redis, event: Event) -> None:
+    try:
+        await asyncio.wait_for(
+            redis.publish(CHANNEL, event.model_dump_json()), _PUBLISH_TIMEOUT_SECONDS
+        )
+    except Exception:
+        log.warning("events.publish_failed", event_type=event.type, exc_info=True)

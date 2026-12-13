@@ -108,6 +108,19 @@ async def make_camp(
     return camp
 
 
+async def make_raw_message(session: AsyncSession, **overrides: Any) -> RawMessage:
+    values: dict[str, Any] = {
+        "channel": IntakeChannel.SMS,
+        "body": "Velachery la thanni, help venum",
+        "sender_phone": "+919000000042",
+        "tracking_code": f"RG-T{uuid.uuid4().hex[:7].upper()}",
+    }
+    message = RawMessage(**(values | overrides))
+    session.add(message)
+    await session.flush()
+    return message
+
+
 async def make_cluster(session: AsyncSession, **overrides: Any) -> RequestCluster:
     cluster = RequestCluster(**overrides)
     session.add(cluster)

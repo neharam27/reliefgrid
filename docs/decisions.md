@@ -73,3 +73,22 @@ recorded here.
   - Login accepts a phone number or an email, because the demo accounts are email-style.
 - **Consequences:** page scripts cannot read a long-lived credential. The frontend must send only
   one refresh at a time, or it will trip reuse detection.
+
+## ADR-009: `raw_messages.requeued_at` for the sweeper
+
+- **Context:** the sweeper re-enqueues old pending messages. Judged by `received_at` alone, a message
+  behind a slow queue would be enqueued again every minute.
+- **Decision:** add `requeued_at` (migration 0002). The sweeper picks messages by
+  `coalesce(requeued_at, received_at)`, stamps them under `FOR UPDATE SKIP LOCKED`, commits, then
+  enqueues. A failed enqueue clears the stamp.
+- **Consequences:** each overdue message is enqueued at most once per age window, even with several
+  sweepers. Duplicates remain harmless because processing is idempotent.
+
+## ADR-010: without AI, every submission goes to review
+
+- **Context:** Phase 2 has no extraction, so nothing has judged urgency or whether a report is real.
+  Form reports could be published to volunteers directly, but Phase 3's flow expects review.
+- **Decision:** all channels create requests as `needs_review`, urgency `medium`, with the reason
+  "Not yet assessed" and review flags (`low_ai_confidence`, plus `no_location` when it applies). A
+  map pin has geocode confidence 1.0; a place name found in typed text has 0.7.
+- **Consequences:** no unassessed report reaches volunteers. Phase 4 replaces `worker/interpret.py`.
