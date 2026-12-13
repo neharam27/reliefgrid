@@ -14,9 +14,9 @@ from app.db.base import Base
 from tests.conftest import alembic_config
 
 
-def _query(database_url: str, sql: str) -> list[Any]:
+def _query(url: str, sql: str) -> list[Any]:
     async def run() -> list[Any]:
-        engine = create_async_engine(database_url)
+        engine = create_async_engine(url)
         async with engine.connect() as connection:
             rows = (await connection.execute(text(sql))).scalars().all()
         await engine.dispose()
@@ -25,27 +25,31 @@ def _query(database_url: str, sql: str) -> list[Any]:
     return asyncio.run(run())
 
 
-def _tables(database_url: str) -> set[str]:
-    return set(
-        _query(database_url, "SELECT tablename FROM pg_tables WHERE schemaname = 'public'")
-    ) - {"spatial_ref_sys", "alembic_version"}
+def _tables(url: str) -> set[str]:
+    return set(_query(url, "SELECT tablename FROM pg_tables WHERE schemaname = 'public'")) - {
+        "spatial_ref_sys",
+        "alembic_version",
+    }
 
 
-def test_migration_up_down_up_succeeds(database_url: str) -> None:
-    config = alembic_config(database_url)
+def test_migration_up_down_up_succeeds(migration_database_url: str) -> None:
+    config = alembic_config(migration_database_url)
     command.upgrade(config, "head")
-    assert _tables(database_url) == set(Base.metadata.tables)
+    assert _tables(migration_database_url) == set(Base.metadata.tables)
 
     command.downgrade(config, "base")
-    assert _tables(database_url) == set()
-    assert _query(database_url, "SELECT typname FROM pg_type WHERE typname = 'user_role'") == []
+    assert _tables(migration_database_url) == set()
+    assert (
+        _query(migration_database_url, "SELECT typname FROM pg_type WHERE typname = 'user_role'")
+        == []
+    )
 
     command.upgrade(config, "head")
-    assert _tables(database_url) == set(Base.metadata.tables)
+    assert _tables(migration_database_url) == set(Base.metadata.tables)
 
 
-def test_migration_matches_models(database_url: str) -> None:
-    command.upgrade(alembic_config(database_url), "head")
+def test_migration_matches_models(migration_database_url: str) -> None:
+    command.upgrade(alembic_config(migration_database_url), "head")
 
     def diff(connection: Connection) -> list[Any]:
         context = MigrationContext.configure(
@@ -60,7 +64,7 @@ def test_migration_matches_models(database_url: str) -> None:
         return list(compare_metadata(context, Base.metadata))
 
     async def run() -> list[Any]:
-        engine = create_async_engine(database_url)
+        engine = create_async_engine(migration_database_url)
         async with engine.connect() as connection:
             result = await connection.run_sync(diff)
         await engine.dispose()
@@ -69,10 +73,12 @@ def test_migration_matches_models(database_url: str) -> None:
     assert asyncio.run(run()) == []
 
 
-def test_migration_creates_required_indexes(database_url: str) -> None:
-    command.upgrade(alembic_config(database_url), "head")
+def test_migration_creates_required_indexes(migration_database_url: str) -> None:
+    command.upgrade(alembic_config(migration_database_url), "head")
     definitions = "\n".join(
-        _query(database_url, "SELECT indexdef FROM pg_indexes WHERE schemaname = 'public'")
+        _query(
+            migration_database_url, "SELECT indexdef FROM pg_indexes WHERE schemaname = 'public'"
+        )
     )
     for fragment in (
         "USING gist (location)",
