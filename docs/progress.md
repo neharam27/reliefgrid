@@ -65,3 +65,8 @@ pre-commit run --all-files             passed
 - SMS and WhatsApp reports are located by the place they name; approval needs a location (ADR-011).
 - Login attempts are limited (ADR-012).
 - 456 tests passed, 95% line and branch coverage; checked live on a new stack.
+
+## Phase 3: design system, coordinator dashboard, live updates
+
+- 3.1 Vite, React and strict TypeScript with Tailwind, ESLint, Prettier and Vitest; a `frontend` compose service.
+- 3.2 Two themes with a contrast test, and the shared components needed so far (ADR-013).

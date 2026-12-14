@@ -114,3 +114,12 @@ recorded here.
     address. It is not limited per account alone, so a stranger cannot lock a coordinator out.
 - **Consequences:** someone using many addresses can still guess slowly. Behind a proxy the API must
   be told to trust it (`FORWARDED_ALLOW_IPS`), or all visitors share one limit.
+
+## ADR-013: which shared components wait for their phase
+
+- **Context:** the design system lists every shared component, including ones with nothing to do yet.
+- **Decision:** `SyncIndicator` arrives with the offline outbox (Phase 5), `LanguageToggle` with
+  translations (Phase 6) and `ClusterHullLayer` with duplicate clusters (Phase 4). Components follow
+  the shadcn pattern (local source over Radix primitives) and are written by hand, so no generator
+  output needs maintaining.
+- **Consequences:** no dead controls in the interface.

@@ -1,0 +1,102 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-elev: var(--bg-elev);
+  --color-glass: var(--bg-glass);
+  --color-line: var(--border);
+  --color-ink: var(--text);
+  --color-dim: var(--text-dim);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-danger-ink: var(--danger-ink);
+  --color-critical: var(--u-critical);
+  --color-high: var(--u-high);
+  --color-medium: var(--u-medium);
+  --color-low: var(--u-low);
+  --color-critical-ink: var(--critical-ink);
+  --color-high-ink: var(--high-ink);
+  --color-medium-ink: var(--medium-ink);
+  --color-low-ink: var(--low-ink);
+  --font-sans: 'Inter', 'Noto Sans Tamil', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --radius-panel: 12px;
+  --radius-control: 8px;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button:not(:disabled),
+[role='button'] {
+  cursor: pointer;
+}
+
+@utility glass {
+  background: var(--bg-glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  backdrop-filter: blur(12px);
+}
+
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The ring around critical requests on the map. */
+.pulse-ring {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 2px solid var(--u-critical);
+  pointer-events: none;
+  animation: pulse-ring 2s ease-out infinite;
+}
+
+@keyframes pulse-ring {
+  from {
+    transform: scale(0.45);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-ring {
+    animation: none;
+  }
+  * {
+    transition-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* MapLibre's own controls, matched to the theme. */
+:root[data-theme='command'] .maplibregl-ctrl-attrib {
+  background: var(--bg-glass);
+}
+:root[data-theme='command'] .maplibregl-ctrl-attrib,
+:root[data-theme='command'] .maplibregl-ctrl-attrib a {
+  color: var(--text-dim);
+}

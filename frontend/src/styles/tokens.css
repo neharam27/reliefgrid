@@ -1,0 +1,42 @@
+/* Two looks: "command" for the control room, "field" for phones in daylight.
+   Text colours are checked against WCAG AA in tests/unit/tokens.test.ts. */
+:root {
+  --u-critical: #ef4444;
+  --u-high: #f97316;
+  --u-medium: #eab308;
+  --u-low: #22c55e;
+}
+
+:root[data-theme='command'] {
+  color-scheme: dark;
+  --bg: #070b14;
+  --bg-elev: #0e1524;
+  --bg-glass: rgba(14, 21, 36, 0.78);
+  --border: #1e293b;
+  --text: #e6edf7;
+  --text-dim: #8a9bb5;
+  --accent: #38bdf8;
+  --accent-ink: #04111d;
+  --danger-ink: #fca5a5;
+  --critical-ink: #fca5a5;
+  --high-ink: #fdba74;
+  --medium-ink: #fde047;
+  --low-ink: #86efac;
+}
+
+:root[data-theme='field'] {
+  color-scheme: light;
+  --bg: #f7f9fc;
+  --bg-elev: #ffffff;
+  --bg-glass: rgba(255, 255, 255, 0.86);
+  --border: #d8e0ea;
+  --text: #0b1220;
+  --text-dim: #4a5a70;
+  --accent: #0369a1;
+  --accent-ink: #ffffff;
+  --danger-ink: #b91c1c;
+  --critical-ink: #991b1b;
+  --high-ink: #9a3412;
+  --medium-ink: #713f12;
+  --low-ink: #166534;
+}

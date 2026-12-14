@@ -475,8 +475,8 @@ Deterministic keyword/regex extractor (English + Tanglish + a few Tamil-script k
 - **Gate:** all of the above green. Write the concurrent-claim result into `docs/results.md` (first real number!).
 
 ### Phase 3 — Design system, coordinator dashboard, real-time (5–6 days)
-- [ ] 3.1 Frontend scaffold: Vite + React + TS strict + pnpm, Tailwind + shadcn init, ESLint + Prettier, Vitest + RTL + MSW, Playwright config, path aliases (`@/`). Frontend dev service in compose (proxy `/api` and `/api/v1/ws` to the API).
-- [ ] 3.2 **Design system** (§5): tokens, two themes, fonts, all shared components in §5.3 with Vitest tests for logic-bearing ones (`UrgencyBadge` renders icon + text, `ConfidenceBar` thresholds, `TimeAgo`).
+- [x] 3.1 Frontend scaffold: Vite + React + TS strict + pnpm, Tailwind + shadcn init, ESLint + Prettier, Vitest + RTL + MSW, Playwright config, path aliases (`@/`). Frontend dev service in compose (proxy `/api` and `/api/v1/ws` to the API).
+- [x] 3.2 **Design system** (§5): tokens, two themes, fonts, all shared components in §5.3 with Vitest tests for logic-bearing ones (`UrgencyBadge` renders icon + text, `ConfidenceBar` thresholds, `TimeAgo`).
 - [ ] 3.3 API layer: `scripts/export_openapi.py` → `openapi-typescript` → typed client; auth store (Zustand) with access token in memory and refresh token in an httpOnly cookie **or** localStorage (pick httpOnly cookie on `/auth/refresh` path; document in ADR-004); silent refresh on 401; route guards by role.
 - [ ] 3.4 WebSocket server (`realtime/ws.py`): auth on connect, per-connection role/location filter, Redis subscriber task fanning out to connections, heartbeat. Tests: an authenticated client receives `request.created` after an intake; an unauthenticated one is closed with 4401; a volunteer doesn't receive far-away requests.
 - [ ] 3.5 `lib/ws.ts`: singleton connection, backoff + jitter, `LiveDot` status, event → query cache patching, refetch on reconnect.
