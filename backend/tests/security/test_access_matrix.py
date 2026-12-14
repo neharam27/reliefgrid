@@ -26,6 +26,9 @@ PUBLIC_ROUTES = {
     ("POST", "/api/v1/intake/webhook/sms"),
     ("POST", "/api/v1/intake/webhook/whatsapp"),
     ("GET", "/api/v1/intake/{tracking_id}/status"),
+    # Needed before anyone signs in. No personal data.
+    ("GET", "/api/v1/public/config"),
+    ("GET", "/api/v1/public/places"),
 }
 
 

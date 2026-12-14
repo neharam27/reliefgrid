@@ -70,3 +70,4 @@ pre-commit run --all-files             passed
 
 - 3.1 Vite, React and strict TypeScript with Tailwind, ESLint, Prettier and Vitest; a `frontend` compose service.
 - 3.2 Two themes with a contrast test, and the shared components needed so far (ADR-013).
+- Backend for the dashboard: /camps, /volunteers/active, /stats/overview, /public/config and /public/places.

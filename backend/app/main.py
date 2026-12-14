@@ -7,13 +7,17 @@ from fastapi import APIRouter, FastAPI
 
 from app import health
 from app.auth import routes as auth_routes
+from app.camps import routes as camp_routes
 from app.config import Settings, get_settings
 from app.errors import register_error_handlers
 from app.intake import admin_routes
 from app.intake import routes as intake_routes
 from app.logging import RequestContextMiddleware, configure_logging
+from app.public import routes as public_routes
 from app.requests import routes as request_routes
 from app.resources import Resources
+from app.stats import routes as stats_routes
+from app.volunteers import routes as volunteer_routes
 
 API_PREFIX = "/api/v1"
 
@@ -43,6 +47,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(intake_routes.router)
     api.include_router(request_routes.router)
     api.include_router(admin_routes.router)
+    api.include_router(camp_routes.router)
+    api.include_router(volunteer_routes.router)
+    api.include_router(stats_routes.router)
+    api.include_router(public_routes.router)
     app.include_router(health.router)
     app.include_router(api)
     return app

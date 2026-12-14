@@ -83,3 +83,18 @@ def nearest_area(lat: float, lng: float) -> str | None:
     areas = [p for p in load_gazetteer() if p.type == "neighbourhood"]
     closest = min(areas, key=lambda place: _distance_km(lat, lng, place))
     return closest.name if _distance_km(lat, lng, closest) <= _NEAREST_AREA_LIMIT_KM else None
+
+
+def search_places(query: str, limit: int = 8) -> list[Place]:
+    """Places whose name or alias contains the query. Those that start with it come first."""
+    wanted = _normalise(query)
+    if len(wanted) < 2:
+        return []
+    ranked: list[tuple[int, str, Place]] = []
+    for place in load_gazetteer():
+        labels = [_normalise(label) for label in (place.name, *place.aliases)]
+        if any(label.startswith(wanted) for label in labels):
+            ranked.append((0, place.name, place))
+        elif any(wanted in label for label in labels):
+            ranked.append((1, place.name, place))
+    return [place for _, _, place in sorted(ranked, key=lambda item: item[:2])[:limit]]

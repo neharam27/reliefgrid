@@ -11,6 +11,7 @@ from app.db.geo import make_point
 from app.db.models import (
     HelpRequest,
     IntakeChannel,
+    ProcessingStatus,
     RawMessage,
     ReliefCamp,
     RequestCluster,
@@ -76,6 +77,7 @@ async def make_request(
     message = RawMessage(
         channel=IntakeChannel.WEB_FORM,
         body="Water entering the house, need food",
+        processing_status=ProcessingStatus.PROCESSED,  # a request exists only after processing
         tracking_code=f"RG-T{uuid.uuid4().hex[:7].upper()}",
     )
     session.add(message)
