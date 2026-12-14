@@ -107,15 +107,35 @@ async def test_form_pin_wins_over_typed_text(resources: Resources, db: AsyncSess
     assert (request.area, request.geocode_confidence) == ("Anna Nagar", 1.0)
 
 
-async def test_text_message_keeps_the_raw_text_and_has_no_location(
-    resources: Resources, db: AsyncSession
+@pytest.mark.parametrize(
+    ("body", "area"),
+    [
+        ("Mudichur la thanni, 3 per, help venum", "Mudichur"),
+        ("வேளச்சேரியில் தண்ணீர்", "Velachery"),
+    ],
+)
+async def test_text_message_is_located_by_the_place_it_names(
+    resources: Resources, db: AsyncSession, body: str, area: str
 ) -> None:
-    message = await factories.make_raw_message(db)
+    message = await factories.make_raw_message(db, body=body)
     await db.commit()
     await process_message(resources, message.id)
     [request] = await _requests(db)
-    assert request.description == message.body
+    assert request.description == body
     assert request.contact_phone == message.sender_phone
+    assert request.area == area
+    assert request.geocode_confidence == pytest.approx(0.7)
+    assert request.lat is not None
+    assert request.review_reasons == ["low_ai_confidence"]
+
+
+async def test_text_message_naming_no_place_has_no_location(
+    resources: Resources, db: AsyncSession
+) -> None:
+    message = await factories.make_raw_message(db, body="water everywhere, help venum")
+    await db.commit()
+    await process_message(resources, message.id)
+    [request] = await _requests(db)
     assert request.location is None
     assert request.review_reasons == ["low_ai_confidence", "no_location"]
 

@@ -1,10 +1,11 @@
 import uuid
 from datetime import datetime
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.auth.schemas import normalise_phone
+from app.text import storable_fields
 
 NeedType = Literal["rescue", "food", "water", "medical", "shelter", "evacuation"]
 Vulnerable = Literal["elderly", "child", "pregnant", "disabled"]
@@ -42,6 +43,11 @@ class FormSubmission(BaseModel):
     vulnerable: list[Vulnerable] = Field(default_factory=list, max_length=4)
     water_level: WaterLevel | None = None
 
+    @model_validator(mode="before")
+    @classmethod
+    def _keep_the_report(cls, data: Any) -> Any:
+        return storable_fields(data)
+
     @field_validator("phone")
     @classmethod
     def _valid_phone(cls, value: str) -> str:
@@ -70,6 +76,11 @@ class WebhookMessage(BaseModel):
     body: str = Field(min_length=1, max_length=_MAX_TEXT)
     message_id: str = Field(min_length=1, max_length=200)
     timestamp: datetime | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _keep_the_report(cls, data: Any) -> Any:
+        return storable_fields(data)
 
     @field_validator("sender")
     @classmethod

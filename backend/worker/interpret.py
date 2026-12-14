@@ -16,25 +16,34 @@ TYPED_PLACE_CONFIDENCE = 0.7
 NOT_ASSESSED = "Not yet assessed: waiting for review"
 
 
-def _form_fields(form: FormSubmission) -> dict[str, Any]:
-    point: tuple[float, float] | None = None
-    confidence: float | None = None
-    area: str | None = None
-
-    if form.lat is not None and form.lng is not None:
-        point, confidence = (form.lat, form.lng), 1.0
-        area = nearest_area(*point)
-    elif form.location_text and (place := find_place(form.location_text)):
-        point, confidence = (place.lat, place.lng), TYPED_PLACE_CONFIDENCE
-        area = place.name if place.type == "neighbourhood" else nearest_area(*point)
-
+def _at_named_place(text: str) -> dict[str, Any]:
+    """Location fields for the place named in the text, or nothing."""
+    place = find_place(text)
+    if place is None:
+        return {}
+    area = place.name if place.type == "neighbourhood" else nearest_area(place.lat, place.lng)
     return {
+        "location": make_point(place.lat, place.lng),
+        "area": area,
+        "geocode_confidence": TYPED_PLACE_CONFIDENCE,
+    }
+
+
+def _form_fields(form: FormSubmission) -> dict[str, Any]:
+    located: dict[str, Any] = {}
+    if form.lat is not None and form.lng is not None:
+        located = {
+            "location": make_point(form.lat, form.lng),
+            "area": nearest_area(form.lat, form.lng),
+            "geocode_confidence": 1.0,
+        }
+    elif form.location_text:
+        located = _at_named_place(form.location_text)
+
+    return located | {
         "description": form.description,
         "contact_phone": form.phone,
-        "location": make_point(*point) if point else None,
         "location_text": form.location_text,
-        "area": area,
-        "geocode_confidence": confidence,
         "need_types": list(form.need_types),
         "people_count": form.people_count,
         "vulnerable": list(form.vulnerable),
@@ -48,6 +57,7 @@ def interpret(message: RawMessage) -> dict[str, Any]:
         fields = _form_fields(FormSubmission.model_validate(message.form_payload))
     else:
         fields = {"description": message.body, "contact_phone": message.sender_phone}
+        fields |= _at_named_place(message.body)
 
     reasons = ["low_ai_confidence"]
     if fields.get("location") is None:

@@ -22,6 +22,7 @@ from app.errors import (
     ClaimConflictError,
     ForbiddenError,
     InvalidTransitionError,
+    LocationRequiredError,
     NotFoundError,
     VersionConflictError,
 )
@@ -100,6 +101,11 @@ async def _move(
 ) -> HelpRequest:
     """One checked status change. The caller commits."""
     state_machine.check(current.status, target, actor)
+    publishing = current.status is RequestStatus.NEEDS_REVIEW and target is RequestStatus.OPEN
+    if publishing and current.location is None:
+        raise LocationRequiredError(
+            "Add a map pin before approving: volunteers search by distance."
+        )
     before = {"status": current.status, "claimed_by": current.claimed_by}
     now = datetime.now(UTC)
     values: dict[str, Any] = {"status": target}

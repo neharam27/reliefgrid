@@ -1,5 +1,6 @@
 """Public intake. Everything here is reachable without a login."""
 
+import json
 import uuid
 from typing import Annotated
 
@@ -71,6 +72,19 @@ async def submit_form(
     return _accepted(message)
 
 
+def _parse(raw: bytes) -> WebhookMessage:
+    # Parsed here rather than by pydantic, which would refuse a half emoji before it could
+    # be cleaned.
+    try:
+        return WebhookMessage.model_validate(json.loads(raw))
+    except ValidationError as error:
+        raise RequestValidationError(error.errors()) from error
+    except (ValueError, RecursionError) as error:
+        raise RequestValidationError(
+            [{"loc": ("body",), "msg": "Invalid JSON", "type": "json_invalid"}]
+        ) from error
+
+
 async def _webhook(
     channel: IntakeChannel,
     request: Request,
@@ -82,10 +96,7 @@ async def _webhook(
     secret = resources.settings.webhook_secret.get_secret_value()
     if not signing.verify(raw, request.headers.get(signing.SIGNATURE_HEADER), secret):
         raise InvalidSignatureError("The webhook signature is missing or wrong.")
-    try:
-        data = WebhookMessage.model_validate_json(raw)
-    except ValidationError as error:
-        raise RequestValidationError(error.errors()) from error
+    data = _parse(raw)
 
     # Limited only after the signature check, so strangers cannot use up a sender's quota.
     await enforce(

@@ -45,7 +45,7 @@ The diagram shows the target system. `docs/progress.md` says which parts exist t
 ```mermaid
 stateDiagram-v2
   [*] --> needs_review
-  needs_review --> open: approve
+  needs_review --> open: approve (needs a location)
   needs_review --> rejected: reject
   needs_review --> merged
   open --> claimed: claim or assign

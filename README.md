@@ -17,7 +17,9 @@ one live picture.
   with a tracking code and a public status page that shows no personal data
 - A background worker and a sweeper, so a redelivered or lost queue message neither doubles nor
   loses a report
-- Coordinators review, approve, correct and assign; volunteers find nearby tasks and report progress
+- Coordinators review, approve, correct and assign; volunteers find nearby tasks and report progress.
+  A request needs a map location before it can be approved
+- Limits on report and login attempts
 - Claiming a task is atomic: in [100 simultaneous claims](docs/results.md), exactly one wins
 - An audit trail for every change, and reporters' phone numbers shown only to whoever is helping
 - Postgres 16 with PostGIS and pgvector, Redis, and an SQS-compatible queue with a dead-letter queue

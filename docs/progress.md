@@ -58,3 +58,10 @@ pytest (fresh clone)                   433 passed, 95% line and branch coverage
 100 concurrent claims x 20 rounds      exactly one winner every round (docs/results.md)
 pre-commit run --all-files             passed
 ```
+
+### Fixes after the gate (2026-12-14)
+
+- Hidden NUL or half-emoji characters no longer cause server errors, and reports containing them are kept.
+- SMS and WhatsApp reports are located by the place they name; approval needs a location (ADR-011).
+- Login attempts are limited (ADR-012).
+- 456 tests passed, 95% line and branch coverage; checked live on a new stack.

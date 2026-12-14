@@ -378,6 +378,35 @@ async def test_approve_publishes_and_reject_closes(
     assert await _actions(db, good) == ["approved"]
 
 
+async def test_approve_needs_a_location_so_volunteers_can_find_the_task(
+    client: httpx.AsyncClient, db: AsyncSession, people: Cast
+) -> None:
+    request = await _add(db, status=S.NEEDS_REVIEW, location=None)
+    headers = people.coordinator.headers
+    refused = await client.post(_url(request, "approve"), headers=headers)
+    assert refused.status_code == 409
+    assert refused.json()["type"] == "location-required"
+    assert await _actions(db, request) == []
+
+    lat, lng = factories.VELACHERY
+    await client.patch(_url(request), json={"version": 1, "lat": lat, "lng": lng}, headers=headers)
+    assert (await client.post(_url(request, "approve"), headers=headers)).status_code == 200
+    near = await client.get(
+        "/api/v1/requests/nearby",
+        params={"lat": lat, "lng": lng},
+        headers=people.volunteer.headers,
+    )
+    assert [item["id"] for item in near.json()] == [str(request.id)]
+
+
+async def test_a_request_without_a_location_can_still_be_rejected(
+    client: httpx.AsyncClient, db: AsyncSession, people: Cast
+) -> None:
+    request = await _add(db, status=S.NEEDS_REVIEW, location=None)
+    response = await client.post(_url(request, "reject"), headers=people.coordinator.headers)
+    assert response.status_code == 200
+
+
 async def test_approve_cannot_reopen_an_unreachable_request(
     client: httpx.AsyncClient, db: AsyncSession, people: Cast
 ) -> None:

@@ -1,5 +1,6 @@
 """A fixed-window limiter in Redis."""
 
+import hashlib
 import time
 
 import structlog
@@ -7,6 +8,7 @@ from fastapi import Request
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
+from app.config import Settings
 from app.dependencies import ResourcesDep
 from app.errors import RateLimitedError
 
@@ -35,13 +37,31 @@ async def enforce(redis: Redis, key: str, limit: int, window: int = WINDOW_SECON
     if count > limit:
         retry_after = max(1, int((bucket + 1) * window - now) + 1)
         raise RateLimitedError(
-            "Too many messages. Please wait and try again.",
+            "Too many requests. Please wait and try again.",
             headers={"Retry-After": str(retry_after)},
         )
 
 
-async def limit_form_by_ip(request: Request, resources: ResourcesDep) -> None:
+def client_address(request: Request) -> str:
     # Behind a proxy, uvicorn must be told to trust it (FORWARDED_ALLOW_IPS) or every
     # visitor shares the proxy's address.
-    address = request.client.host if request.client else "unknown"
-    await enforce(resources.redis, f"form:{address}", resources.settings.rate_limit_form_per_minute)
+    return request.client.host if request.client else "unknown"
+
+
+async def limit_form_by_ip(request: Request, resources: ResourcesDep) -> None:
+    await enforce(
+        resources.redis,
+        f"form:{client_address(request)}",
+        resources.settings.rate_limit_form_per_minute,
+    )
+
+
+async def limit_login(redis: Redis, settings: Settings, address: str, account: str) -> None:
+    """Slows password guessing, against one account and across many.
+
+    The per-account count is tied to the address, so that a stranger guessing at a
+    coordinator's password cannot lock the coordinator out.
+    """
+    digest = hashlib.sha256(account.encode()).hexdigest()
+    await enforce(redis, f"login:{address}:{digest}", settings.rate_limit_login_per_minute)
+    await enforce(redis, f"login-ip:{address}", settings.rate_limit_login_per_address_per_minute)

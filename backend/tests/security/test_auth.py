@@ -2,6 +2,7 @@
 
 import asyncio
 import base64
+import contextlib
 import json
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -108,6 +109,63 @@ async def test_login_wrong_password_and_unknown_user_look_identical(
     assert wrong.status_code == unknown.status_code == 401
     assert wrong.json()["detail"] == unknown.json()["detail"]
     assert wrong.headers["WWW-Authenticate"] == "Bearer"
+
+
+@contextlib.asynccontextmanager
+async def _limited(
+    settings: Settings, per_account: int, per_address: int
+) -> AsyncIterator[httpx.AsyncClient]:
+    """An app with low login limits. Fixed windows: 2 x limit + 1 calls always trip one."""
+    app = create_app(
+        settings.model_copy(
+            update={
+                "rate_limit_login_per_minute": per_account,
+                "rate_limit_login_per_address_per_minute": per_address,
+            }
+        )
+    )
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as http:
+        yield http
+    await app.state.resources.close()
+
+
+async def test_login_guessing_one_account_is_limited(settings: Settings, db: AsyncSession) -> None:
+    async with _limited(settings, per_account=3, per_address=100) as http:
+        await _register(http)
+        codes = [(await _login(http, "+919000000042", "guess")).status_code for _ in range(7)]
+        assert set(codes) == {401, 429}
+        refused = await _login(http, "+919000000042", "a-long-password")
+        assert refused.json()["type"] == "rate-limited"
+        assert int(refused.headers["Retry-After"]) >= 1
+        # Someone else at the same address is not locked out.
+        assert (await _login(http, "other@example.org", "guess")).status_code == 401
+
+
+@pytest.mark.parametrize(
+    "spellings",
+    [
+        ["+919000000042", "9000000042", "90000 00042", "+91 90000-00042"],
+        ["priya@example.org", "PRIYA@example.org", " Priya@Example.org ", "priya@EXAMPLE.org"],
+    ],
+)
+async def test_login_limit_ignores_how_the_account_is_typed(
+    settings: Settings, db: AsyncSession, spellings: list[str]
+) -> None:
+    async with _limited(settings, per_account=3, per_address=100) as http:
+        codes = [
+            (await _login(http, spellings[n % len(spellings)], "guess")).status_code
+            for n in range(7)
+        ]
+    assert 429 in codes
+
+
+async def test_login_guessing_many_accounts_from_one_address_is_limited(
+    settings: Settings, db: AsyncSession
+) -> None:
+    async with _limited(settings, per_account=100, per_address=3) as http:
+        codes = [(await _login(http, f"user{n}@demo", "guess")).status_code for n in range(7)]
+    assert 429 in codes
 
 
 async def test_deactivated_user_loses_login_access_and_refresh(

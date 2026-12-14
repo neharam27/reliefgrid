@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, Response
+from fastapi import APIRouter, Cookie, Depends, Request, Response
 
 from app.auth import service
 from app.auth.jwt import create_access_token
@@ -16,6 +16,7 @@ from app.config import Settings
 from app.db.models import User
 from app.dependencies import ResourcesDep, SessionDep
 from app.errors import UnauthorizedError
+from app.ratelimit import client_address, limit_login
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -63,9 +64,16 @@ async def register(
 
 @router.post("/login", summary="Log in with a phone number or email")
 async def login(
-    body: LoginRequest, response: Response, session: SessionDep, resources: ResourcesDep
+    body: LoginRequest,
+    request: Request,
+    response: Response,
+    session: SessionDep,
+    resources: ResourcesDep,
 ) -> TokenResponse:
     settings = resources.settings
+    # Counted before the password is checked, which also bounds the cost of hashing.
+    account = service.login_identity(body.login)
+    await limit_login(resources.redis, settings, client_address(request), account)
     user = await service.authenticate(session, settings, body.login, body.password)
     refresh_token = await service.issue_refresh_token(session, settings, user.id)
     return _token_response(response, settings, user, refresh_token)

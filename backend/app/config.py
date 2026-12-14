@@ -45,6 +45,8 @@ class Settings(BaseSettings):
 
     rate_limit_form_per_minute: int = 10  # per client address
     rate_limit_webhook_per_minute: int = 120  # per sender
+    rate_limit_login_per_minute: int = 10  # per account, from one client address
+    rate_limit_login_per_address_per_minute: int = 30  # across all accounts
 
     worker_concurrency: int = 10
     worker_metrics_port: int = 9100

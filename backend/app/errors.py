@@ -8,7 +8,10 @@ from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.text import storable
 
 PROBLEM_CONTENT_TYPE = "application/problem+json"
 
@@ -63,6 +66,11 @@ class ConflictError(AppError):
 class ClaimConflictError(ConflictError):
     slug = "claim-conflict"
     title = "Already taken"
+
+
+class LocationRequiredError(ConflictError):
+    slug = "location-required"
+    title = "Location needed"
 
 
 class VersionConflictError(ConflictError):
@@ -130,7 +138,15 @@ async def _app_error_handler(_: Request, exc: Exception) -> JSONResponse:
 async def _validation_error_handler(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)  # noqa: S101
     # Only location, message and code: echoing `input` would leak passwords and phone numbers.
-    errors = [{"loc": e["loc"], "msg": e["msg"], "code": e["type"]} for e in exc.errors()]
+    # A location can hold a key the caller made up, so it is cleaned before being sent back.
+    errors = [
+        {
+            "loc": [storable(part) if isinstance(part, str) else part for part in e["loc"]],
+            "msg": e["msg"],
+            "code": e["type"],
+        }
+        for e in exc.errors()
+    ]
     return problem_response(
         422,
         "validation-error",
@@ -152,7 +168,34 @@ async def _http_error_handler(_: Request, exc: Exception) -> JSONResponse:
     )
 
 
+# SQLSTATE codes for text Postgres cannot hold (a NUL, or an unusable escape in JSON).
+_UNSTORABLE_SQLSTATES = {"22021", "22P05"}
+
+
+def _is_unstorable_text(error: BaseException | None) -> bool:
+    while error is not None:
+        if isinstance(error, UnicodeEncodeError) and error.reason == "surrogates not allowed":
+            return True
+        if getattr(error, "sqlstate", None) in _UNSTORABLE_SQLSTATES:
+            return True
+        error = error.__cause__ or error.__context__
+    return False
+
+
+async def _unstorable_text_handler(_: Request, exc: Exception) -> JSONResponse:
+    if not _is_unstorable_text(exc):
+        raise exc  # any other database or encoding error is a real fault
+    return problem_response(
+        422,
+        "invalid-characters",
+        "Invalid characters",
+        "The text contains characters that cannot be stored.",
+    )
+
+
 def register_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(DBAPIError, _unstorable_text_handler)
+    app.add_exception_handler(UnicodeEncodeError, _unstorable_text_handler)
     app.add_exception_handler(AppError, _app_error_handler)
     app.add_exception_handler(RequestValidationError, _validation_error_handler)
     app.add_exception_handler(StarletteHTTPException, _http_error_handler)

@@ -92,3 +92,25 @@ recorded here.
   "Not yet assessed" and review flags (`low_ai_confidence`, plus `no_location` when it applies). A
   map pin has geocode confidence 1.0; a place name found in typed text has 0.7.
 - **Consequences:** no unassessed report reaches volunteers. Phase 4 replaces `worker/interpret.py`.
+
+## ADR-011: a request needs a location before it is approved
+
+- **Context:** volunteers find tasks by distance. An SMS approved without a location was open but
+  appeared in nobody's search, and the live map could not show it.
+- **Decision:** SMS and WhatsApp text is matched against the gazetteer, as a typed address already
+  was (confidence 0.7). Approving a request that still has no location is refused with
+  `409 location-required`; the coordinator adds a map pin first.
+- **Consequences:** every open request can be found. A message naming two places gets one of them,
+  which the coordinator sees in review. Phase 4's geocoder replaces the simple match.
+
+## ADR-012: unstorable characters and login attempts
+
+- **Context:** a NUL character or half an emoji caused a server error and lost the report. Login
+  accepted unlimited password guesses.
+- **Decision:**
+  - Reports (form and webhooks) have those characters removed and are kept. Anywhere else the
+    request is refused with `422`.
+  - Login is limited per minute to 10 tries for one account from one address, and 30 from one
+    address. It is not limited per account alone, so a stranger cannot lock a coordinator out.
+- **Consequences:** someone using many addresses can still guess slowly. Behind a proxy the API must
+  be told to trust it (`FORWARDED_ALLOW_IPS`), or all visitors share one limit.

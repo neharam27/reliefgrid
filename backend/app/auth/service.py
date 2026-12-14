@@ -48,13 +48,17 @@ async def register_volunteer(
     return user
 
 
+def login_identity(login: str) -> str:
+    """One spelling per account: a lower-case email or a normalised phone number."""
+    login = login.strip()
+    return login.lower() if "@" in login else normalise_phone(login)
+
+
 async def authenticate(
     session: AsyncSession, settings: Settings, login: str, password: str
 ) -> User:
-    login = login.strip()
-    condition = (
-        User.email == login.lower() if "@" in login else User.phone == normalise_phone(login)
-    )
+    identity = login_identity(login)
+    condition = User.email == identity if "@" in identity else User.phone == identity
     user = await session.scalar(select(User).where(condition))
     if user is None:
         await passwords.spend_verification_time(password, settings.bcrypt_rounds)
