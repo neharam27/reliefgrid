@@ -23,9 +23,16 @@ def holds(user: User, request: HelpRequest) -> bool:
 def present(request: HelpRequest, user: User, *, distance_m: float | None = None) -> RequestOut:
     out = RequestOut.model_validate(request)
     out.distance_m = distance_m
-    if not (is_coordinator(user) or holds(user, request)):
-        out.contact_phone = None
-        out.description = redact_phones(out.description)
-        out.summary_en = redact_phones(out.summary_en)
-        out.location_text = redact_phones(out.location_text)
-    return out
+    return out if is_coordinator(user) or holds(user, request) else redact(out)
+
+
+def redact(out: RequestOut) -> RequestOut:
+    """A copy without the reporter's number, including any typed into the free text."""
+    return out.model_copy(
+        update={
+            "contact_phone": None,
+            "description": redact_phones(out.description),
+            "summary_en": redact_phones(out.summary_en),
+            "location_text": redact_phones(out.location_text),
+        }
+    )

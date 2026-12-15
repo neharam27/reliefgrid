@@ -1,0 +1,9 @@
+{
+  "version": 8,
+  "name": "Blank (offline and test)",
+  "glyphs": "/glyphs/{fontstack}/{range}.pbf",
+  "sources": {},
+  "layers": [
+    { "id": "background", "type": "background", "paint": { "background-color": "#0b1220" } }
+  ]
+}

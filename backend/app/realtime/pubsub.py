@@ -1,4 +1,4 @@
-"""Publishes state changes on Redis. The WebSocket fan-out subscribes in Phase 3.
+"""Publishes state changes on Redis, where the WebSocket fan-out (realtime/ws.py) hears them.
 
 Always call this after the commit, so a subscriber that reads back sees the change.
 A lost event only delays a screen update (clients refetch on reconnect), so publishing
@@ -32,10 +32,15 @@ class Event(BaseModel):
     trace_id: str | None
     audience: list[str]
     data: dict[str, Any]
+    # People to tell even if they are far away. Never sent to clients.
+    notify: list[uuid.UUID] = Field(default_factory=list)
 
 
 def request_event(
-    event_type: str, request: HelpRequest, previous: RequestStatus | None = None
+    event_type: str,
+    request: HelpRequest,
+    previous: RequestStatus | None = None,
+    holder: uuid.UUID | None = None,
 ) -> Event:
     """A snapshot. The fan-out must still strip contact details per recipient."""
     audience = ["coordinator"]
@@ -48,6 +53,7 @@ def request_event(
         trace_id=request.trace_id,
         audience=audience,
         data=RequestOut.model_validate(request).model_dump(mode="json"),
+        notify=[holder] if holder else [],
     )
 
 

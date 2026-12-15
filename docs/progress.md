@@ -71,3 +71,4 @@ pre-commit run --all-files             passed
 - 3.1 Vite, React and strict TypeScript with Tailwind, ESLint, Prettier and Vitest; a `frontend` compose service.
 - 3.2 Two themes with a contrast test, and the shared components needed so far (ADR-013).
 - Backend for the dashboard: /camps, /volunteers/active, /stats/overview, /public/config and /public/places.
+- 3.4 WebSocket feed at `/api/v1/ws` with per-connection filtering, heartbeat and a stats tick every 5 s (ADR-014). Proven over a real socket: a coordinator hears a processed report, bad tokens close with 4401, volunteers get only nearby and own requests without phone numbers.

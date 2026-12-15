@@ -8,7 +8,7 @@ from dataclasses import dataclass
 import httpx
 from fastapi import FastAPI
 from fastapi.dependencies.models import Dependant
-from fastapi.routing import APIRoute, iter_route_contexts
+from fastapi.routing import APIRoute, APIWebSocketRoute, iter_route_contexts
 
 from app.auth.rbac import ROLES_ATTRIBUTE
 from app.db.models import UserRole
@@ -16,6 +16,8 @@ from tests.conftest import RoleHeaders
 
 # FastAPI's own documentation pages.
 DOCUMENTATION_PATHS = {"/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"}
+# These check the token themselves. tests/integration/test_websocket.py proves they do.
+SELF_AUTHENTICATING_SOCKETS = {"/api/v1/ws"}
 
 
 @dataclass(frozen=True)
@@ -37,6 +39,9 @@ def inspect_routes(app: FastAPI) -> list[RouteAccess]:
     found: list[RouteAccess] = []
     for context in iter_route_contexts(app.routes):
         if context.path in DOCUMENTATION_PATHS:
+            continue
+        socket = isinstance(context.original_route, APIWebSocketRoute)
+        if socket and context.path in SELF_AUTHENTICATING_SOCKETS:
             continue
         if not isinstance(context.original_route, APIRoute):
             # WebSockets and mounts need their own rule before they can be added.

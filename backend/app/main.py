@@ -14,6 +14,8 @@ from app.intake import admin_routes
 from app.intake import routes as intake_routes
 from app.logging import RequestContextMiddleware, configure_logging
 from app.public import routes as public_routes
+from app.realtime import ws
+from app.realtime.ws import Hub
 from app.requests import routes as request_routes
 from app.resources import Resources
 from app.stats import routes as stats_routes
@@ -25,6 +27,7 @@ API_PREFIX = "/api/v1"
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
+    await app.state.hub.stop()
     await app.state.resources.close()
 
 
@@ -39,6 +42,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=_lifespan,
     )
     app.state.resources = Resources.create(settings)
+    app.state.hub = Hub(app.state.resources)
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
 
@@ -51,6 +55,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(volunteer_routes.router)
     api.include_router(stats_routes.router)
     api.include_router(public_routes.router)
+    api.include_router(ws.router)
     app.include_router(health.router)
     app.include_router(api)
     return app

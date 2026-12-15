@@ -1,6 +1,6 @@
 """Prometheus metrics shared by the API (and later the worker)."""
 
-from prometheus_client import Counter, Histogram
+from prometheus_client import Counter, Gauge, Histogram
 
 INTAKE_MESSAGES = Counter("intake_messages_total", "Messages accepted", ["channel"])
 ENQUEUE_FAILURES = Counter("queue_enqueue_failures_total", "Stored messages that failed to enqueue")
@@ -8,6 +8,7 @@ WORKER_MESSAGES = Counter("worker_messages_total", "Queue messages handled", ["o
 WORKER_SECONDS = Histogram("worker_processing_seconds", "Time to process one message")
 SWEEPER_REQUEUED = Counter("sweeper_requeued_total", "Messages the sweeper put back on the queue")
 CLAIMS = Counter("claims_total", "Claim attempts", ["result"])
+WS_CONNECTIONS = Gauge("websocket_connections", "Open WebSocket connections")
 
 HTTP_REQUESTS = Counter(
     "http_requests_total", "HTTP requests handled", ["method", "route", "status"]

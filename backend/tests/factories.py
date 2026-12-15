@@ -93,6 +93,7 @@ async def make_request(
     request = HelpRequest(**(values | overrides))
     session.add(request)
     await session.flush()
+    await session.refresh(request)  # loads lat and lng, which the database computes
     return request
 
 

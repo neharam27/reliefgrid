@@ -123,3 +123,24 @@ recorded here.
   the shadcn pattern (local source over Radix primitives) and are written by hand, so no generator
   output needs maintaining.
 - **Consequences:** no dead controls in the interface.
+
+## ADR-014: how the live feed is filtered and kept honest
+
+- **Context:** the plan says to validate the token on connect and send each client only what it should
+  see. Events carry the reporter's phone number, and a socket can outlive the token that opened it.
+- **Decision:**
+  - The token is checked after the socket is accepted, so a browser can read the 4401 close code.
+  - Phone numbers are removed per recipient, with the same rule as the REST API (`requests/visibility.py`).
+    Volunteers get requests within 10 km of their last known position, plus ones they hold, plus
+    ones they have just lost (`notify`, never sent to clients).
+  - A connection ends with 4401 when its access token expires or its user is deactivated or
+    changes role (checked every 20 s). The client refreshes and reconnects.
+  - Every connection has its own bounded queue. One that falls 500 messages behind is closed with
+    1013 and refetches, so a slow browser never delays the rest.
+  - If the Redis subscription fails, every connection is closed, because events may have been missed.
+    Clients also refetch every 60 s as a last safety net.
+  - `stats.tick` is computed in each API process for its own coordinators and never published on Redis.
+  - Access logs redact `token=`; a test connects and checks the log line.
+- **Consequences:** the feed is at-most-once; correctness comes from refetching after any
+  reconnect, not from the feed. `volunteer.moved`, `camp.updated`, `request.merged` and
+  `replay.progress` are added with the features that produce them.

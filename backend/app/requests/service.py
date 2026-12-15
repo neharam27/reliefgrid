@@ -136,9 +136,11 @@ async def _finish(
     request: HelpRequest,
     event_type: str = "request.updated",
     previous: RequestStatus | None = None,
+    holder: uuid.UUID | None = None,
 ) -> HelpRequest:
+    """`holder` is whoever had it before this change, so they hear they lost it."""
     await session.commit()
-    await publish(redis, request_event(event_type, request, previous))
+    await publish(redis, request_event(event_type, request, previous, holder))
     return request
 
 
@@ -155,7 +157,7 @@ async def transition(
     version: int | None = None,
 ) -> HelpRequest:
     current = await get(session, request_id)
-    previous = current.status
+    previous, holder = current.status, current.claimed_by
     actor = acting_as(user, current)
     if only_from is not None and previous not in only_from:
         raise InvalidTransitionError(f"This is not possible for a {previous} request.")
@@ -169,7 +171,7 @@ async def transition(
         note=note,
         version=version,
     )
-    return await _finish(session, redis, changed, previous=previous)
+    return await _finish(session, redis, changed, previous=previous, holder=holder)
 
 
 async def claim(
@@ -242,7 +244,7 @@ async def assign(
         raise NotFoundError("No active volunteer with that id.")
 
     current = await get(session, request_id)
-    previous = current.status
+    previous, holder = current.status, current.claimed_by
     if current.claimed_by == volunteer_id and current.status in HELD:
         return current
 
@@ -269,7 +271,7 @@ async def assign(
         version=version,
         assignee=volunteer_id,
     )
-    return await _finish(session, redis, changed, "request.claimed", previous)
+    return await _finish(session, redis, changed, "request.claimed", previous, holder)
 
 
 _EDITABLE = (

@@ -70,7 +70,7 @@ async def _per_hour(
 ) -> dict[datetime, int]:
     hour = func.date_trunc("hour", column, "UTC")
     rows = await session.execute(select(hour, func.count()).where(column >= since).group_by(hour))
-    return dict(rows.tuples().all())
+    return dict(rows.all())
 
 
 async def overview(session: AsyncSession, now: datetime | None = None) -> StatsOverview:
@@ -80,15 +80,10 @@ async def overview(session: AsyncSession, now: datetime | None = None) -> StatsO
     claimed = await _per_hour(session, HelpRequest.claimed_at, first)
     resolved = await _per_hour(session, HelpRequest.resolved_at, first)
 
-    statuses = dict(
-        (
-            await session.execute(
-                select(HelpRequest.status, func.count()).group_by(HelpRequest.status)
-            )
-        )
-        .tuples()
-        .all()
+    by_status = await session.execute(
+        select(HelpRequest.status, func.count()).group_by(HelpRequest.status)
     )
+    statuses = dict(by_status.all())
 
     in_bucket = [
         func.count().filter(

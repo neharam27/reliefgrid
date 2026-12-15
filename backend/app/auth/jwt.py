@@ -28,6 +28,11 @@ def create_access_token(user_id: uuid.UUID, settings: Settings) -> str:
 
 def decode_access_token(token: str, settings: Settings) -> uuid.UUID:
     """Returns the user id. The role is read from the database, so changes apply at once."""
+    return decode_access_claims(token, settings)[0]
+
+
+def decode_access_claims(token: str, settings: Settings) -> tuple[uuid.UUID, float]:
+    """The user id, and when the token expires as a Unix time."""
     try:
         claims = jwt.decode(
             token,
@@ -37,7 +42,7 @@ def decode_access_token(token: str, settings: Settings) -> uuid.UUID:
         )
         if claims["type"] != "access":
             raise UnauthorizedError(_INVALID)
-        return uuid.UUID(claims["sub"])
+        return uuid.UUID(claims["sub"]), float(claims["exp"])
     except (jwt.InvalidTokenError, ValueError) as error:
         raise UnauthorizedError(_INVALID) from error
 
