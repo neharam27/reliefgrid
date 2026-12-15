@@ -29,7 +29,7 @@ flowchart LR
 
 The diagram shows the target system. `docs/progress.md` says which parts exist today.
 
-## What runs today (Phase 2)
+## What runs today (Phase 3)
 
 - **Intake** writes the raw message to Postgres in one transaction, then enqueues its id. If the
   queue is down the report is still accepted.
@@ -38,7 +38,28 @@ The diagram shows the target system. `docs/progress.md` says which parts exist t
 - **Sweeper** re-enqueues old pending messages and frees ones whose worker died.
 - **Request API** changes status only through a checked, conditional update with an audit entry, so
   two people acting at once cannot both win.
-- **Events** are published to Redis after each commit. Nothing subscribes until the live dashboard.
+- **Events** are published to Redis after each commit. Each API process subscribes once and copies
+  every event to the connections it holds, after removing what each person may not see (ADR-014).
+- **WebSocket** (`/api/v1/ws`): coordinators receive everything; volunteers receive requests within
+  10 km and their own. A connection ends when its token does. A `stats.tick` every 5 s carries the
+  counters.
+- **Dashboard** (`/coord`): the browser holds the list of requests in a query cache and applies each
+  event to it by id and version, so the map and lists change without reloading. After any
+  reconnect, and every 60 s, it refetches, because the feed is at-most-once.
+- **Public pages** (`/report`, `/track/:id`) use the same API, with no sign-in.
+
+```mermaid
+sequenceDiagram
+  participant W as Worker
+  participant R as Redis
+  participant A as API process
+  participant B as Coordinator browser
+  W->>R: publish request.created (after commit)
+  R->>A: event
+  A->>A: for each connection: filter, strip phone numbers, queue
+  A->>B: WebSocket message
+  B->>B: patch the cache by id, update map and ticker
+```
 
 ## Life of a request
 

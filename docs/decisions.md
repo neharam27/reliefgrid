@@ -144,3 +144,24 @@ recorded here.
 - **Consequences:** the feed is at-most-once; correctness comes from refetching after any
   reconnect, not from the feed. `volunteer.moved`, `camp.updated`, `request.merged` and
   `replay.progress` are added with the features that produce them.
+
+## ADR-015: how the dashboard holds its data
+
+- **Context:** the plan asks for a virtualised, filterable list, a map, a review queue and a ticker
+  that all stay current from one live feed.
+- **Decision:**
+  - One query holds the board: every active request plus the newest 200 closed ones. The list,
+    the review queue, the map and the counters are all views of it, and each event patches it by id,
+    ignoring anything older than the version already held. Filters therefore run in the browser and
+    are instant; the cost is that the Requests tab cannot page through the full closed history. That
+    history arrives with the reports screens, which will query it.
+  - The access token lives only in memory; the refresh token is an httpOnly cookie. On load the app
+    asks the server for a new access token, and `localStorage` holds only a hint that a session
+    exists. A refresh is shared across tabs (`navigator.locks`) so rotation does not look like theft.
+  - The `M` (merge) shortcut is not built: duplicate detection is Phase 4, and a shortcut for an
+    action that does not exist would be a dead control (as in ADR-013).
+  - Marker icons are drawn on a canvas and supplied to MapLibre once the map loads and whenever it
+    asks for one, so no image files are needed and a theme change cannot lose them.
+  - The browser tests use a blank map style, so they never request tiles from a public server.
+- **Consequences:** a coordinator's view is correct after any reconnect, because the first thing
+  the client does on every hello is refetch.

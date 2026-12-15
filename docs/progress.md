@@ -72,3 +72,26 @@ pre-commit run --all-files             passed
 - 3.2 Two themes with a contrast test, and the shared components needed so far (ADR-013).
 - Backend for the dashboard: /camps, /volunteers/active, /stats/overview, /public/config and /public/places.
 - 3.4 WebSocket feed at `/api/v1/ws` with per-connection filtering, heartbeat and a stats tick every 5 s (ADR-014). Proven over a real socket: a coordinator hears a processed report, bad tokens close with 4401, volunteers get only nearby and own requests without phone numbers.
+- 3.3 Typed API client from the exported OpenAPI file, in-memory access token with a cookie refresh shared across tabs, role-guarded routes, and a sign-in page with demo buttons.
+- 3.5 Live client with backoff and jitter, a 45 s silence watchdog, and a refetch on every reconnect.
+- 3.6 to 3.10 Coordinator dashboard at `/coord`: clustered map with urgency icons, pulsing critical markers, heat map, camp occupancy rings, volunteers; virtualised requests list with URL filters; review queue; camps and statistics; KPI strip; activity ticker; detail drawer with assignment, editing and a version-conflict dialog; command palette and shortcuts (`M` waits for Phase 4, ADR-015).
+- 3.11 to 3.13 Report form with map pin, place suggestions and a QR tracking code; status page that polls every 10 s; sign-in.
+
+### Phase 3 gate (2026-12-15)
+
+```
+docker compose up -d --build --wait   all services healthy, including frontend (fresh stack, seeded)
+playwright happy path                 report -> review queue -> approve -> open on the map     passed
+playwright live update                new report visible on the dashboard in 169-405 ms        passed (limit 2000 ms)
+playwright phone report               form works on a Pixel 7 screen, no sideways scroll        passed
+vitest                                75 passed
+eslint / tsc / prettier               clean
+pytest                                480 passed
+ruff / format / mypy                  clean
+manual check                          both themes, see docs/media/coord-dashboard.png and coord-dashboard-light.png
+```
+
+Found and fixed while checking: form fields lost their `ref` under React 18 (fields now use `forwardRef`);
+marker icons were requested before the map listener existed (now supplied on load).
+Known gaps: the Requests tab filters the board in the browser, so closed history beyond the newest 200
+is not browsable yet; the `M` merge shortcut waits for duplicate detection.

@@ -27,3 +27,8 @@ test failed.
 ```powershell
 uv run --directory backend pytest tests/integration/test_concurrent_claim.py -s
 ```
+
+## Live update latency (Phase 3)
+
+A report posted to the API is readable on a coordinator's dashboard, in a second browser, after
+169 to 405 ms (three runs, local Docker, Edge, `tests/e2e/live-update.spec.ts`). The test fails above 2000 ms.

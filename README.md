@@ -8,11 +8,19 @@ got no help. ReliefGrid aims to take every request into one durable intake, turn
 English and mixed text into structured tasks, and give coordinators, volunteers and relief camps
 one live picture.
 
-> **Status: Phase 2 of 9 (the request flow, without AI) is complete.** There is no user interface
-> yet. The plan is in [PLAN.md](PLAN.md) and the running log in [docs/progress.md](docs/progress.md).
+> **Status: Phase 3 of 9 (the coordinator dashboard and live updates) is complete.** Volunteer and
+> camp screens, AI reading of messages and the public status page come in later phases. The plan is
+> in [PLAN.md](PLAN.md) and the running log in [docs/progress.md](docs/progress.md).
 
 ## What works today
 
+- A coordinator dashboard at `/coord` ([screenshot](docs/media/coord-dashboard.png)): a live map of requests (clustered, colour and icon by urgency,
+  critical ones pulsing), a heat map of open need, relief camps with occupancy rings, volunteers,
+  a review queue with keyboard shortcuts, statistics, a live activity feed and a command palette.
+  Dark "control room" and light themes
+- Live updates over a WebSocket: a report appears on a coordinator's screen well under two seconds
+  after it is sent ([measured](docs/results.md))
+- A public report form for phones (`/report`) with a map pin, and a status page (`/track/:id`)
 - Reports from a web form and from signed SMS and WhatsApp webhooks, stored before anything else,
   with a tracking code and a public status page that shows no personal data
 - A background worker and a sweeper, so a redelivered or lost queue message neither doubles nor
@@ -56,11 +64,13 @@ docker compose up -d --build --wait
 docker compose run --rm api python -m scripts.seed
 ```
 
-Then open the API documentation at <http://127.0.0.1:8010/docs>. To stop everything, run
+Then open the app at <http://127.0.0.1:5173>, choose **Sign in** and pick the coordinator demo
+account. The API documentation is at <http://127.0.0.1:8010/docs>. To stop everything, run
 `docker compose down` (add `-v` to delete the database too).
 
 | Service  | Address                 |
 |----------|-------------------------|
+| App      | <http://127.0.0.1:5173> |
 | API      | <http://127.0.0.1:8010> |
 | Postgres | `127.0.0.1:5433`        |
 | Redis    | `127.0.0.1:6380`        |
@@ -121,6 +131,8 @@ throwaway containers.
 | Run backend tests    | `.\scripts\dev.ps1 test-backend` | `make test-backend` |
 | Lint and type-check  | `.\scripts\dev.ps1 lint`         | `make lint`         |
 | Format               | `.\scripts\dev.ps1 fmt`          | `make fmt`          |
+| Frontend unit tests  | `.\scripts\dev.ps1 test-frontend` | `make test-frontend` |
+| Browser tests        | `.\scripts\dev.ps1 e2e`          | `make e2e`          |
 
 The same without either wrapper:
 
@@ -130,6 +142,30 @@ docker compose up -d --build --wait
 
 ```powershell
 uv run --directory backend pytest
+```
+
+The frontend needs [Node 20](https://nodejs.org/) and pnpm (`npm install -g pnpm@9`). Install once
+with `pnpm install` in `frontend/`. For fast edits, run the Vite server on your machine against
+the stack in Docker (first run `docker compose stop frontend`; the app is then at
+<http://localhost:5173>):
+
+```powershell
+cd frontend
+```
+
+```powershell
+pnpm install
+```
+
+```powershell
+pnpm dev
+```
+
+The browser tests drive a running, seeded stack. They use a blank map style, so they never ask a
+public tile server for anything, and they use Edge on Windows (set `PW_CHANNEL` to use another):
+
+```powershell
+pnpm e2e
 ```
 
 Install the commit hooks (lint, types, secret scan) once:
