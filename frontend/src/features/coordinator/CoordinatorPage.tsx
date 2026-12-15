@@ -1,0 +1,250 @@
+import * as Tabs from '@radix-ui/react-tabs'
+import { AnimatePresence } from 'framer-motion'
+import { Command, LogOut } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { ThemeToggle, useTheme } from '@/app/theme'
+import { ErrorState, LiveDot, Loading } from '@/components/feedback'
+import { Button } from '@/components/ui/button'
+import { signOut } from '@/features/auth/session'
+import { useAuth } from '@/features/auth/store'
+import type { Camp } from '@/lib/api/types'
+import { cn } from '@/lib/cn'
+import { CampsTab } from './CampsTab'
+import { CommandMap } from './CommandMap'
+import { CommandPalette } from './CommandPalette'
+import { DetailDrawer } from './DetailDrawer'
+import { KpiStrip } from './KpiStrip'
+import { LayerControl } from './LayerControl'
+import { useBoard, useCamps, useDecision, useVolunteers } from './queries'
+import { RequestsTab, useFilters } from './RequestsTab'
+import { ReviewTab, reviewQueue, useReviewActions } from './ReviewTab'
+import { ShortcutHelp } from './ShortcutHelp'
+import { StatsTab } from './StatsTab'
+import { useKeys, type Key } from './shortcuts'
+import { useDashboard, type Tab } from './state'
+import { Ticker } from './Ticker'
+import { Toasts } from './toast'
+import { useLiveFeed } from './live'
+
+const TABS: [Tab, string][] = [
+  ['requests', 'Requests'],
+  ['review', 'Review'],
+  ['camps', 'Camps'],
+  ['stats', 'Stats'],
+]
+
+export function CoordinatorPage() {
+  const theme = useTheme('coord')
+  const user = useAuth((s) => s.user)
+  const connection = useDashboard((s) => s.connection)
+  const { selectedId, select, editing, setEditing } = useDashboard()
+  const [params, setParams] = useSearchParams()
+  const [, setFilter] = useFilters()
+  const [palette, setPalette] = useState(false)
+  const [help, setHelp] = useState(false)
+  const toggleTheme = () =>
+    document.querySelector<HTMLButtonElement>('[data-theme-toggle] button')?.click()
+
+  useLiveFeed()
+  const board = useBoard()
+  const camps = useCamps()
+  const volunteers = useVolunteers()
+  const decide = useDecision()
+  void decide
+  const act = useReviewActions()
+
+  const tab = (TABS.find(([t]) => t === params.get('tab'))?.[0] ?? 'requests') as Tab
+  const setTab = useCallback(
+    (next: Tab) =>
+      setParams(
+        (p) => {
+          const n = new URLSearchParams(p)
+          n.set('tab', next)
+          return n
+        },
+        { replace: true },
+      ),
+    [setParams],
+  )
+
+  const rows = useMemo(() => board.data ?? [], [board.data])
+  const queue = useMemo(() => reviewQueue(rows), [rows])
+
+  const move = useCallback(
+    (step: 1 | -1) => {
+      if (queue.length === 0) return
+      const at = queue.findIndex((r) => r.id === selectedId)
+      const next =
+        queue[
+          at < 0 ? (step === 1 ? 0 : queue.length - 1) : (at + step + queue.length) % queue.length
+        ]
+      if (next) select(next.id)
+      setTab('review')
+    },
+    [queue, selectedId, select, setTab],
+  )
+
+  /** After a decision, go on to the next request that is waiting. */
+  const advance = useCallback(
+    (decidedId: string) => {
+      const waiting = queue.filter((r) => r.id !== decidedId)
+      const at = queue.findIndex((r) => r.id === decidedId)
+      select((waiting[Math.min(Math.max(at, 0), waiting.length - 1)] ?? null)?.id ?? null)
+    },
+    [queue, select],
+  )
+
+  const onKey = useCallback(
+    (key: Key) => {
+      const current = rows.find((r) => r.id === selectedId)
+      if (key === '?') return setHelp(true)
+      if (key === 'Escape') return editing ? setEditing(false) : select(null)
+      if (key === 'j') return move(1)
+      if (key === 'k') return move(-1)
+      if (!current) return
+      if (key === 'e') return setEditing(true)
+      if (current.status !== 'needs_review') return
+      act(current, key === 'a' ? 'approve' : 'reject')
+      advance(current.id)
+    },
+    [rows, selectedId, editing, setEditing, select, move, act, advance],
+  )
+  useKeys(onKey, palette || help)
+
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setPalette((open) => !open)
+      }
+    }
+    window.addEventListener('keydown', listen)
+    return () => window.removeEventListener('keydown', listen)
+  }, [])
+
+  const focusCamp = (camp: Camp) => {
+    setTab('camps')
+    useDashboard.getState().select(null)
+    document.dispatchEvent(new CustomEvent('rg:fly', { detail: [camp.lng, camp.lat] }))
+  }
+
+  return (
+    <div className="flex h-dvh flex-col bg-bg text-ink">
+      <header className="flex items-center gap-3 border-b border-line px-3 py-2">
+        <h1 className="shrink-0 text-lg font-semibold">ReliefGrid</h1>
+        <div className="min-w-0 flex-1">
+          <KpiStrip />
+        </div>
+        <LiveDot state={connection} />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setPalette(true)}
+          aria-label="Open the command palette"
+        >
+          <Command aria-hidden className="size-3.5" />
+          <span className="hidden xl:inline">Ctrl K</span>
+        </Button>
+        <span data-theme-toggle>
+          <ThemeToggle area="coord" />
+        </span>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => void signOut()}
+          aria-label={`Sign out ${user?.name ?? ''}`}
+        >
+          <LogOut aria-hidden className="size-4" />
+        </Button>
+      </header>
+
+      <div className="grid min-h-0 flex-1 grid-rows-[minmax(14rem,45%)_1fr] lg:grid-cols-[1fr_25rem] lg:grid-rows-1">
+        <main className="relative min-h-0" aria-label="Map">
+          <CommandMap
+            theme={theme}
+            requests={rows}
+            camps={camps.data ?? []}
+            volunteers={volunteers.data ?? []}
+            onSelectCamp={focusCamp}
+          />
+          <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
+            <div className="pointer-events-auto w-fit">
+              <LayerControl />
+            </div>
+            <div className="pointer-events-auto">
+              <Ticker />
+            </div>
+          </div>
+        </main>
+
+        <aside
+          className="relative flex min-h-0 flex-col border-l border-line bg-elev"
+          aria-label="Requests"
+        >
+          <Tabs.Root
+            value={tab}
+            onValueChange={(v) => setTab(v as Tab)}
+            className="flex min-h-0 flex-1 flex-col"
+          >
+            <Tabs.List className="flex border-b border-line" aria-label="Panels">
+              {TABS.map(([value, label]) => (
+                <Tabs.Trigger
+                  key={value}
+                  value={value}
+                  className={cn(
+                    'flex-1 px-2 py-2.5 text-sm text-dim',
+                    'data-[state=active]:border-b-2 data-[state=active]:border-accent data-[state=active]:text-ink',
+                  )}
+                >
+                  {label}
+                  {value === 'review' && queue.length > 0 && (
+                    <span
+                      data-testid="review-count"
+                      className="num ml-1.5 rounded-full bg-accent px-1.5 py-0.5 text-[11px] text-accent-ink"
+                    >
+                      {queue.length}
+                    </span>
+                  )}
+                </Tabs.Trigger>
+              ))}
+            </Tabs.List>
+            <Tabs.Content value="requests" className="min-h-0 flex-1 data-[state=inactive]:hidden">
+              {board.isPending ? (
+                <Loading label="Loading requests" />
+              ) : board.isError ? (
+                <ErrorState message={board.error.message} onRetry={() => void board.refetch()} />
+              ) : (
+                <RequestsTab board={rows} />
+              )}
+            </Tabs.Content>
+            <Tabs.Content value="review" className="min-h-0 flex-1 data-[state=inactive]:hidden">
+              <ReviewTab board={rows} />
+            </Tabs.Content>
+            <Tabs.Content value="camps" className="min-h-0 flex-1 data-[state=inactive]:hidden">
+              <CampsTab onFocus={focusCamp} />
+            </Tabs.Content>
+            <Tabs.Content value="stats" className="min-h-0 flex-1 data-[state=inactive]:hidden">
+              <StatsTab />
+            </Tabs.Content>
+          </Tabs.Root>
+          <AnimatePresence>
+            {selectedId && <DetailDrawer key="drawer" onAdvance={advance} />}
+          </AnimatePresence>
+        </aside>
+      </div>
+
+      <CommandPalette
+        open={palette}
+        onClose={() => setPalette(false)}
+        board={rows}
+        setTab={setTab}
+        setFilter={setFilter}
+        toggleTheme={toggleTheme}
+        showHelp={() => setHelp(true)}
+      />
+      <ShortcutHelp open={help} onClose={() => setHelp(false)} />
+      <Toasts />
+    </div>
+  )
+}

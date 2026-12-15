@@ -1,20 +1,29 @@
-import { useId, type ComponentProps, type ReactNode } from 'react'
+import { forwardRef, useId, type ComponentProps, type ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
 const control =
   'w-full rounded-control border border-line bg-elev px-3 text-sm text-ink placeholder:text-dim aria-invalid:border-critical'
 
-export const Input = ({ className, ...props }: ComponentProps<'input'>) => (
-  <input className={cn(control, 'h-10', className)} {...props} />
+export const Input = forwardRef<HTMLInputElement, ComponentProps<'input'>>(
+  ({ className, ...props }, ref) => (
+    <input ref={ref} className={cn(control, 'h-10', className)} {...props} />
+  ),
 )
+Input.displayName = 'Input'
 
-export const Textarea = ({ className, ...props }: ComponentProps<'textarea'>) => (
-  <textarea className={cn(control, 'min-h-24 py-2', className)} {...props} />
+export const Textarea = forwardRef<HTMLTextAreaElement, ComponentProps<'textarea'>>(
+  ({ className, ...props }, ref) => (
+    <textarea ref={ref} className={cn(control, 'min-h-24 py-2', className)} {...props} />
+  ),
 )
+Textarea.displayName = 'Textarea'
 
-export const Select = ({ className, ...props }: ComponentProps<'select'>) => (
-  <select className={cn(control, 'h-10', className)} {...props} />
+export const Select = forwardRef<HTMLSelectElement, ComponentProps<'select'>>(
+  ({ className, ...props }, ref) => (
+    <select ref={ref} className={cn(control, 'h-10', className)} {...props} />
+  ),
 )
+Select.displayName = 'Select'
 
 /** A labelled control. The error is announced and tied to the input for screen readers. */
 export function Field({

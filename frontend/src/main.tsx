@@ -1,5 +1,9 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { RouterProvider } from 'react-router/dom'
+import { OfflineBanner } from '@/components/feedback'
+import { Providers } from '@/app/providers'
+import { createRouter } from '@/app/router'
 import '@fontsource/inter/400.css'
 import '@fontsource/inter/500.css'
 import '@fontsource/inter/600.css'
@@ -14,6 +18,9 @@ if (!root) throw new Error('index.html has no #root element')
 
 createRoot(root).render(
   <StrictMode>
-    <p className="p-6">ReliefGrid</p>
+    <Providers>
+      <OfflineBanner />
+      <RouterProvider router={createRouter()} />
+    </Providers>
   </StrictMode>,
 )

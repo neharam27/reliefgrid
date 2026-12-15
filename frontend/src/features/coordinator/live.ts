@@ -1,0 +1,52 @@
+/** Turns live events into cache patches, so the screen updates without reloading. */
+import { useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { refreshSession } from '@/features/auth/session'
+import { useAuth } from '@/features/auth/store'
+import type { Counters, HelpRequest, Stats } from '@/lib/api/types'
+import { LiveSocket, type LiveEvent } from '@/lib/ws'
+import { remember, upsert } from './board'
+import { keys } from './queries'
+import { useDashboard } from './state'
+
+export function applyEvent(client: QueryClient, event: LiveEvent): void {
+  if (event.type === 'stats.tick') {
+    client.setQueryData<Stats>(
+      keys.stats,
+      (stats) => stats && { ...stats, counters: event.data as Counters },
+    )
+  } else if (event.type === 'intake.failed') {
+    void client.invalidateQueries({ queryKey: keys.stats })
+  } else if (event.type.startsWith('request.')) {
+    const request = event.data as HelpRequest
+    const before = client.getQueryData<HelpRequest[]>(keys.board)?.find((r) => r.id === request.id)
+    remember(request)
+    client.setQueryData<HelpRequest[]>(keys.board, (board) => board && upsert(board, request))
+    void client.invalidateQueries({ queryKey: keys.request(request.id) })
+    if (before?.claimed_by !== request.claimed_by) {
+      void client.invalidateQueries({ queryKey: keys.volunteers })
+    }
+    useDashboard.getState().announce(request, before, event)
+  }
+}
+
+export function liveUrl(token: string | null, location: Location = window.location): string | null {
+  if (!token) return null
+  const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
+  return `${scheme}://${location.host}/api/v1/ws?token=${encodeURIComponent(token)}`
+}
+
+export function useLiveFeed(): void {
+  const client = useQueryClient()
+  useEffect(() => {
+    const socket = new LiveSocket({
+      url: () => liveUrl(useAuth.getState().accessToken),
+      onState: useDashboard.getState().setConnection,
+      onConnected: () => void client.invalidateQueries(),
+      onEvent: (event) => applyEvent(client, event),
+      refresh: async () => Boolean(await refreshSession()),
+    })
+    socket.start()
+    return () => socket.stop()
+  }, [client])
+}
