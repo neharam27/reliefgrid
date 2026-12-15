@@ -145,7 +145,8 @@ uv run --directory backend pytest
 ```
 
 The frontend needs [Node 20](https://nodejs.org/) and pnpm (`npm install -g pnpm@9`). Install once
-with `pnpm install` in `frontend/`. For fast edits, run the Vite server on your machine against
+with `pnpm install` in `frontend/`. On Windows, keep the checkout in a short path such as
+`C:\src\reliefgrid`: pnpm's folder names are long and a deep path goes over the 260-character limit. For fast edits, run the Vite server on your machine against
 the stack in Docker (first run `docker compose stop frontend`; the app is then at
 <http://localhost:5173>):
 
