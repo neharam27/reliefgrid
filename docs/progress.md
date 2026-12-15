@@ -95,3 +95,20 @@ Found and fixed while checking: form fields lost their `ref` under React 18 (fie
 marker icons were requested before the map listener existed (now supplied on load).
 Known gaps: the Requests tab filters the board in the browser, so closed history beyond the newest 200
 is not browsable yet; the `M` merge shortcut waits for duplicate detection.
+
+### Phase 3 verification pass (2026-12-15)
+
+Checked by hand in a browser on a freshly built, seeded stack: sign-in, every dashboard tab, the
+detail drawer, the command palette, both themes, and the report form through to the tracking page on a
+phone-sized screen. Found and fixed:
+
+- The command palette matched letters scattered through long descriptions, so "velach" found requests
+  from other areas. It now needs each typed word to appear (tested).
+- Camps showed raw inventory keys such as `water_litres`; now plain words (tested).
+- The status donut gave a fixed-size chart warning; it now sits in a sized box.
+- A client that left before the first read was logged as a server warning with a traceback; it is now
+  treated as the ordinary disconnect it is.
+
+Added GitHub Actions (`.github/workflows/ci.yml`): backend lint, types and tests; frontend lint, tests and
+build; the browser tests against the full stack; and a gitleaks scan of the whole history (clean).
+The dashboard is built for a desktop screen; on a phone it stacks but the layer legend covers much of the map.

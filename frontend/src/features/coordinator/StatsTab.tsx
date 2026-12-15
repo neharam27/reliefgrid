@@ -165,25 +165,27 @@ export function StatsTab() {
         table={{ head: ['Status', 'Requests'], rows: groups.map((g) => [g.label, g.count]) }}
       >
         <div className="flex items-center gap-3">
-          <ResponsiveContainer width={130} height={130}>
-            <PieChart>
-              <Pie
-                data={groups}
-                dataKey="count"
-                nameKey="label"
-                innerRadius={38}
-                outerRadius={60}
-                stroke="var(--bg-elev)"
-                strokeWidth={2}
-                isAnimationActive={false}
-              >
-                {groups.map((g, i) => (
-                  <Cell key={g.label} fill={`var(--series-${i + 1})`} />
-                ))}
-              </Pie>
-              <Tooltip content={<Tip />} />
-            </PieChart>
-          </ResponsiveContainer>
+          <div className="size-[130px] shrink-0">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={groups}
+                  dataKey="count"
+                  nameKey="label"
+                  innerRadius={38}
+                  outerRadius={60}
+                  stroke="var(--bg-elev)"
+                  strokeWidth={2}
+                  isAnimationActive={false}
+                >
+                  {groups.map((g, i) => (
+                    <Cell key={g.label} fill={`var(--series-${i + 1})`} />
+                  ))}
+                </Pie>
+                <Tooltip content={<Tip />} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
           <ul className="flex-1 space-y-1 text-xs">
             {groups.map((g, i) => (
               <li key={g.label} className="flex items-center gap-2">

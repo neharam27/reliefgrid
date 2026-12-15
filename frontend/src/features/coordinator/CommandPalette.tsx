@@ -16,6 +16,16 @@ interface Props {
   showHelp: () => void
 }
 
+/**
+ * Every word typed must appear in the entry. The library's own matching accepts letters
+ * scattered across a long description, so "velach" would find unrelated requests.
+ */
+export const matches = (value: string, search: string): number => {
+  const text = value.toLowerCase()
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean)
+  return words.every((word) => text.includes(word)) ? 1 : 0
+}
+
 /** Ctrl or Cmd + K: jump to a request, switch view, filter, toggle a layer. */
 export function CommandPalette({
   open,
@@ -42,6 +52,7 @@ export function CommandPalette({
       open={open}
       onOpenChange={(next) => !next && onClose()}
       label="Command palette"
+      filter={matches}
       overlayClassName="fixed inset-0 z-40 bg-black/50"
       contentClassName="fixed top-[15%] left-1/2 z-50 w-[min(34rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-panel border border-line bg-elev text-ink shadow-2xl"
     >

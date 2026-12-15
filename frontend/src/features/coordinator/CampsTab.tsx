@@ -2,6 +2,10 @@ import { EmptyState, ErrorState, Loading } from '@/components/feedback'
 import type { Camp } from '@/lib/api/types'
 import { useCamps } from './queries'
 
+/** Inventory keys such as `water_litres` read as plain words. */
+export const supplyName = (key: string) =>
+  key.replace(/_(litres|kg|units|packs|count)$/, '').replaceAll('_', ' ')
+
 export function CampsTab({ onFocus }: { onFocus: (camp: Camp) => void }) {
   const camps = useCamps()
   if (camps.isPending) return <Loading label="Loading camps" />
@@ -55,7 +59,7 @@ export function CampsTab({ onFocus }: { onFocus: (camp: Camp) => void }) {
               </span>
               {camp.low_items.length > 0 && (
                 <span className="mt-1 block text-xs text-high-ink">
-                  Running low: {camp.low_items.join(', ')}
+                  Running low: {camp.low_items.map(supplyName).join(', ')}
                 </span>
               )}
             </button>

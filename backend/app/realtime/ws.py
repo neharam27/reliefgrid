@@ -20,6 +20,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from geoalchemy2 import Geometry
 from redis.asyncio.client import PubSub
 from sqlalchemy import cast, func, select
+from starlette.websockets import WebSocketDisconnected
 
 from app.auth.jwt import decode_access_claims
 from app.auth.service import is_usable
@@ -270,7 +271,10 @@ async def events_socket(websocket: WebSocket, token: str = "") -> None:
             task.cancel()
         results = await asyncio.gather(*tasks, return_exceptions=True)
         for result in results:
-            if isinstance(result, Exception) and not isinstance(result, WebSocketDisconnect):
+            gone = isinstance(
+                result, WebSocketDisconnect | WebSocketDisconnected
+            )  # a client leaving
+            if isinstance(result, Exception) and not gone:
                 log.warning("ws.connection_failed", exc_info=result)
         with suppress(Exception):  # the other side may be gone already
             await websocket.close(subscriber.close_code or 1000)
