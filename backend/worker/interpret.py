@@ -1,71 +1,47 @@
-"""Turns a raw message into help-request fields, without AI.
+"""Turns a raw message into the fields of a help request, using the AI pipeline."""
 
-Phase 4 replaces this with extraction, geocoding, deduplication and urgency rules. Until
-then nothing has been assessed, so everything goes to a coordinator.
-"""
-
+from collections.abc import Awaitable, Callable
 from typing import Any
 
-from ai.geocoding.gazetteer import find_place, nearest_area
-from app.db.geo import make_point
-from app.db.models import IntakeChannel, RawMessage, RequestStatus, UrgencyLevel
+from ai.pipeline import Analysis
+from ai.providers.base import FormFields
+from app.db.models import IntakeChannel, RawMessage
 from app.intake.schemas import FormSubmission
+from app.resources import Resources
 
-# A name found in typed text locates a neighbourhood, not a house.
-TYPED_PLACE_CONFIDENCE = 0.7
-NOT_ASSESSED = "Not yet assessed: waiting for review"
-
-
-def _at_named_place(text: str) -> dict[str, Any]:
-    """Location fields for the place named in the text, or nothing."""
-    place = find_place(text)
-    if place is None:
-        return {}
-    area = place.name if place.type == "neighbourhood" else nearest_area(place.lat, place.lng)
-    return {
-        "location": make_point(place.lat, place.lng),
-        "area": area,
-        "geocode_confidence": TYPED_PLACE_CONFIDENCE,
-    }
+StepHook = Callable[[str, dict[str, Any]], Awaitable[None]]
 
 
-def _form_fields(form: FormSubmission) -> dict[str, Any]:
-    located: dict[str, Any] = {}
-    if form.lat is not None and form.lng is not None:
-        located = {
-            "location": make_point(form.lat, form.lng),
-            "area": nearest_area(form.lat, form.lng),
-            "geocode_confidence": 1.0,
-        }
-    elif form.location_text:
-        located = _at_named_place(form.location_text)
-
-    return located | {
-        "description": form.description,
-        "contact_phone": form.phone,
-        "location_text": form.location_text,
-        "need_types": list(form.need_types),
-        "people_count": form.people_count,
-        "vulnerable": list(form.vulnerable),
-        "water_level": form.water_level,
-    }
+async def _ignore(step: str, detail: dict[str, Any]) -> None:
+    return None
 
 
-def interpret(message: RawMessage) -> dict[str, Any]:
-    """Raises if the stored message cannot be understood; the worker then retries."""
+async def interpret(
+    resources: Resources, message: RawMessage, on_step: StepHook = _ignore
+) -> Analysis:
+    """Raises if the stored message cannot be understood or the provider fails; the worker retries.
+
+    Form fields win over anything read from the text, and a pin on the map wins over any place name.
+    """
+    analyser = resources.analyser
     if message.channel is IntakeChannel.WEB_FORM:
-        fields = _form_fields(FormSubmission.model_validate(message.form_payload))
-    else:
-        fields = {"description": message.body, "contact_phone": message.sender_phone}
-        fields |= _at_named_place(message.body)
-
-    reasons = ["low_ai_confidence"]
-    if fields.get("location") is None:
-        reasons.append("no_location")
-
-    return fields | {
-        "status": RequestStatus.NEEDS_REVIEW,
-        "urgency": UrgencyLevel.MEDIUM,
-        "urgency_reasons": [NOT_ASSESSED],
-        "review_reasons": reasons,
-    }
+        form = FormSubmission.model_validate(message.form_payload)
+        pin = (form.lat, form.lng) if form.lat is not None and form.lng is not None else None
+        return await analyser.analyse(
+            form.description,
+            FormFields(
+                description=form.description,
+                location_text=form.location_text,
+                need_types=tuple(form.need_types),
+                people_count=form.people_count,
+                vulnerable=tuple(form.vulnerable),
+                water_level=form.water_level,
+                phone=form.phone,
+            ),
+            pin=pin,
+            fallback_phone=form.phone,
+            on_step=on_step,
+        )
+    return await analyser.analyse(
+        message.body or "", None, fallback_phone=message.sender_phone, on_step=on_step
+    )

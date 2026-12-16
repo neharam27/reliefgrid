@@ -20,6 +20,7 @@ from app.db.models import (
     ProcessingStatus,
     RawMessage,
     RequestStatus,
+    UrgencyLevel,
     UserRole,
 )
 from app.realtime.pubsub import CHANNEL
@@ -59,7 +60,7 @@ def _ago(**duration: float) -> datetime:
     return datetime.now(UTC) - timedelta(**duration)
 
 
-async def test_form_report_becomes_a_request_in_review_with_one_trace_id(
+async def test_form_report_becomes_a_critical_request_in_review_with_one_trace_id(
     client: httpx.AsyncClient, resources: Resources, db: AsyncSession
 ) -> None:
     pubsub = resources.redis.pubsub()
@@ -73,24 +74,31 @@ async def test_form_report_becomes_a_request_in_review_with_one_trace_id(
     assert request.area == "Velachery"
     assert request.lat == pytest.approx(12.9815, abs=0.001)
     assert request.lng == pytest.approx(80.218, abs=0.001)
-    assert request.geocode_confidence == pytest.approx(0.7)
+    assert request.geocode_confidence == pytest.approx(0.75)
     assert request.people_count == 2
     assert request.vulnerable == ["elderly"]
-    assert request.review_reasons == ["low_ai_confidence"]
+    assert request.urgency is UrgencyLevel.CRITICAL
+    assert request.urgency_reasons[0] == "R2: water at chest level or above"
+    # Chest-deep water is critical; no need was named, so the reading is not confident either.
+    assert request.review_reasons == ["critical", "low_ai_confidence"]
     assert request.trace_id == "journey-0001"
     audit = await db.scalar(select(AuditEvent))
     assert audit is not None
     assert (audit.action, audit.trace_id, audit.actor_id) == ("created", "journey-0001", None)
 
-    event: dict[str, Any] | None = None
-    for _ in range(20):
+    events: list[dict[str, Any]] = []
+    for _ in range(40):
         received = await pubsub.get_message(ignore_subscribe_messages=True, timeout=0.5)
         if received:
-            event = json.loads(received["data"])
+            events.append(json.loads(received["data"]))
+        if any(e["type"] == "request.created" for e in events):
             break
     await pubsub.aclose()
-    assert event is not None
-    assert (event["type"], event["trace_id"]) == ("request.created", "journey-0001")
+    # In demo mode each pipeline step is announced too, for the SMS simulator.
+    steps = [e["data"]["step"] for e in events if e["type"] == "pipeline.step"]
+    assert steps == ["received", "extracted", "geocoded", "scored", "deduped", "routed"]
+    [event] = [e for e in events if e["type"] == "request.created"]
+    assert event["trace_id"] == "journey-0001"
     assert event["audience"] == ["coordinator"]
     assert await resources.queue.receive(wait_seconds=0) == []
 
@@ -124,7 +132,7 @@ async def test_text_message_is_located_by_the_place_it_names(
     assert request.description == body
     assert request.contact_phone == message.sender_phone
     assert request.area == area
-    assert request.geocode_confidence == pytest.approx(0.7)
+    assert request.geocode_confidence == pytest.approx(0.75)
     assert request.lat is not None
     assert request.review_reasons == ["low_ai_confidence"]
 

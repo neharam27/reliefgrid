@@ -11,13 +11,13 @@ from typing import Any
 import structlog
 from fastapi.encoders import jsonable_encoder
 from redis.asyncio import Redis
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ai.geocoding.gazetteer import nearest_area
 from app.audit import service as audit
 from app.db.geo import make_point
-from app.db.models import HelpRequest, RequestStatus, User, UserRole
+from app.db.models import HelpRequest, RequestCluster, RequestStatus, User, UserRole
 from app.errors import (
     ClaimConflictError,
     ForbiddenError,
@@ -98,8 +98,12 @@ async def _move(
     note: str | None = None,
     version: int | None = None,
     assignee: uuid.UUID | None = None,
+    extra: dict[str, Any] | None = None,
 ) -> HelpRequest:
-    """One checked status change. The caller commits."""
+    """One checked status change, with any `extra` columns set in the same write.
+
+    The caller commits.
+    """
     state_machine.check(current.status, target, actor)
     publishing = current.status is RequestStatus.NEEDS_REVIEW and target is RequestStatus.OPEN
     if publishing and current.location is None:
@@ -108,7 +112,8 @@ async def _move(
         )
     before = {"status": current.status, "claimed_by": current.claimed_by}
     now = datetime.now(UTC)
-    values: dict[str, Any] = {"status": target}
+    values: dict[str, Any] = {"status": target} | (extra or {})
+    before |= {name: getattr(current, name) for name in extra or {}}
     if target is RequestStatus.CLAIMED:
         values |= {"claimed_by": assignee, "claimed_at": now}
     elif target is RequestStatus.OPEN:
@@ -123,7 +128,8 @@ async def _move(
         action=action,
         actor_id=actor_id,
         before=before,
-        after={"status": changed.status, "claimed_by": changed.claimed_by},
+        after={"status": changed.status, "claimed_by": changed.claimed_by}
+        | {name: getattr(changed, name) for name in extra or {}},
         note=note,
         trace_id=changed.trace_id,
     )
@@ -344,3 +350,155 @@ async def edit(
         trace_id=changed.trace_id,
     )
     return await _finish(session, redis, changed, previous=changed.status)
+
+
+DEAD_ENDS = (RequestStatus.MERGED, RequestStatus.REJECTED, RequestStatus.RESOLVED)
+
+
+async def _leave_cluster(session: AsyncSession, cluster_id: uuid.UUID, leaving: uuid.UUID) -> None:
+    """One fewer member. A cluster of one is not a cluster, so it is dissolved."""
+    cluster = await session.get(RequestCluster, cluster_id, populate_existing=True)
+    if cluster is None:
+        return
+    if cluster.member_count > 2:
+        cluster.member_count -= 1
+        return
+    await session.execute(
+        update(HelpRequest)
+        .where(HelpRequest.cluster_id == cluster_id, HelpRequest.id != leaving)
+        .values(cluster_id=None)
+    )
+    await session.flush()
+    await session.execute(delete(RequestCluster).where(RequestCluster.id == cluster_id))
+
+
+def _combine(primary: HelpRequest, absorbed: HelpRequest) -> tuple[dict[str, Any], list[str]]:
+    """What the primary takes from a duplicate: the larger head count, and everyone vulnerable."""
+    values: dict[str, Any] = {}
+    notes: list[str] = []
+    counts = [c for c in (primary.people_count, absorbed.people_count) if c is not None]
+    people = max(counts, default=None)
+    if people != primary.people_count:
+        values["people_count"] = people
+        notes.append(f"people {primary.people_count} to {people} (largest of the reports)")
+    union = sorted(set(primary.vulnerable) | set(absorbed.vulnerable))
+    if union != sorted(primary.vulnerable):
+        values["vulnerable"] = union
+        notes.append("vulnerable now " + ", ".join(union))
+    return values, notes
+
+
+async def merge(
+    session: AsyncSession,
+    redis: Redis,
+    request_id: uuid.UUID,
+    target_cluster_id: uuid.UUID,
+    coordinator: User,
+    *,
+    note: str | None = None,
+    version: int | None = None,
+) -> HelpRequest:
+    """Folds a duplicate report into the primary of a cluster, and records both sides."""
+    current = await get(session, request_id)
+    cluster = await session.get(RequestCluster, target_cluster_id, populate_existing=True)
+    if cluster is None or cluster.primary_request_id is None:
+        raise NotFoundError("No such cluster.")
+    if cluster.primary_request_id == current.id:
+        raise InvalidTransitionError(
+            "This is the primary of that cluster. Merge the others into it."
+        )
+    primary = await get(session, cluster.primary_request_id)
+    if primary.status in DEAD_ENDS:
+        raise InvalidTransitionError(f"The primary is {primary.status}, so nothing can join it.")
+
+    previous = current.status
+    old_cluster = current.cluster_id
+    changed = await _move(
+        session,
+        current,
+        RequestStatus.MERGED,
+        actor=Actor.COORDINATOR,
+        actor_id=coordinator.id,
+        action="merged",
+        note=note,
+        version=version,
+        extra={"is_primary": False, "cluster_id": cluster.id},
+    )
+    if old_cluster != cluster.id:
+        if old_cluster is not None:
+            await _leave_cluster(session, old_cluster, changed.id)
+        cluster.member_count += 1
+
+    values, notes = _combine(primary, changed)
+    primary_before = {name: getattr(primary, name) for name in values}
+    if values:
+        primary = await _apply(session, primary, None, values)
+    audit.record(
+        session,
+        entity_id=primary.id,
+        action="absorbed_duplicate",
+        actor_id=coordinator.id,
+        before=primary_before,
+        after=values,
+        note="; ".join([f"Merged report {changed.id}", *notes]),
+        trace_id=primary.trace_id,
+    )
+    await session.commit()
+    await publish(redis, request_event("request.updated", changed, previous))
+    await publish(redis, request_event("request.updated", primary, primary.status))
+    return changed
+
+
+async def split(
+    session: AsyncSession,
+    redis: Redis,
+    request_id: uuid.UUID,
+    coordinator: User,
+    *,
+    note: str | None = None,
+    version: int | None = None,
+) -> HelpRequest:
+    """ "Not a duplicate": the request stands alone again. Also undoes a merge."""
+    current = await get(session, request_id)
+    cluster_id = current.cluster_id
+    if cluster_id is None:
+        raise InvalidTransitionError("This request is not part of a cluster.")
+    if current.is_primary:
+        raise InvalidTransitionError("The primary is not a duplicate of anything.")
+
+    previous = current.status
+    reasons = [r for r in current.review_reasons if r != "possible_duplicate"]
+    values: dict[str, Any] = {
+        "cluster_id": None,
+        "is_primary": True,
+        "review_reasons": reasons,
+    }
+    if previous is RequestStatus.MERGED:
+        changed = await _move(
+            session,
+            current,
+            RequestStatus.NEEDS_REVIEW,
+            actor=Actor.COORDINATOR,
+            actor_id=coordinator.id,
+            action="unmerged",
+            note=note,
+            version=version,
+            extra=values,
+        )
+    else:
+        before = {name: getattr(current, name) for name in values}
+        changed = await _apply(session, current, version, values)
+        audit.record(
+            session,
+            entity_id=changed.id,
+            action="not_duplicate",
+            actor_id=coordinator.id,
+            before=before,
+            after=values,
+            note=note,
+            trace_id=changed.trace_id,
+        )
+    await _leave_cluster(session, cluster_id, changed.id)
+    await session.commit()
+    await publish(redis, request_event("request.updated", changed, previous))
+    return changed

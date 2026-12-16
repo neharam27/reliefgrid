@@ -1,0 +1,60 @@
+[
+  {
+    "name": "tanglish_chest_water_elderly",
+    "body": "Velachery 3rd st water chest level, paati 2nd floor, no food since morning. Ph 90000 01234",
+    "expect": {
+      "area": "Velachery", "need_types": ["food"], "vulnerable": ["elderly"], "water_level": "chest",
+      "urgency": "critical", "status": "needs_review", "review_reasons": ["critical"],
+      "contact_phone": "+91 90000 01234"
+    }
+  },
+  {
+    "name": "tamil_script_trapped_child",
+    "body": "முடிச்சூர் லட்சுமி நகர், 5 பேர் மாடியில் சிக்கியுள்ளோம், ஒரு குழந்தை, தண்ணீர் கழுத்து அளவு",
+    "expect": {
+      "area": "Mudichur", "need_types": ["rescue"], "vulnerable": ["child"], "people_count": 5,
+      "water_level": "chest", "urgency": "critical", "status": "needs_review",
+      "review_reasons": ["critical"]
+    }
+  },
+  {
+    "name": "english_boat_and_insulin",
+    "body": "Need boat urgently near Pallikaranai marsh road, family of 4, my mother is diabetic and out of insulin",
+    "expect": {
+      "area": "Pallikaranai", "need_types": ["rescue", "medical"], "people_count": 4,
+      "urgency": "high", "status": "open", "review_reasons": []
+    }
+  },
+  {
+    "name": "tanglish_basic_needs",
+    "body": "Tambaram la thanni illa, saapadu illa, 3 per, help venum",
+    "expect": {
+      "area": "Tambaram", "need_types": ["water", "food"], "people_count": 3,
+      "urgency": "medium", "status": "open", "review_reasons": []
+    }
+  },
+  {
+    "name": "pregnant_and_medical",
+    "body": "Adyar la garbini ponnu, marundhu venum, ambulance anuppunga",
+    "expect": {
+      "area": "Adyar", "need_types": ["medical"], "vulnerable": ["pregnant"],
+      "urgency": "critical", "status": "needs_review", "review_reasons": ["critical"]
+    }
+  },
+  {
+    "name": "no_location",
+    "body": "Boat venum urgent, 3 peru trapped upstairs",
+    "expect": {
+      "area": null, "need_types": ["rescue"], "people_count": 3, "urgency": "high",
+      "status": "needs_review", "review_reasons": ["low_ai_confidence", "no_location"]
+    }
+  },
+  {
+    "name": "vague",
+    "body": "Adyar please help",
+    "expect": {
+      "area": "Adyar", "need_types": [], "urgency": "low", "status": "needs_review",
+      "review_reasons": ["low_ai_confidence"]
+    }
+  }
+]

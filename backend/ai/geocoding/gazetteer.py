@@ -60,16 +60,25 @@ def _mentions(haystack: str, label: str) -> bool:
     return re.search(rf"(?<![a-z0-9]){re.escape(label)}(?![a-z0-9])", haystack) is not None
 
 
-def find_place(text: str) -> Place | None:
-    """The place whose longest name or alias appears in the text."""
+def find_mention(text: str) -> tuple[Place, str] | None:
+    """The place whose longest name or alias appears in the text, and the words that matched."""
     haystack = _normalise(text)
     matches = [
-        (len(label), place)
+        (len(label), place, label)
         for place in load_gazetteer()
         for label in map(_normalise, (place.name, *place.aliases))
         if _mentions(haystack, label)
     ]
-    return max(matches, key=lambda match: match[0])[1] if matches else None
+    if not matches:
+        return None
+    _, place, label = max(matches, key=lambda match: match[0])
+    return place, label
+
+
+def find_place(text: str) -> Place | None:
+    """The place whose longest name or alias appears in the text."""
+    found = find_mention(text)
+    return None if found is None else found[0]
 
 
 def _distance_km(lat: float, lng: float, place: Place) -> float:
@@ -98,3 +107,44 @@ def search_places(query: str, limit: int = 8) -> list[Place]:
         elif any(wanted in label for label in labels):
             ranked.append((1, place.name, place))
     return [place for _, _, place in sorted(ranked, key=lambda item: item[:2])[:limit]]
+
+
+# ---- fuzzy lookup ----------------------------------------------------------------------
+
+EXACT_NEIGHBOURHOOD_CONFIDENCE = 0.75
+EXACT_LANDMARK_CONFIDENCE = 0.9
+FUZZY_MIN_SCORE = 86
+_FUZZY_MIN_LENGTH = 5  # shorter names are too easy to match by accident
+_MAX_PHRASE_WORDS = 3
+
+
+@lru_cache
+def _latin_labels() -> tuple[tuple[str, Place], ...]:
+    return tuple(
+        (label, place)
+        for place in load_gazetteer()
+        for label in map(_normalise, (place.name, *place.aliases))
+        if label.isascii() and len(label) >= _FUZZY_MIN_LENGTH
+    )
+
+
+def fuzzy_find(text: str) -> tuple[Place, float] | None:
+    """The place whose name best matches a phrase in the text despite spelling mistakes.
+
+    Returns the place and a 0-1 similarity. Only Latin-script names are compared: Tamil
+    spellings vary in ways a character comparison cannot judge.
+    """
+    from rapidfuzz import fuzz
+
+    words = _normalise(text).split()
+    best: tuple[float, Place] | None = None
+    for size in range(1, _MAX_PHRASE_WORDS + 1):
+        for start in range(len(words) - size + 1):
+            phrase = " ".join(words[start : start + size])
+            if len(phrase) < _FUZZY_MIN_LENGTH:
+                continue
+            for label, place in _latin_labels():
+                score = fuzz.ratio(phrase, label)
+                if score >= FUZZY_MIN_SCORE and (best is None or score > best[0]):
+                    best = (score, place)
+    return None if best is None else (best[1], best[0] / 100)

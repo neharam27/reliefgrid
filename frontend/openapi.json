@@ -218,6 +218,51 @@
             "title": "Is Primary",
             "type": "boolean"
           },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "people_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "People Count"
+          },
+          "similarity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cosine similarity of the summary to the primary's, 0 to 1",
+            "title": "Similarity"
+          },
           "status": {
             "$ref": "#/components/schemas/RequestStatus"
           },
@@ -231,6 +276,13 @@
               }
             ],
             "title": "Summary En"
+          },
+          "vulnerable": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Vulnerable",
+            "type": "array"
           }
         },
         "required": [
@@ -734,6 +786,45 @@
         "title": "LoginRequest",
         "type": "object"
       },
+      "MergeBody": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "target_cluster_id": {
+            "description": "The cluster whose primary absorbs this",
+            "format": "uuid",
+            "title": "Target Cluster Id",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Refuse if the request has moved on",
+            "title": "Version"
+          }
+        },
+        "required": [
+          "target_cluster_id"
+        ],
+        "title": "MergeBody",
+        "type": "object"
+      },
       "PlaceOut": {
         "properties": {
           "lat": {
@@ -900,6 +991,23 @@
             ],
             "title": "Ai Confidence"
           },
+          "ai_evidence": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Evidence"
+          },
           "area": {
             "anyOf": [
               {
@@ -1015,6 +1123,17 @@
               }
             ],
             "title": "Geocode Confidence"
+          },
+          "geocode_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geocode Source"
           },
           "history": {
             "description": "Coordinators only",
@@ -1175,7 +1294,9 @@
           "lat",
           "lng",
           "geocode_confidence",
+          "geocode_source",
           "ai_confidence",
+          "ai_evidence",
           "contact_phone",
           "review_reasons",
           "is_spam",
@@ -1203,6 +1324,23 @@
               }
             ],
             "title": "Ai Confidence"
+          },
+          "ai_evidence": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Evidence"
           },
           "area": {
             "anyOf": [
@@ -1300,6 +1438,17 @@
               }
             ],
             "title": "Geocode Confidence"
+          },
+          "geocode_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geocode Source"
           },
           "id": {
             "format": "uuid",
@@ -1452,7 +1601,9 @@
           "lat",
           "lng",
           "geocode_confidence",
+          "geocode_source",
           "ai_confidence",
+          "ai_evidence",
           "contact_phone",
           "review_reasons",
           "is_spam",
@@ -3331,6 +3482,129 @@
           }
         ],
         "summary": "Take a task",
+        "tags": [
+          "requests"
+        ]
+      }
+    },
+    "/api/v1/requests/{request_id}/merge": {
+      "post": {
+        "operationId": "merge_api_v1_requests__request_id__merge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Merge a duplicate into a cluster's primary",
+        "tags": [
+          "requests"
+        ]
+      }
+    },
+    "/api/v1/requests/{request_id}/not-duplicate": {
+      "post": {
+        "operationId": "not_duplicate_api_v1_requests__request_id__not_duplicate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ActionBody"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Take a request out of its cluster",
         "tags": [
           "requests"
         ]

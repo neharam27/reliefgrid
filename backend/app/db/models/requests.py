@@ -4,6 +4,7 @@ from datetime import datetime
 from geoalchemy2 import Geography, Geometry, WKBElement
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import REAL, ForeignKey, Index, cast, func, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, column_property, mapped_column
 
 from app.db.base import Base, created_at, empty_text_array, updated_at, uuid_pk
@@ -41,6 +42,7 @@ class HelpRequest(Base):
     location_text: Mapped[str | None]
     area: Mapped[str | None]
     geocode_confidence: Mapped[float | None] = mapped_column(REAL)
+    geocode_source: Mapped[str | None]
     need_types: Mapped[list[str]] = empty_text_array()
     people_count: Mapped[int | None]
     vulnerable: Mapped[list[str]] = empty_text_array()
@@ -53,6 +55,8 @@ class HelpRequest(Base):
     )
     urgency_reasons: Mapped[list[str]] = empty_text_array()
     ai_confidence: Mapped[float | None] = mapped_column(REAL)
+    # Short quotes from the message that support each extracted field.
+    ai_evidence: Mapped[dict[str, list[str]] | None] = mapped_column(JSONB)
     is_spam: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
     review_reasons: Mapped[list[str]] = empty_text_array()
     embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIMENSIONS))

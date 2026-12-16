@@ -1,0 +1,143 @@
+{
+  "additionalProperties": false,
+  "description": "Structured facts about one help message. Every field is a claim to be checked.",
+  "properties": {
+    "confidence": {
+      "description": "How sure you are that these fields match the message.",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "contact_phone": {
+      "anyOf": [
+        {
+          "maxLength": 32,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Contact Phone"
+    },
+    "evidence": {
+      "additionalProperties": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "description": "For each field, short exact quotes from the message that support it.",
+      "propertyNames": {
+        "enum": [
+          "location_text",
+          "need_types",
+          "people_count",
+          "vulnerable",
+          "water_level"
+        ]
+      },
+      "title": "Evidence",
+      "type": "object"
+    },
+    "is_spam": {
+      "description": "True for forwarded chains, scams, adverts or anything that is not a request.",
+      "title": "Is Spam",
+      "type": "boolean"
+    },
+    "location_text": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The place the person names, as written, with no extra words.",
+      "title": "Location Text"
+    },
+    "need_types": {
+      "items": {
+        "enum": [
+          "rescue",
+          "food",
+          "water",
+          "medical",
+          "shelter",
+          "evacuation"
+        ],
+        "type": "string"
+      },
+      "title": "Need Types",
+      "type": "array"
+    },
+    "people_count": {
+      "anyOf": [
+        {
+          "maximum": 10000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "How many people need help, if the message says.",
+      "title": "People Count"
+    },
+    "summary_en": {
+      "description": "Neutral English summary of at most 25 words, with no personal names.",
+      "maxLength": 300,
+      "title": "Summary En",
+      "type": "string"
+    },
+    "vulnerable": {
+      "description": "Vulnerable people who are with the sender.",
+      "items": {
+        "enum": [
+          "elderly",
+          "child",
+          "pregnant",
+          "disabled"
+        ],
+        "type": "string"
+      },
+      "title": "Vulnerable",
+      "type": "array"
+    },
+    "water_level": {
+      "anyOf": [
+        {
+          "enum": [
+            "none",
+            "ankle",
+            "knee",
+            "waist",
+            "chest",
+            "above_head"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Depth of floodwater where the sender is, if stated.",
+      "title": "Water Level"
+    }
+  },
+  "required": [
+    "summary_en",
+    "is_spam",
+    "confidence"
+  ],
+  "title": "Extraction",
+  "type": "object"
+}

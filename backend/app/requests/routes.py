@@ -18,6 +18,7 @@ from app.requests.schemas import (
     AssignBody,
     ClusterMember,
     HistoryEntry,
+    MergeBody,
     RequestDetail,
     RequestOut,
     RequestPage,
@@ -104,7 +105,12 @@ async def get_request(request_id: uuid.UUID, user: Responder, session: SessionDe
     if coordinator:
         if request.cluster_id:
             members = await queries.cluster_members(session, request.cluster_id)
-            detail.cluster = [ClusterMember.model_validate(m) for m in members]
+            detail.cluster = [
+                ClusterMember.model_validate(m).model_copy(
+                    update={"similarity": None if score is None else round(float(score), 4)}
+                )
+                for m, score in members
+            ]
         detail.history = [
             HistoryEntry(
                 action=event.action,
@@ -247,3 +253,38 @@ async def assign(
         version=body.version,
     )
     return present(changed, user)
+
+
+@router.post("/requests/{request_id}/merge", summary="Merge a duplicate into a cluster's primary")
+async def merge(
+    request_id: uuid.UUID,
+    body: MergeBody,
+    user: Coordinator,
+    session: SessionDep,
+    resources: ResourcesDep,
+) -> RequestOut:
+    merged = await service.merge(
+        session,
+        resources.redis,
+        request_id,
+        body.target_cluster_id,
+        user,
+        note=body.note,
+        version=body.version,
+    )
+    return present(merged, user)
+
+
+@router.post("/requests/{request_id}/not-duplicate", summary="Take a request out of its cluster")
+async def not_duplicate(
+    request_id: uuid.UUID,
+    user: Coordinator,
+    session: SessionDep,
+    resources: ResourcesDep,
+    body: ActionBody | None = None,
+) -> RequestOut:
+    body = body or ActionBody()
+    split = await service.split(
+        session, resources.redis, request_id, user, note=body.note, version=body.version
+    )
+    return present(split, user)

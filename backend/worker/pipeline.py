@@ -1,12 +1,16 @@
 """Processing one raw message, safely under redelivery, crashes and bad input."""
 
 import uuid
+from collections.abc import Awaitable, Callable
 from enum import StrEnum
+from typing import Any
 
 import structlog
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
+from ai.dedup import find_match, join_cluster
+from ai.routing import route
 from app.audit import service as audit
 from app.db.models import HelpRequest, ProcessingStatus, RawMessage
 from app.realtime.pubsub import Event, publish, request_event
@@ -85,11 +89,48 @@ async def _why_not_claimed(resources: Resources, message_id: uuid.UUID) -> Outco
 
 async def _create_request(resources: Resources, message: RawMessage) -> Outcome:
     """The request, its audit entry and the message's status commit together or not at all."""
-    fields = interpret(message)
+    on_step = _step_publisher(resources, message)
+    await on_step("received", {})
+    analysis = await interpret(resources, message, on_step)
+    settings = resources.settings
+    fields = analysis.fields
+
     async with resources.sessions() as session:
+        match = None
+        if analysis.embedding is not None:
+            match = await find_match(
+                session,
+                embedding=analysis.embedding,
+                lat=analysis.lat,
+                lng=analysis.lng,
+                phone=fields.get("contact_phone"),
+                threshold=settings.dedup_similarity,
+                radius_m=settings.dedup_radius_m,
+                window_hours=settings.dedup_window_hours,
+            )
+        await on_step(
+            "deduped",
+            {"duplicate": match is not None, "similarity": match and round(match.similarity, 2)},
+        )
+
+        routing = route(
+            urgency=analysis.urgency,
+            ai_confidence=analysis.extraction.confidence,
+            geocode_confidence=fields.get("geocode_confidence"),
+            has_location=analysis.geocode is not None,
+            has_needs=bool(analysis.extraction.need_types),
+            possible_duplicate=match is not None,
+            possible_spam=fields["is_spam"],
+        )
+        values = fields | {
+            "status": routing.status,
+            "review_reasons": routing.review_reasons,
+            "is_primary": match is None,
+        }
+
         created_id = await session.scalar(
             insert(HelpRequest)
-            .values(raw_message_id=message.id, trace_id=message.trace_id, **fields)
+            .values(raw_message_id=message.id, trace_id=message.trace_id, **values)
             .on_conflict_do_nothing(index_elements=[HelpRequest.raw_message_id])
             .returning(HelpRequest.id)
         )
@@ -98,24 +139,64 @@ async def _create_request(resources: Resources, message: RawMessage) -> Outcome:
             .where(RawMessage.id == message.id)
             .values(processing_status=ProcessingStatus.PROCESSED, last_error=None)
         )
-        event = None
+        events: list[Event] = []
         if created_id is not None:
+            if match is not None:
+                cluster_id = await join_cluster(session, match)
+                await session.execute(
+                    update(HelpRequest)
+                    .where(HelpRequest.id == created_id)
+                    .values(cluster_id=cluster_id)
+                )
             audit.record(
                 session,
                 entity_id=created_id,
                 action="created",
-                after={"status": fields["status"], "urgency": fields["urgency"]},
+                after={
+                    "status": routing.status,
+                    "urgency": analysis.urgency,
+                    "duplicate_of": None if match is None else str(match.request_id),
+                },
                 trace_id=message.trace_id,
             )
+            await session.flush()
+            session.expire_all()
             request = await session.get_one(HelpRequest, created_id)
-            event = request_event("request.created", request)
+            events.append(request_event("request.created", request))
+            if match is not None:
+                # The cluster's primary now has more members: tell the dashboards.
+                primary = await session.get_one(HelpRequest, match.request_id)
+                events.append(request_event("request.updated", primary))
         await session.commit()
 
-    if event is None:
+    await on_step("routed", {"status": routing.status.value, "reasons": routing.review_reasons})
+    if not events:
         return Outcome.DUPLICATE
-    await publish(resources.redis, event)
+    for event in events:
+        await publish(resources.redis, event)
     log.info("worker.request_created", request_id=str(created_id))
     return Outcome.PROCESSED
+
+
+def _step_publisher(
+    resources: Resources, message: RawMessage
+) -> Callable[[str, dict[str, Any]], Awaitable[None]]:
+    """Tells the demo simulator how far a message has got. Does nothing outside demo mode."""
+
+    async def publish_step(step: str, detail: dict[str, Any]) -> None:
+        if not resources.settings.demo_mode:
+            return
+        await publish(
+            resources.redis,
+            Event(
+                type="pipeline.step",
+                trace_id=message.trace_id,
+                audience=["coordinator", "admin"],
+                data={"raw_message_id": str(message.id), "step": step, "detail": detail},
+            ),
+        )
+
+    return publish_step
 
 
 async def _record_failure(resources: Resources, message: RawMessage, error: Exception) -> Outcome:

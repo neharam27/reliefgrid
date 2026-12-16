@@ -10,25 +10,35 @@ dependencies = [
     "bcrypt",
     "fastapi",
     "geoalchemy2",
+    "httpx>=0.29.0",
     "pgvector",
     "prometheus-client",
     "pydantic",
     "pydantic-settings",
     "pyjwt",
+    "rapidfuzz>=3.14.7",
     "redis",
     "sqlalchemy[asyncio]",
     "structlog",
     "uvicorn[standard]",
 ]
 
+[project.optional-dependencies]
+embeddings = [
+    "fastembed>=0.10.0",
+]
+
 [dependency-groups]
 dev = [
     "httpx",
+    "matplotlib>=3.11.2",
     "mypy",
+    "numpy>=2.5.5",
     "pre-commit",
     "pytest",
     "pytest-asyncio",
     "pytest-cov",
+    "respx>=0.23.1",
     "ruff",
     "testcontainers",
     "time-machine",
@@ -52,6 +62,8 @@ known-third-party = ["alembic"]
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "S311"]
 "scripts/**" = ["S311"]
+"ai/providers/fake.py" = ["E501", "RUF001"]  # keyword tables, including Tamil script
+"ai/eval/**" = ["S311", "E501", "RUF001"]  # dataset phrases, and a seeded shuffle that is not security
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Cookie", "fastapi.Header"]

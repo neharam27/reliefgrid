@@ -26,7 +26,9 @@ class RequestOut(BaseModel):
     lat: float | None
     lng: float | None
     geocode_confidence: float | None
+    geocode_source: str | None
     ai_confidence: float | None
+    ai_evidence: dict[str, list[str]] | None
     contact_phone: str | None
     review_reasons: list[str]
     is_spam: bool
@@ -50,6 +52,13 @@ class ClusterMember(BaseModel):
     area: str | None
     summary_en: str | None
     created_at: datetime
+    lat: float | None = None
+    lng: float | None = None
+    people_count: int | None = None
+    vulnerable: list[str] = Field(default_factory=list)
+    similarity: float | None = Field(
+        default=None, description="Cosine similarity of the summary to the primary's, 0 to 1"
+    )
 
 
 class HistoryEntry(BaseModel):
@@ -74,6 +83,10 @@ class RequestPage(BaseModel):
 class ActionBody(BaseModel):
     note: str | None = Field(default=None, max_length=1000)
     version: int | None = Field(default=None, description="Refuse if the request has moved on")
+
+
+class MergeBody(ActionBody):
+    target_cluster_id: uuid.UUID = Field(description="The cluster whose primary absorbs this")
 
 
 class StatusBody(ActionBody):

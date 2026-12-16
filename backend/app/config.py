@@ -59,6 +59,15 @@ class Settings(BaseSettings):
 
     llm_provider: Literal["fake", "anthropic", "openai"] = "fake"
     llm_model: str = "claude-haiku-5-5"
+    anthropic_api_key: SecretStr | None = None
+    openai_api_key: SecretStr | None = None
+
+    embedder: Literal["fake", "fastembed", "openai"] = "fake"
+    geocoder: Literal["gazetteer", "nominatim"] = "gazetteer"
+    nominatim_url: str = "https://nominatim.openstreetmap.org"
+    dedup_similarity: float = 0.85
+    dedup_radius_m: int = 500
+    dedup_window_hours: int = 6
 
     @model_validator(mode="after")
     def _refuse_placeholder_secrets_when_deployed(self) -> Self:

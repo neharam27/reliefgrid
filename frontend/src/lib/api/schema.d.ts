@@ -345,6 +345,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/requests/{request_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge a duplicate into a cluster's primary */
+        post: operations["merge_api_v1_requests__request_id__merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/requests/{request_id}/not-duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a request out of its cluster */
+        post: operations["not_duplicate_api_v1_requests__request_id__not_duplicate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/requests/{request_id}/reject": {
         parameters: {
             query?: never;
@@ -570,9 +604,22 @@ export interface components {
             id: string;
             /** Is Primary */
             is_primary: boolean;
+            /** Lat */
+            lat?: number | null;
+            /** Lng */
+            lng?: number | null;
+            /** People Count */
+            people_count?: number | null;
+            /**
+             * Similarity
+             * @description Cosine similarity of the summary to the primary's, 0 to 1
+             */
+            similarity?: number | null;
             status: components["schemas"]["RequestStatus"];
             /** Summary En */
             summary_en: string | null;
+            /** Vulnerable */
+            vulnerable?: string[];
         };
         /**
          * Counters
@@ -772,6 +819,22 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** MergeBody */
+        MergeBody: {
+            /** Note */
+            note?: string | null;
+            /**
+             * Target Cluster Id
+             * Format: uuid
+             * @description The cluster whose primary absorbs this
+             */
+            target_cluster_id: string;
+            /**
+             * Version
+             * @description Refuse if the request has moved on
+             */
+            version?: number | null;
+        };
         /** PlaceOut */
         PlaceOut: {
             /** Lat */
@@ -831,6 +894,10 @@ export interface components {
         RequestDetail: {
             /** Ai Confidence */
             ai_confidence: number | null;
+            /** Ai Evidence */
+            ai_evidence: {
+                [key: string]: string[];
+            } | null;
             /** Area */
             area: string | null;
             /** Claimed At */
@@ -862,6 +929,8 @@ export interface components {
             distance_m?: number | null;
             /** Geocode Confidence */
             geocode_confidence: number | null;
+            /** Geocode Source */
+            geocode_source: string | null;
             /**
              * History
              * @description Coordinators only
@@ -912,6 +981,10 @@ export interface components {
         RequestOut: {
             /** Ai Confidence */
             ai_confidence: number | null;
+            /** Ai Evidence */
+            ai_evidence: {
+                [key: string]: string[];
+            } | null;
             /** Area */
             area: string | null;
             /** Claimed At */
@@ -936,6 +1009,8 @@ export interface components {
             distance_m?: number | null;
             /** Geocode Confidence */
             geocode_confidence: number | null;
+            /** Geocode Source */
+            geocode_source: string | null;
             /**
              * Id
              * Format: uuid
@@ -1827,6 +1902,76 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_api_v1_requests__request_id__merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    not_duplicate_api_v1_requests__request_id__not_duplicate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ActionBody"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

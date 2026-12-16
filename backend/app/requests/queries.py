@@ -119,11 +119,28 @@ async def review_queue(session: AsyncSession, limit: int) -> list[HelpRequest]:
     )
 
 
-async def cluster_members(session: AsyncSession, cluster_id: uuid.UUID) -> list[HelpRequest]:
-    return list(
+async def cluster_members(
+    session: AsyncSession, cluster_id: uuid.UUID
+) -> list[tuple[HelpRequest, float | None]]:
+    """Members, the primary first, each with how alike its summary is to the primary's."""
+    members = list(
         await session.scalars(
             select(HelpRequest)
             .where(HelpRequest.cluster_id == cluster_id)
             .order_by(HelpRequest.is_primary.desc(), HelpRequest.created_at)
+            .execution_options(populate_existing=True)
         )
     )
+    primary = next((m for m in members if m.is_primary), None)
+    if primary is None or primary.embedding is None:
+        return [(m, None) for m in members]
+    similarity = {
+        row.id: row.similarity
+        for row in await session.execute(
+            select(
+                HelpRequest.id,
+                (1 - HelpRequest.embedding.cosine_distance(primary.embedding)).label("similarity"),
+            ).where(HelpRequest.cluster_id == cluster_id, HelpRequest.embedding.is_not(None))
+        )
+    }
+    return [(m, similarity.get(m.id)) for m in members]
