@@ -1,0 +1,166 @@
+"""Scores the AI pipeline on the labelled messages and writes the numbers as JSON.
+
+    uv run python -m ai.eval.run_eval --provider fake --embedder fake
+    uv run python -m ai.eval.run_eval --provider fake --limit 50 --check
+
+`--check` fails when a score is lower than the committed baseline by more than the tolerance.
+A provider that calls a paid API needs `--confirm-paid`, because it makes one call per message.
+"""
+
+import argparse
+import asyncio
+import json
+import random
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+from ai.embeddings import build_embedder
+from ai.eval import metrics
+from ai.eval.metrics import Row
+from ai.geocoding.chain import GazetteerGeocoder
+from ai.geocoding.gazetteer import load_gazetteer
+from ai.pipeline import Analyser
+from ai.providers import build_provider
+from app.config import Settings
+
+HERE = Path(__file__).parent
+DATASET = HERE / "dataset.jsonl"
+BASELINE = HERE / "baseline_fake.json"
+RESULTS = HERE / "results"
+THRESHOLDS = (0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 0.98)
+TOLERANCE = 0.02
+# Scores that must not fall; the others are reported but not gated.
+GATED = (
+    ("need_types", "f1"),
+    ("vulnerable", "f1"),
+    ("spam", "f1"),
+    ("people_count_accuracy",),
+    ("water_level_accuracy",),
+    ("location_accuracy",),
+    ("urgency_accuracy",),
+    ("critical_recall",),
+    ("duplicates", "f1"),
+)
+
+
+def load(limit: int | None) -> list[dict[str, Any]]:
+    rows = [json.loads(line) for line in DATASET.read_text(encoding="utf-8").splitlines() if line]
+    if limit is not None and limit < len(rows):
+        # The same subset every time, spread over the whole file, so a baseline stays valid.
+        chosen = sorted(random.Random(0).sample(range(len(rows)), limit))
+        rows = [rows[i] for i in chosen]
+    return rows
+
+
+async def run(settings: Settings, rows: list[dict[str, Any]], progress: bool = False) -> list[Row]:
+    analyser = Analyser(build_provider(settings), build_embedder(settings), GazetteerGeocoder())
+    places = {p.name: (p.lat, p.lng) for p in load_gazetteer()}
+    out: list[Row] = []
+    for number, item in enumerate(rows, start=1):
+        gold = item["labels"]
+        started = time.perf_counter()
+        error = None
+        try:
+            result = await analyser.analyse(item["text"])
+            e = result.extraction
+            row = Row(
+                item["id"], item["lang"], item["group"], gold,
+                places.get(gold["place"]) if gold["place"] else None,
+                list(e.need_types), list(e.vulnerable), e.people_count, e.water_level,
+                e.is_spam and e.confidence >= 0.8, result.urgency.value, e.confidence,
+                (result.geocode.lat, result.geocode.lng) if result.geocode else None,
+                result.embedding, time.perf_counter() - started,
+            )  # fmt: skip
+        except Exception as problem:  # one bad message must not end a long, paid run
+            error = type(problem).__name__
+            row = Row(
+                item["id"], item["lang"], item["group"], gold, None,
+                [], [], None, None, False, "low", 0.0, None, None,
+                time.perf_counter() - started, error,
+            )  # fmt: skip
+        out.append(row)
+        if progress and number % 25 == 0:
+            print(f"  {number}/{len(rows)}", file=sys.stderr)
+    return out
+
+
+def check(result: dict[str, Any], baseline: dict[str, Any]) -> list[str]:
+    problems = []
+    for path in GATED:
+        now: Any = result
+        before: Any = baseline
+        for key in path:
+            now, before = now[key], before[key]
+        if now < before - TOLERANCE:
+            problems.append(f"{'.'.join(path)}: {now:.3f} is below the baseline {before:.3f}")
+    return problems
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawTextHelpFormatter
+    )
+    parser.add_argument("--provider", choices=("fake", "anthropic", "openai"), default="fake")
+    parser.add_argument("--embedder", choices=("fake", "fastembed", "openai"), default="fake")
+    parser.add_argument("--limit", type=int)
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--check", action="store_true", help="fail below the committed baseline")
+    parser.add_argument("--write-baseline", action="store_true")
+    parser.add_argument("--confirm-paid", action="store_true")
+    args = parser.parse_args()
+
+    paid = args.provider != "fake" or args.embedder == "openai"
+    rows = load(args.limit)
+    if paid and not args.confirm_paid:
+        print(
+            f"This would make about {len(rows)} paid API calls. "
+            "Run again with --confirm-paid once that is agreed.",
+            file=sys.stderr,
+        )
+        return 2
+
+    settings = Settings(llm_provider=args.provider, embedder=args.embedder)
+    scored = asyncio.run(run(settings, rows, progress=paid))
+    result = metrics.summarise(scored, THRESHOLDS)
+    result["run"] = {
+        "provider": args.provider,
+        "embedder": args.embedder,
+        "limit": args.limit,
+        "dataset_messages": len(rows),
+    }
+
+    out = (
+        args.out
+        or RESULTS
+        / f"{args.provider}_{args.embedder}{'_limit' + str(args.limit) if args.limit else ''}.json"
+    )
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(
+        json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
+    )
+    print(f"{len(rows)} messages -> {out}")
+    for path in GATED:
+        value: Any = result
+        for key in path:
+            value = value[key]
+        print(f"  {'.'.join(path):28s} {value:.3f}")
+    if result["failures"]:
+        print(f"  {result['failures']} messages failed")
+
+    if args.write_baseline:
+        BASELINE.write_text(
+            json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
+        )
+        print(f"baseline written to {BASELINE}")
+    if args.check:
+        problems = check(result, json.loads(BASELINE.read_text(encoding="utf-8")))
+        for problem in problems:
+            print("REGRESSION", problem, file=sys.stderr)
+        return 1 if problems else 0
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,314 @@
+"""Turns the JSON results into docs/ai-eval.md and the charts beside it.
+
+uv run python -m ai.eval.report
+"""
+
+import json
+from pathlib import Path
+from typing import Any
+
+import matplotlib
+
+matplotlib.use("Agg")
+
+import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
+
+from ai.eval.metrics import LEVELS
+
+HERE = Path(__file__).parent
+ROOT = HERE.parents[2]
+MEDIA = ROOT / "docs" / "media"
+DOC = ROOT / "docs" / "ai-eval.md"
+RESULTS = HERE / "results"
+
+INK, MUTED, GRID = "#191919", "#666666", "#efefef"
+SERIES = ("#257de0", "#f47230", "#00b894")  # blue, orange, aqua in the chart palette's order
+RAMP = LinearSegmentedColormap.from_list("blue", ["#ffffff", "#84b9f3", "#257de0", "#0e3d7e"])
+
+FIELDS = (
+    ("Needs found", ("need_types", "f1")),
+    ("Vulnerable people", ("vulnerable", "f1")),
+    ("Spam", ("spam", "f1")),
+    ("People count", ("people_count_accuracy",)),
+    ("Water level", ("water_level_accuracy",)),
+    ("Location", ("location_accuracy",)),
+    ("Urgency", ("urgency_accuracy",)),
+    ("Critical recall", ("critical_recall",)),
+    ("Duplicates (pair F1)", ("duplicates", "f1")),
+)
+
+
+def pick(result: dict[str, Any], path: tuple[str, ...]) -> float:
+    value: Any = result
+    for key in path:
+        value = value[key]
+    return float(value)
+
+
+def style(ax: Any) -> None:
+    ax.set_facecolor("white")
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(GRID)
+    ax.tick_params(colors=MUTED, length=0, labelsize=9)
+    ax.grid(axis="x", color=GRID, linewidth=1)
+    ax.set_axisbelow(True)
+
+
+def label_of(result: dict[str, Any]) -> str:
+    run = result["run"]
+    return f"{run['provider']} + {run['embedder']} embeddings"
+
+
+def fields_chart(results: list[dict[str, Any]]) -> None:
+    fig, ax = plt.subplots(figsize=(8, 4.6), dpi=160)
+    height = 0.7 / len(results)
+    for index, result in enumerate(results):
+        ys = [i + (index - (len(results) - 1) / 2) * height for i in range(len(FIELDS))]
+        values = [pick(result, path) for _, path in FIELDS]
+        ax.barh(ys, values, height=height * 0.85, color=SERIES[index], label=label_of(result))
+        for y, value in zip(ys, values, strict=True):
+            ax.text(value + 0.01, y, f"{value:.2f}", va="center", fontsize=8, color=INK)
+    ax.set_yticks(range(len(FIELDS)), [name for name, _ in FIELDS], color=INK, fontsize=9)
+    ax.invert_yaxis()
+    ax.set_xlim(0, 1.08)
+    style(ax)
+    if len(results) > 1:
+        ax.legend(frameon=False, fontsize=8, labelcolor=MUTED, loc="lower right")
+    ax.set_title(
+        "How well each part reads a message (higher is better)", loc="left", color=INK, fontsize=11
+    )
+    fig.tight_layout()
+    fig.savefig(MEDIA / "ai-eval-fields.png", facecolor="white")
+    plt.close(fig)
+
+
+def urgency_chart(result: dict[str, Any]) -> None:
+    grid = result["urgency_confusion"]
+    fig, ax = plt.subplots(figsize=(5.2, 4.4), dpi=160)
+    ax.imshow(grid, cmap=RAMP, vmin=0)
+    peak = max(max(row) for row in grid) or 1
+    for i, row in enumerate(grid):
+        for j, count in enumerate(row):
+            ax.text(j, i, str(count), ha="center", va="center", fontsize=10,
+                    color="white" if count > peak * 0.45 else INK)  # fmt: skip
+    ax.set_xticks(range(len(LEVELS)), LEVELS, color=MUTED, fontsize=9)
+    ax.set_yticks(range(len(LEVELS)), LEVELS, color=MUTED, fontsize=9)
+    ax.set_xlabel("What the pipeline said", color=MUTED, fontsize=9)
+    ax.set_ylabel("What it should be", color=MUTED, fontsize=9)
+    ax.tick_params(length=0)
+    for side in ax.spines.values():
+        side.set_visible(False)
+    ax.set_title("Urgency: below the diagonal is under-triage", loc="left", color=INK, fontsize=11)
+    fig.tight_layout()
+    fig.savefig(MEDIA / "ai-eval-urgency.png", facecolor="white")
+    plt.close(fig)
+
+
+def calibration_chart(result: dict[str, Any]) -> None:
+    cal = result["calibration"]
+    names = [
+        f"{lo:.2f}-{min(hi, 1.0):.2f}"
+        for lo, hi in zip(cal["edges"], cal["edges"][1:], strict=False)
+    ]
+    fig, ax = plt.subplots(figsize=(6, 3.6), dpi=160)
+    ax.bar(names, cal["correct"], color=SERIES[0], width=0.55)
+    for i, (value, count) in enumerate(zip(cal["correct"], cal["count"], strict=True)):
+        ax.text(i, value + 0.02, f"{value:.0%}  (n={count})", ha="center", fontsize=8, color=INK)
+    ax.set_ylim(0, 1.15)
+    ax.set_xlabel("Confidence the pipeline reported", color=MUTED, fontsize=9)
+    ax.set_ylabel("Messages with every need right", color=MUTED, fontsize=9)
+    style(ax)
+    ax.grid(axis="y", color=GRID, linewidth=1)
+    ax.grid(axis="x", visible=False)
+    ax.set_title("Is a confident answer more often right?", loc="left", color=INK, fontsize=11)
+    fig.tight_layout()
+    fig.savefig(MEDIA / "ai-eval-calibration.png", facecolor="white")
+    plt.close(fig)
+
+
+def dedup_chart(result: dict[str, Any]) -> None:
+    sweep = result["duplicate_sweep"]
+    xs = [s["threshold"] for s in sweep]
+    fig, ax = plt.subplots(figsize=(6.4, 3.8), dpi=160)
+    for key, colour in (("precision", SERIES[0]), ("recall", SERIES[1]), ("f1", SERIES[2])):
+        ys = [s[key] for s in sweep]
+        ax.plot(xs, ys, color=colour, linewidth=2, marker="o", markersize=5,
+                markeredgecolor="white", markeredgewidth=1.5)  # fmt: skip
+        ax.text(xs[-1] + 0.006, ys[-1], key, color=INK, fontsize=8, va="center")
+    ax.axvline(result["duplicates"]["threshold"], color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
+    ax.text(
+        result["duplicates"]["threshold"] - 0.004,
+        0.04,
+        "in use",
+        ha="right",
+        color=MUTED,
+        fontsize=8,
+    )
+    ax.set_xlim(min(xs) - 0.01, max(xs) + 0.06)
+    ax.set_ylim(0, 1.05)
+    ax.set_xlabel(
+        "Similarity needed to call two reports the same incident", color=MUTED, fontsize=9
+    )
+    style(ax)
+    ax.grid(axis="y", color=GRID, linewidth=1)
+    ax.grid(axis="x", visible=False)
+    ax.set_title(
+        "Duplicate detection: the cut-off trades recall for precision",
+        loc="left",
+        color=INK,
+        fontsize=11,
+    )
+    fig.tight_layout()
+    fig.savefig(MEDIA / "ai-eval-dedup.png", facecolor="white")
+    plt.close(fig)
+
+
+def table(rows: list[tuple[str, ...]], header: tuple[str, ...]) -> str:
+    lines = ["| " + " | ".join(header) + " |", "|" + "|".join(" --- " for _ in header) + "|"]
+    lines += ["| " + " | ".join(row) + " |" for row in rows]
+    return "\n".join(lines)
+
+
+def write_document(results: list[dict[str, Any]]) -> None:
+    main = results[-1]  # the last run sorts as the most capable one
+    headline = table(
+        [(name, *[f"{pick(r, path):.3f}" for r in results]) for name, path in FIELDS],
+        ("Score", *[label_of(r) for r in results]),
+    )
+    by_need = table(
+        [
+            (
+                need,
+                f"{s['precision']:.2f}",
+                f"{s['recall']:.2f}",
+                f"{s['f1']:.2f}",
+                str(int(s["support"])),
+            )
+            for need, s in main["need_types_by_type"].items()
+        ],
+        ("Need", "Precision", "Recall", "F1", "Labelled"),
+    )
+    by_language = table(
+        [
+            (lang, str(s["messages"]), f"{s['need_types_f1']:.2f}", f"{s['location_accuracy']:.2f}")
+            for lang, s in main["by_language"].items()
+        ],
+        ("Language", "Messages", "Needs F1", "Location accuracy"),
+    )
+    counts = main["language_counts"]
+    run = main["run"]
+    DOC.write_text(
+        f"""# AI evaluation
+
+*Written by `backend/ai/eval/report.py` from `backend/ai/eval/results/*.json`. Do not edit by hand.*
+
+Every message in `backend/ai/eval/dataset.jsonl` has the answer a careful person would give:
+the place, the needs, who is vulnerable, how many people, the water level and whether it is spam.
+`run_eval.py` sends each message through the real pipeline (extract, locate, embed, score) and
+compares. Nothing here touches the database.
+
+## Results
+
+Latest run shown in the charts: **{label_of(main)}**, {main["messages"]} messages.
+
+{headline}
+
+![Scores by field](media/ai-eval-fields.png)
+
+### Urgency
+
+Urgency is never the model's decision. It comes from ten fixed rules (`ai/urgency_rules.py`) applied
+to what was extracted, so a missed need or vulnerable person is what lowers it.
+Under-triage (the pipeline said less urgent than it should be) happened in
+**{main["urgency_under_triage_rate"]:.1%}** of real requests.
+
+![Urgency confusion](media/ai-eval-urgency.png)
+
+### Needs, one at a time
+
+{by_need}
+
+### By language
+
+{by_language}
+
+### Confidence
+
+![Calibration](media/ai-eval-calibration.png)
+
+### Duplicates
+
+Two reports count as one incident when they are within 500 m and their summaries are at least as
+similar as the cut-off. Scored on every pair of generated messages
+({main["duplicates"]["gold_pairs"]} pairs really are the same incident).
+
+![Duplicate cut-off](media/ai-eval-dedup.png)
+
+## The data
+
+{main["messages"]} messages: {counts.get("en", 0)} English, {counts.get("tanglish", 0)} Tanglish,
+{counts.get("ta", 0)} Tamil script. About 11% are spam or chain messages. 46 incidents are told
+two to four times in different words and languages.
+
+- **Seeds** (`seeds.py`): 67 messages written by hand to be difficult, among them paraphrases that
+  share no words with the keyword baseline, a request that is really a thank-you, two places in one
+  message, injection attempts, and messages with no place.
+- **Generated** (`generate.py`): templates filled from fixed parameters, so each label is known
+  from how the message was made. Different incidents never share place, needs and who is there,
+  so a "duplicate" label is never a coin toss.
+- A random sample of 30 generated messages was read through by hand against its labels; no wrong label was found.
+
+## Read this before trusting a number
+
+- **The fake provider is not a language model.** It is keyword rules that make CI and the demo work
+  without a key. Its spam rules and phrasing were written while looking at this dataset, so its
+  scores here are a regression guard, not a claim about quality.
+  `baseline_fake.json` fails the build if a score drops by more than 0.02.
+- The generated messages are cleaner than real ones. Real messages have typos, mixed scripts and
+  half sentences that templates do not produce, so expect lower scores on real traffic.
+- The fake embedder hashes character trigrams. It cannot tell two incidents in one street apart as well
+  as a real embedding model, so its duplicate precision is low. Run with `--embedder fastembed`
+  for the number that matters.
+- Real providers have not been scored yet: that needs paid calls (Anthropic, OpenAI) or a model
+  download (fastembed), and is done only after it is agreed.
+
+## Reproduce
+
+```powershell
+cd backend
+uv run python -m ai.eval.generate                 # rebuild dataset.jsonl (deterministic)
+uv run python -m ai.eval.run_eval --provider {run["provider"]} --embedder {run["embedder"]}
+uv run python -m ai.eval.report                   # this page and the charts
+uv run python -m ai.eval.run_eval --limit 50 --check   # what CI runs
+```
+
+A run with `--provider anthropic` or `openai` makes one paid call per message and refuses to start
+without `--confirm-paid`.
+""",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+
+def main() -> None:
+    MEDIA.mkdir(parents=True, exist_ok=True)
+    results = [
+        json.loads(path.read_text(encoding="utf-8"))
+        for path in sorted(RESULTS.glob("*.json"))
+        if "_limit" not in path.name
+    ]
+    if not results:
+        raise SystemExit("No results yet: run ai.eval.run_eval first.")
+    main_result = results[-1]
+    fields_chart(results)
+    urgency_chart(main_result)
+    calibration_chart(main_result)
+    dedup_chart(main_result)
+    write_document(results)
+    print(f"wrote {DOC} and 4 charts in {MEDIA}")
+
+
+if __name__ == "__main__":
+    main()

@@ -44,3 +44,6 @@ Thumbs.db
 
 # Local compose overrides
 docker-compose.override.yml
+
+# AI evaluation: partial runs are throwaway, the full runs are committed
+backend/ai/eval/results/*_limit*.json

@@ -1,0 +1,107 @@
+# AI evaluation
+
+*Written by `backend/ai/eval/report.py` from `backend/ai/eval/results/*.json`. Do not edit by hand.*
+
+Every message in `backend/ai/eval/dataset.jsonl` has the answer a careful person would give:
+the place, the needs, who is vulnerable, how many people, the water level and whether it is spam.
+`run_eval.py` sends each message through the real pipeline (extract, locate, embed, score) and
+compares. Nothing here touches the database.
+
+## Results
+
+Latest run shown in the charts: **fake + fake embeddings**, 330 messages.
+
+| Score | fake + fake embeddings |
+| --- | --- |
+| Needs found | 0.897 |
+| Vulnerable people | 0.938 |
+| Spam | 1.000 |
+| People count | 0.949 |
+| Water level | 0.888 |
+| Location | 0.993 |
+| Urgency | 0.849 |
+| Critical recall | 0.754 |
+| Duplicates (pair F1) | 0.606 |
+
+![Scores by field](media/ai-eval-fields.png)
+
+### Urgency
+
+Urgency is never the model's decision. It comes from ten fixed rules (`ai/urgency_rules.py`) applied
+to what was extracted, so a missed need or vulnerable person is what lowers it.
+Under-triage (the pipeline said less urgent than it should be) happened in
+**16.3%** of real requests.
+
+![Urgency confusion](media/ai-eval-urgency.png)
+
+### Needs, one at a time
+
+| Need | Precision | Recall | F1 | Labelled |
+| --- | --- | --- | --- | --- |
+| evacuation | 1.00 | 0.58 | 0.73 | 52 |
+| food | 1.00 | 0.89 | 0.94 | 73 |
+| medical | 1.00 | 0.92 | 0.96 | 64 |
+| rescue | 1.00 | 0.62 | 0.77 | 71 |
+| shelter | 1.00 | 1.00 | 1.00 | 59 |
+| water | 1.00 | 0.86 | 0.92 | 49 |
+
+### By language
+
+| Language | Messages | Needs F1 | Location accuracy |
+| --- | --- | --- | --- |
+| en | 119 | 0.88 | 0.98 |
+| ta | 72 | 0.97 | 1.00 |
+| tanglish | 103 | 0.86 | 1.00 |
+
+### Confidence
+
+![Calibration](media/ai-eval-calibration.png)
+
+### Duplicates
+
+Two reports count as one incident when they are within 500 m and their summaries are at least as
+similar as the cut-off. Scored on every pair of generated messages
+(92 pairs really are the same incident).
+
+![Duplicate cut-off](media/ai-eval-dedup.png)
+
+## The data
+
+330 messages: 134 English, 114 Tanglish,
+82 Tamil script. About 11% are spam or chain messages. 46 incidents are told
+two to four times in different words and languages.
+
+- **Seeds** (`seeds.py`): 67 messages written by hand to be difficult, among them paraphrases that
+  share no words with the keyword baseline, a request that is really a thank-you, two places in one
+  message, injection attempts, and messages with no place.
+- **Generated** (`generate.py`): templates filled from fixed parameters, so each label is known
+  from how the message was made. Different incidents never share place, needs and who is there,
+  so a "duplicate" label is never a coin toss.
+- A random sample of 30 generated messages was read through by hand against its labels; no wrong label was found.
+
+## Read this before trusting a number
+
+- **The fake provider is not a language model.** It is keyword rules that make CI and the demo work
+  without a key. Its spam rules and phrasing were written while looking at this dataset, so its
+  scores here are a regression guard, not a claim about quality.
+  `baseline_fake.json` fails the build if a score drops by more than 0.02.
+- The generated messages are cleaner than real ones. Real messages have typos, mixed scripts and
+  half sentences that templates do not produce, so expect lower scores on real traffic.
+- The fake embedder hashes character trigrams. It cannot tell two incidents in one street apart as well
+  as a real embedding model, so its duplicate precision is low. Run with `--embedder fastembed`
+  for the number that matters.
+- Real providers have not been scored yet: that needs paid calls (Anthropic, OpenAI) or a model
+  download (fastembed), and is done only after it is agreed.
+
+## Reproduce
+
+```powershell
+cd backend
+uv run python -m ai.eval.generate                 # rebuild dataset.jsonl (deterministic)
+uv run python -m ai.eval.run_eval --provider fake --embedder fake
+uv run python -m ai.eval.report                   # this page and the charts
+uv run python -m ai.eval.run_eval --limit 50 --check   # what CI runs
+```
+
+A run with `--provider anthropic` or `openai` makes one paid call per message and refuses to start
+without `--confirm-paid`.
