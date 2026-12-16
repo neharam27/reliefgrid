@@ -75,7 +75,7 @@ files = ["app", "worker", "ai", "scripts", "tests"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["geoalchemy2.*", "pgvector.*", "asyncpg.*", "testcontainers.*", "aioboto3.*"]
+module = ["geoalchemy2.*", "pgvector.*", "asyncpg.*", "testcontainers.*", "aioboto3.*", "fastembed.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

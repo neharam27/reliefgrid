@@ -10,7 +10,7 @@ MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 @lru_cache(maxsize=1)
 def _model() -> Any:
     # Loaded once per process. The import is here because the package is optional.
-    from fastembed import TextEmbedding
+    from fastembed import TextEmbedding  # optional extra
 
     return TextEmbedding(model_name=MODEL)
 
