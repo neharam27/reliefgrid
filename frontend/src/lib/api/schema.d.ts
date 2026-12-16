@@ -140,6 +140,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/demo/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a message as if from a phone
+         * @description Goes through the same intake as a real gateway, minus the signature.
+         */
+        post: operations["send_message_api_v1_demo_messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/intake/form": {
         parameters: {
             query?: never;
@@ -1104,6 +1124,43 @@ export interface components {
             id: string;
             processing_status: components["schemas"]["ProcessingStatus"];
         };
+        /** SimulatedAccepted */
+        SimulatedAccepted: {
+            /** Status Url */
+            status_url: string;
+            /**
+             * Trace Id
+             * @description Matches the trace_id of the pipeline.step events
+             */
+            trace_id: string;
+            /**
+             * Tracking Code
+             * @example RG-7KQ2M9XA
+             */
+            tracking_code: string;
+            /**
+             * Tracking Id
+             * Format: uuid
+             */
+            tracking_id: string;
+        };
+        /** SimulatedMessage */
+        SimulatedMessage: {
+            /** Body */
+            body: string;
+            /**
+             * Channel
+             * @default sms
+             * @enum {string}
+             */
+            channel: "sms" | "whatsapp";
+            /**
+             * Sender
+             * @description A made-up number, never a real one
+             * @default +91 90000 00099
+             */
+            sender: string;
+        };
         /** StatsOverview */
         StatsOverview: {
             /** By Area */
@@ -1480,6 +1537,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CampOut"][];
+                };
+            };
+        };
+    };
+    send_message_api_v1_demo_messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulatedMessage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulatedAccepted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

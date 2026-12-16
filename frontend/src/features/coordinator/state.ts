@@ -8,6 +8,7 @@ export const TICKER_LENGTH = 30
 
 export const LAYERS = {
   requests: 'Requests',
+  duplicates: 'Duplicate reports linked',
   heatmap: 'Heat map of open need',
   camps: 'Relief camps',
   volunteers: 'Volunteers',
@@ -45,7 +46,7 @@ export const useDashboard = create<DashboardState>()((set) => ({
   ticker: [],
   selectedId: null,
   hoveredId: null,
-  layers: { requests: true, heatmap: true, camps: true, volunteers: true },
+  layers: { requests: true, duplicates: true, heatmap: true, camps: true, volunteers: true },
   editing: false,
   setEditing: (editing) => set({ editing }),
   mapError: null,

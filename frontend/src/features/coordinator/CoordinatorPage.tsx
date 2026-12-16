@@ -1,13 +1,15 @@
 import * as Tabs from '@radix-ui/react-tabs'
 import { AnimatePresence } from 'framer-motion'
-import { Command, LogOut } from 'lucide-react'
+import { Command, LogOut, MessageSquareText } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { ThemeToggle, useTheme } from '@/app/theme'
 import { ErrorState, LiveDot, Loading } from '@/components/feedback'
 import { Button } from '@/components/ui/button'
 import { signOut } from '@/features/auth/session'
 import { useAuth } from '@/features/auth/store'
+import { api, unwrap } from '@/lib/api/client'
 import type { Camp } from '@/lib/api/types'
 import { cn } from '@/lib/cn'
 import { CampsTab } from './CampsTab'
@@ -20,11 +22,12 @@ import { useBoard, useCamps, useDecision, useVolunteers } from './queries'
 import { RequestsTab, useFilters } from './RequestsTab'
 import { ReviewTab, reviewQueue, useReviewActions } from './ReviewTab'
 import { ShortcutHelp } from './ShortcutHelp'
+import { SmsSimulator } from './SmsSimulator'
 import { StatsTab } from './StatsTab'
 import { useKeys, type Key } from './shortcuts'
 import { useDashboard, type Tab } from './state'
 import { Ticker } from './Ticker'
-import { Toasts } from './toast'
+import { Toasts, notify } from './toast'
 import { useLiveFeed } from './live'
 
 const TABS: [Tab, string][] = [
@@ -43,6 +46,12 @@ export function CoordinatorPage() {
   const [, setFilter] = useFilters()
   const [palette, setPalette] = useState(false)
   const [help, setHelp] = useState(false)
+  const [simulator, setSimulator] = useState(false)
+  const config = useQuery({
+    queryKey: ['public-config'],
+    queryFn: () => unwrap(api.GET('/api/v1/public/config')),
+    staleTime: Infinity,
+  })
   const toggleTheme = () =>
     document.querySelector<HTMLButtonElement>('[data-theme-toggle] button')?.click()
 
@@ -51,7 +60,6 @@ export function CoordinatorPage() {
   const camps = useCamps()
   const volunteers = useVolunteers()
   const decide = useDecision()
-  void decide
   const act = useReviewActions()
 
   const tab = (TABS.find(([t]) => t === params.get('tab'))?.[0] ?? 'requests') as Tab
@@ -104,11 +112,23 @@ export function CoordinatorPage() {
       if (key === 'k') return move(-1)
       if (!current) return
       if (key === 'e') return setEditing(true)
+      if (key === 'm') {
+        if (!current.cluster_id || current.is_primary) {
+          return notify('Select a duplicate report to merge it into the primary.', 'error')
+        }
+        return decide.mutate(
+          { kind: 'merge', id: current.id, clusterId: current.cluster_id },
+          {
+            onSuccess: () => notify('Merged into the primary report.'),
+            onError: (error) => notify(error.message, 'error'),
+          },
+        )
+      }
       if (current.status !== 'needs_review') return
       act(current, key === 'a' ? 'approve' : 'reject')
       advance(current.id)
     },
-    [rows, selectedId, editing, setEditing, select, move, act, advance],
+    [rows, selectedId, editing, setEditing, select, move, act, advance, decide],
   )
   useKeys(onKey, palette || help)
 
@@ -137,6 +157,18 @@ export function CoordinatorPage() {
           <KpiStrip />
         </div>
         <LiveDot state={connection} />
+        {config.data?.demo_mode && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setSimulator((open) => !open)}
+            aria-pressed={simulator}
+          >
+            <MessageSquareText aria-hidden className="size-3.5" />
+            <span className="hidden xl:inline">Simulate SMS</span>
+            <span className="sr-only xl:hidden">Simulate SMS</span>
+          </Button>
+        )}
         <Button
           variant="outline"
           size="sm"
@@ -169,8 +201,15 @@ export function CoordinatorPage() {
             onSelectCamp={focusCamp}
           />
           <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
-            <div className="pointer-events-auto w-fit">
-              <LayerControl />
+            <div className="flex min-h-0 items-start justify-between gap-3">
+              <div className="pointer-events-auto w-fit">
+                <LayerControl />
+              </div>
+              {simulator && (
+                <div className="pointer-events-auto flex max-h-[70%] min-h-0 flex-col">
+                  <SmsSimulator onClose={() => setSimulator(false)} />
+                </div>
+              )}
             </div>
             <div className="pointer-events-auto">
               <Ticker />

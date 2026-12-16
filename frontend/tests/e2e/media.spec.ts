@@ -1,5 +1,5 @@
-import { test } from '@playwright/test'
-import { newVisitor, signInAsCoordinator } from './helpers'
+import { expect, test } from '@playwright/test'
+import { idsOnMap, newRequestIds, newVisitor, signInAsCoordinator } from './helpers'
 
 const API = process.env['PLAYWRIGHT_API'] ?? 'http://127.0.0.1:8010'
 
@@ -35,3 +35,24 @@ for (const theme of ['command', 'field'] as const) {
     await context.close()
   })
 }
+
+test('AI explain screenshot', async ({ browser }) => {
+  const { page, context } = await newVisitor(browser)
+  await context.unroute(/cartocdn\.com|openstreetmap\.org/)
+  await signInAsCoordinator(page)
+  const known = await idsOnMap(page)
+  // Only words and a phone number: the AI finds the place, the needs and the people.
+  await context.request.post(`${API}/api/v1/intake/form`, {
+    data: {
+      phone: '+91 90000 04321',
+      description: 'Velachery 3rd st water chest level, paati 2nd floor, no food since morning',
+    },
+  })
+  const [id] = await newRequestIds(page, known)
+  await page.getByRole('tab', { name: /Review/ }).click()
+  await page.locator(`[data-testid="request-row"][data-request-id="${id}"]`).click()
+  await expect(page.getByTestId('explain-panel').locator('mark').first()).toBeVisible()
+  await page.waitForTimeout(3500) // tiles settle
+  await page.screenshot({ path: '../docs/media/ai-explain.png' })
+  await context.close()
+})

@@ -6,7 +6,6 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { ErrorState, Loading, TimeAgo } from '@/components/feedback'
 import { PinPicker } from '@/components/map/PinPicker'
-import { ConfidenceBar } from '@/components/metrics'
 import { NeedIcons, StatusPill, UrgencyBadge, VulnerableChips } from '@/components/urgency'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
@@ -16,6 +15,8 @@ import type { HistoryEntry, RequestDetail, RequestPatch } from '@/lib/api/types'
 import { NEEDS, URGENCY, VULNERABLE, WATER_LEVEL } from '@/lib/domain'
 import { formatDistance, titleCase } from '@/lib/format'
 import { useDecision, useRequestDetail } from './queries'
+import { ClusterPanel } from './ClusterPanel'
+import { ExplainPanel } from './ExplainPanel'
 import { useReviewActions } from './ReviewTab'
 import { useDashboard } from './state'
 import { notify } from './toast'
@@ -323,6 +324,9 @@ const ACTION_LABEL: Record<string, string> = {
   released: 'Released',
   assigned: 'Assigned',
   edited: 'Edited',
+  merged: 'Merged into another report',
+  absorbed_duplicate: 'Absorbed a duplicate',
+  not_duplicate: 'Marked not a duplicate',
 }
 
 function History({ entries }: { entries: HistoryEntry[] }) {
@@ -465,16 +469,6 @@ export function DetailDrawer({ onAdvance }: { onAdvance: (id: string) => void })
               <NeedIcons needs={request.need_types} labelled />
               <VulnerableChips groups={request.vulnerable} />
             </div>
-            {request.urgency_reasons.length > 0 && (
-              <ul className="flex flex-wrap gap-1.5" aria-label="Why this urgency">
-                {request.urgency_reasons.map((reason) => (
-                  <li key={reason} className="rounded-full border border-line px-2 py-0.5 text-xs">
-                    {reason}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="text-sm whitespace-pre-wrap">{request.description}</p>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
               <dt className="text-dim">Place</dt>
               <dd>
@@ -498,13 +492,7 @@ export function DetailDrawer({ onAdvance }: { onAdvance: (id: string) => void })
                 </>
               )}
             </dl>
-            <div className="space-y-2">
-              <ConfidenceBar label="Understanding of the message" value={request.ai_confidence} />
-              <ConfidenceBar label="Location" value={request.geocode_confidence} />
-            </div>
-            {request.review_reasons.length > 0 && (
-              <p className="text-sm">Held for review: {request.review_reasons.join(', ')}</p>
-            )}
+            <ExplainPanel request={request} />
 
             {request.status === 'needs_review' && (
               <div className="flex gap-2">
@@ -521,18 +509,7 @@ export function DetailDrawer({ onAdvance }: { onAdvance: (id: string) => void })
             {['open', 'claimed', 'en_route'].includes(request.status) && (
               <Assign request={request} />
             )}
-            {(request.cluster?.length ?? 0) > 1 && (
-              <section aria-label="Related reports">
-                <h3 className="mb-1 text-xs font-medium text-dim">Related reports</h3>
-                <ul className="space-y-1 text-xs">
-                  {request.cluster?.map((m) => (
-                    <li key={m.id}>
-                      {m.summary_en ?? m.area} · <TimeAgo value={m.created_at} />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
+            <ClusterPanel request={request} />
             <History entries={request.history ?? []} />
           </>
         )}

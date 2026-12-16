@@ -32,6 +32,8 @@ jobs:
       - run: uv run mypy
       # The tests start their own throwaway Postgres, Redis and queue containers.
       - run: uv run pytest -q -p no:logging
+      # The fake provider only, never a paid one. Fails if a score drops below the baseline.
+      - run: uv run python -m ai.eval.run_eval --provider fake --limit 50 --check
 
   frontend:
     name: Frontend (lint, types, tests, build)

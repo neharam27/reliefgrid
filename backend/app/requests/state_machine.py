@@ -34,7 +34,6 @@ TRANSITIONS: dict[tuple[RequestStatus, RequestStatus], frozenset[Actor]] = {
     (S.ON_SITE, S.RESOLVED): _FIELD,
     (S.ON_SITE, S.UNREACHABLE): _FIELD,
     (S.UNREACHABLE, S.OPEN): _COORDINATOR,
-    (S.MERGED, S.NEEDS_REVIEW): _COORDINATOR,  # a merge that turned out to be a mistake
 }
 
 # A volunteer holds the request in these statuses.

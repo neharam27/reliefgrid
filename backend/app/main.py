@@ -9,6 +9,7 @@ from app import health
 from app.auth import routes as auth_routes
 from app.camps import routes as camp_routes
 from app.config import Settings, get_settings
+from app.demo import routes as demo_routes
 from app.errors import register_error_handlers
 from app.intake import admin_routes
 from app.intake import routes as intake_routes
@@ -55,6 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(volunteer_routes.router)
     api.include_router(stats_routes.router)
     api.include_router(public_routes.router)
+    api.include_router(demo_routes.router)
     api.include_router(ws.router)
     app.include_router(health.router)
     app.include_router(api)

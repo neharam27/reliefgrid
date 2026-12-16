@@ -29,12 +29,17 @@ flowchart LR
 
 The diagram shows the target system. `docs/progress.md` says which parts exist today.
 
-## What runs today (Phase 3)
+## What runs today (Phase 4)
 
 - **Intake** writes the raw message to Postgres in one transaction, then enqueues its id. If the
   queue is down the report is still accepted.
 - **Worker** claims the message with a conditional update, creates the request, and commits both
-  together. A redelivered message changes nothing. Without AI, every request waits for review.
+  together. A redelivered message changes nothing.
+- **AI pipeline** (`ai/pipeline.py`, called by the worker): extract with the chosen provider, find
+  the place (pin, then gazetteer, then optionally Nominatim), embed a short summary, and score
+  urgency with fixed rules. The worker then looks for a duplicate (pgvector similarity, within
+  500 m and 6 h), routes the request (open, or `needs_review` with reasons) and writes it with its
+  evidence. Nothing in the pipeline can raise urgency by being told to.
 - **Sweeper** re-enqueues old pending messages and frees ones whose worker died.
 - **Request API** changes status only through a checked, conditional update with an audit entry, so
   two people acting at once cannot both win.

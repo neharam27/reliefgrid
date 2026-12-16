@@ -8,6 +8,7 @@ import { ErrorState } from '@/components/feedback'
 import type { Camp, HelpRequest, Volunteer } from '@/lib/api/types'
 import { URGENCY, type Urgency } from '@/lib/domain'
 import { isActive } from './board'
+import { duplicateLinks } from './cluster'
 import { ICON_RATIO, drawUrgencyIcon, imageName } from './map-icons'
 import { useDashboard } from './state'
 
@@ -45,6 +46,7 @@ function requestFeatures(board: HelpRequest[]) {
           rank: URGENCY[r.urgency].rank,
           status: r.status,
           held: HELD.has(r.status),
+          duplicate: !r.is_primary,
         },
       })),
   }
@@ -147,6 +149,7 @@ export function CommandMap({ theme, requests, camps, volunteers, onSelectCamp }:
 
   const points = useMemo(() => requestFeatures(requests), [requests])
   const need = useMemo(() => needFeatures(requests), [requests])
+  const links = useMemo(() => duplicateLinks(requests), [requests])
   const pulses = useMemo(
     () =>
       requests
@@ -252,6 +255,46 @@ export function CommandMap({ theme, requests, camps, volunteers, onSelectCamp }:
         </Source>
       )}
 
+      {layers.duplicates && (
+        <>
+          <Source id="duplicate-links" type="geojson" data={links.lines}>
+            <Layer
+              id="duplicate-lines"
+              type="line"
+              paint={{ 'line-color': '#38bdf8', 'line-width': 2, 'line-dasharray': [2, 2] }}
+            />
+          </Source>
+          <Source id="duplicate-heads" type="geojson" data={links.heads}>
+            <Layer
+              id="duplicate-halo"
+              type="circle"
+              paint={{
+                'circle-radius': 22,
+                'circle-color': 'rgba(56,189,248,0.12)',
+                'circle-stroke-width': 2,
+                'circle-stroke-color': '#38bdf8',
+              }}
+            />
+            <Layer
+              id="duplicate-count"
+              type="symbol"
+              layout={{
+                'text-field': ['concat', '×', ['to-string', ['get', 'count']]],
+                'text-font': ['Open Sans Bold'],
+                'text-size': 12,
+                'text-offset': [1.6, -1.6],
+                'text-allow-overlap': true,
+              }}
+              paint={{
+                'text-color': '#38bdf8',
+                'text-halo-color': '#0b1220',
+                'text-halo-width': 1.5,
+              }}
+            />
+          </Source>
+        </>
+      )}
+
       {layers.requests && (
         <Source
           id="requests"
@@ -305,7 +348,9 @@ export function CommandMap({ theme, requests, camps, volunteers, onSelectCamp }:
               'icon-allow-overlap': true,
               'icon-size': 1,
             }}
-            paint={{ 'icon-opacity': ['case', ['get', 'held'], 0.55, 1] }}
+            paint={{
+              'icon-opacity': ['case', ['get', 'held'], 0.55, ['get', 'duplicate'], 0.75, 1],
+            }}
           />
         </Source>
       )}

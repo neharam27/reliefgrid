@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import type { HelpRequest } from '@/lib/api/types'
 import { reviewOrder } from './board'
 import { notify } from './toast'
+import { reviewReason } from './evidence'
 import { RequestRow } from './RequestRow'
 import { useDecision } from './queries'
 import { useDashboard } from './state'
@@ -49,7 +50,9 @@ export function ReviewTab({ board }: { board: HelpRequest[] }) {
             onHover={hover}
           />
           {request.review_reasons.length > 0 && (
-            <p className="px-3 pb-1 text-xs text-dim">Why: {request.review_reasons.join(', ')}</p>
+            <p className="px-3 pb-1 text-xs text-dim">
+              Why: {request.review_reasons.map((key) => reviewReason(key).label).join(', ')}
+            </p>
           )}
           <div className="flex gap-2 px-3 pb-2">
             <Button

@@ -326,6 +326,7 @@ async def edit(
     if patch.lat is not None and patch.lng is not None and pin_moved:
         values["location"] = make_point(patch.lat, patch.lng)
         values["geocode_confidence"] = 1.0
+        values["geocode_source"] = "pin"
         values["review_reasons"] = [
             reason
             for reason in current.review_reasons
@@ -458,46 +459,34 @@ async def split(
     note: str | None = None,
     version: int | None = None,
 ) -> HelpRequest:
-    """ "Not a duplicate": the request stands alone again. Also undoes a merge."""
+    """ "Not a duplicate": the request stands alone again, still waiting for review."""
     current = await get(session, request_id)
     cluster_id = current.cluster_id
     if cluster_id is None:
         raise InvalidTransitionError("This request is not part of a cluster.")
     if current.is_primary:
         raise InvalidTransitionError("The primary is not a duplicate of anything.")
+    if current.status is RequestStatus.MERGED:
+        raise InvalidTransitionError("A merge is final. Edit the primary instead.")
 
     previous = current.status
-    reasons = [r for r in current.review_reasons if r != "possible_duplicate"]
     values: dict[str, Any] = {
         "cluster_id": None,
         "is_primary": True,
-        "review_reasons": reasons,
+        "review_reasons": [r for r in current.review_reasons if r != "possible_duplicate"],
     }
-    if previous is RequestStatus.MERGED:
-        changed = await _move(
-            session,
-            current,
-            RequestStatus.NEEDS_REVIEW,
-            actor=Actor.COORDINATOR,
-            actor_id=coordinator.id,
-            action="unmerged",
-            note=note,
-            version=version,
-            extra=values,
-        )
-    else:
-        before = {name: getattr(current, name) for name in values}
-        changed = await _apply(session, current, version, values)
-        audit.record(
-            session,
-            entity_id=changed.id,
-            action="not_duplicate",
-            actor_id=coordinator.id,
-            before=before,
-            after=values,
-            note=note,
-            trace_id=changed.trace_id,
-        )
+    before = {name: getattr(current, name) for name in values}
+    changed = await _apply(session, current, version, values)
+    audit.record(
+        session,
+        entity_id=changed.id,
+        action="not_duplicate",
+        actor_id=coordinator.id,
+        before=before,
+        after=values,
+        note=note,
+        trace_id=changed.trace_id,
+    )
     await _leave_cluster(session, cluster_id, changed.id)
     await session.commit()
     await publish(redis, request_event("request.updated", changed, previous))

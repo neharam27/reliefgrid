@@ -1865,6 +1865,70 @@
         "title": "Requeued",
         "type": "object"
       },
+      "SimulatedAccepted": {
+        "properties": {
+          "status_url": {
+            "title": "Status Url",
+            "type": "string"
+          },
+          "trace_id": {
+            "description": "Matches the trace_id of the pipeline.step events",
+            "title": "Trace Id",
+            "type": "string"
+          },
+          "tracking_code": {
+            "examples": [
+              "RG-7KQ2M9XA"
+            ],
+            "title": "Tracking Code",
+            "type": "string"
+          },
+          "tracking_id": {
+            "format": "uuid",
+            "title": "Tracking Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tracking_id",
+          "tracking_code",
+          "status_url",
+          "trace_id"
+        ],
+        "title": "SimulatedAccepted",
+        "type": "object"
+      },
+      "SimulatedMessage": {
+        "properties": {
+          "body": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "channel": {
+            "default": "sms",
+            "enum": [
+              "sms",
+              "whatsapp"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "sender": {
+            "default": "+91 90000 00099",
+            "description": "A made-up number, never a real one",
+            "maxLength": 25,
+            "title": "Sender",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "SimulatedMessage",
+        "type": "object"
+      },
       "StatsOverview": {
         "properties": {
           "by_area": {
@@ -2589,6 +2653,53 @@
         "summary": "Relief camps and their free space",
         "tags": [
           "camps"
+        ]
+      }
+    },
+    "/api/v1/demo/messages": {
+      "post": {
+        "description": "Goes through the same intake as a real gateway, minus the signature.",
+        "operationId": "send_message_api_v1_demo_messages_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulatedMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulatedAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send a message as if from a phone",
+        "tags": [
+          "demo"
         ]
       }
     },

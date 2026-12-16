@@ -58,3 +58,27 @@ export function requestsOnMap(page: Page): Promise<MapRequest[]> {
     return source?.serialize().data.features.map((f) => f.properties) ?? []
   })
 }
+
+/**
+ * The ids of requests that reached the map after `known` was taken. A request's words are
+ * rewritten into the AI's own summary, so a test cannot find its report by what it typed.
+ */
+export async function newRequestIds(page: Page, known: Set<string>, count = 1): Promise<string[]> {
+  let fresh: string[] = []
+  await expect
+    .poll(
+      async () => {
+        fresh = (await requestsOnMap(page)).map((r) => r.id).filter((id) => !known.has(id))
+        return fresh.length
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(count)
+  return fresh
+}
+
+/** The requests on the map once the board has loaded (the seed guarantees there are some). */
+export async function idsOnMap(page: Page): Promise<Set<string>> {
+  await expect.poll(async () => (await requestsOnMap(page)).length).toBeGreaterThan(0)
+  return new Set((await requestsOnMap(page)).map((r) => r.id))
+}

@@ -73,6 +73,9 @@ async def _claim(resources: Resources, message_id: uuid.UUID) -> RawMessage | No
         return message
 
 
+DEDUP_LOCK = 7_341_001  # any number, as long as every worker uses the same one
+
+
 async def _why_not_claimed(resources: Resources, message_id: uuid.UUID) -> Outcome:
     async with resources.sessions() as session:
         status = await session.scalar(
@@ -98,6 +101,11 @@ async def _create_request(resources: Resources, message: RawMessage) -> Outcome:
     async with resources.sessions() as session:
         match = None
         if analysis.embedding is not None:
+            # Reports of one incident arrive in bursts. Without this, workers handling two of them
+            # at once would each look for a match before the other had committed, and neither
+            # would find it. The lock is held to the commit, and the slow part (the model call)
+            # is already behind us, so the wait is short.
+            await session.execute(select(func.pg_advisory_xact_lock(DEDUP_LOCK)))
             match = await find_match(
                 session,
                 embedding=analysis.embedding,

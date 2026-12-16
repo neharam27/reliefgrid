@@ -6,6 +6,7 @@ export const SHORTCUTS: [string, string][] = [
   ['A', 'Approve the selected request'],
   ['R', 'Reject the selected request'],
   ['E', 'Edit the selected request'],
+  ['M', 'Merge the selected duplicate into its primary report'],
   ['Esc', 'Close the details'],
   ['?', 'This help'],
 ]

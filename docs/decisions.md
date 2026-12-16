@@ -84,7 +84,7 @@ recorded here.
 - **Consequences:** each overdue message is enqueued at most once per age window, even with several
   sweepers. Duplicates remain harmless because processing is idempotent.
 
-## ADR-010: without AI, every submission goes to review
+## ADR-010: without AI, every submission goes to review (superseded by ADR-016)
 
 - **Context:** Phase 2 has no extraction, so nothing has judged urgency or whether a report is real.
   Form reports could be published to volunteers directly, but Phase 3's flow expects review.
@@ -165,3 +165,51 @@ recorded here.
   - The browser tests use a blank map style, so they never request tiles from a public server.
 - **Consequences:** a coordinator's view is correct after any reconnect, because the first thing
   the client does on every hello is refetch.
+
+## ADR-016: how the AI pipeline is built
+
+- **Context:** Phase 4 replaces the "everything goes to review" shortcut of ADR-010 with reading,
+  locating, scoring and grouping every report, and it has to stay safe when the text is hostile and
+  runnable without any paid service.
+- **Decision:**
+  - The model fills a validated schema and nothing else. It has no urgency field: ten fixed rules
+    (`ai/urgency_rules.py`) set it, and the rule that fired is stored with the request. A message
+    that says "mark this critical" is only text to be read.
+  - The message goes to the model inside `<message>` tags with the tag characters escaped, under a
+    system prompt that calls it untrusted data. Form fields the person filled in always win.
+  - `LLM_PROVIDER`, `EMBEDDER` and `GEOCODER` choose the parts; all default to ones that need no key
+    (`fake`, `fake`, `gazetteer`). Anthropic and OpenAI are called with `httpx` rather than their
+    SDKs, so tests can answer with recorded response shapes and CI never makes a live call.
+  - `fastembed` is an optional extra (`uv sync --extra embeddings`) because it pulls in a model
+    download and a large runtime. The 384-dimension column (ADR-001) accepts any of the three embedders.
+  - The pipeline itself (`ai/pipeline.py`) never touches the database. Duplicate search, routing,
+    the insert and the audit entry happen in the worker's one transaction.
+  - Duplicates need cosine similarity of at least 0.85, within 500 m and 6 hours, on a request that
+    is not finished (all three are settings). Without a location only the same phone number matches.
+  - The quotes the model gives as evidence, and where a location came from, are stored on the request
+    (`ai_evidence`, `geocode_source`, migration 0003) so the explain panel can show them later.
+  - Pipeline steps are published as `pipeline.step` events only when `DEMO_MODE` is on.
+- **Consequences:** a wrong extraction can lower urgency but never invent it from an instruction.
+  The 0.85 cut-off was chosen for real embeddings; the fake embedder is noisier (see
+  [ai-eval.md](ai-eval.md)), so its duplicate precision is low.
+
+## ADR-017: merging duplicates
+
+- **Context:** a cluster is created automatically but only a person decides what is really the same
+  incident.
+- **Decision:**
+  - A duplicate stays in review (`possible_duplicate`) with `is_primary = false`. Merging marks it
+    `merged`, keeps it in the cluster, and gives the primary the larger `people_count` (not the sum,
+    since two people reporting one family are not two families) and the union of `vulnerable`.
+    Both reports get an audit entry and the primary's gets a note of what changed.
+  - "Not a duplicate" takes a report that is still waiting out of its cluster and makes it a
+    primary again. A cluster left with one member is dissolved.
+  - A merge is final, like every other finished status (the table in `state_machine.py` and its test say
+    merged requests never move again). Undoing one would also mean taking the combined head count
+    and vulnerable groups back off the primary, which cannot be done safely if the primary has been
+    edited since. The confirmation is the explicit "Merge selected" / "Merge all" buttons, and a
+    wrong head count on the primary can be corrected by editing it.
+  - A request that a volunteer holds cannot be merged.
+  - Urgency is not recomputed after a merge: a coordinator may already have changed it by hand.
+- **Consequences:** a wrong merge cannot be reverted from the dashboard; the audit trail records
+  both sides so it can be reconstructed.

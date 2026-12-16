@@ -16,9 +16,10 @@ test('a new report appears on the coordinator dashboard within two seconds', asy
   const markersBefore = (await requestsOnMap(coordinator.page)).length
 
   // Time from the moment the report is sent to the moment it can be read on the other screen.
+  // The words are rewritten into the AI's summary, so the signal is a new line on the ticker.
   const arrived = coordinator.page.waitForFunction(
-    (needle) => document.body.innerText.includes(needle),
-    token,
+    (before) => document.querySelectorAll('[data-testid="ticker-item"]').length > before,
+    tickerBefore,
     { polling: 'raf', timeout: 10_000 },
   )
   const sentAt = Date.now()

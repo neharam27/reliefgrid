@@ -94,7 +94,7 @@ manual check                          both themes, see docs/media/coord-dashboar
 Found and fixed while checking: form fields lost their `ref` under React 18 (fields now use `forwardRef`);
 marker icons were requested before the map listener existed (now supplied on load).
 Known gaps: the Requests tab filters the board in the browser, so closed history beyond the newest 200
-is not browsable yet; the `M` merge shortcut waits for duplicate detection.
+is not browsable yet; the `M` merge shortcut waits for duplicate detection (built in Phase 4).
 
 ### Phase 3 verification pass (2026-12-15)
 
@@ -112,3 +112,50 @@ phone-sized screen. Found and fixed:
 Added GitHub Actions (`.github/workflows/ci.yml`): backend lint, types and tests; frontend lint, tests and
 build; the browser tests against the full stack; and a gitleaks scan of the whole history (clean).
 The dashboard is built for a desktop screen; on a phone it stacks but the layer legend covers much of the map.
+
+## Phase 4: AI pipeline
+
+- 4.1 to 4.3 `Extraction` schema (with a committed JSON-schema snapshot), a fake provider that reads English, Tanglish and Tamil script, Anthropic (forced tool call) and OpenAI (JSON schema) providers with timeouts, retries and one validation retry, tested with recorded response shapes. The prompt treats the message as untrusted data; nine few-shots are checked against the schema.
+- 4.4 Embedders: fake, FastEmbed (optional extra, loaded once) and OpenAI. 4.5 Geocoders: gazetteer (exact then close spelling), Nominatim (bounded to Chennai, 1 request a second, cached) and a chain.
+- 4.6 Urgency rules R1 to R10 with a test for each rule and for the order they apply in. 4.7 Duplicate search, routing and the pipeline wired into the worker (ADR-016). 4.8 Integration tests: messy messages, three paraphrases in one cluster, an injection that does not raise urgency, spam sent to review.
+- 4.9 Merge: cluster view with a 500 m map, similarity and time gap per report, merge selected or all, not-a-duplicate, `M` shortcut; backend audits both sides (ADR-017). Duplicates are drawn linked on the command map.
+- 4.10 Explain panel: the message with the AI's quotes highlighted, confidence bars, urgency and review reason chips, and a "fix location" pin.
+- 4.11 Evaluation: 330 labelled messages, `run_eval`, `report`, charts, and a CI check against `baseline_fake.json` ([ai-eval.md](ai-eval.md)).
+- 4.12 SMS simulator in demo mode, driven by `pipeline.step` events.
+
+The fake provider and fake embedder score as follows on the evaluation set (see
+[ai-eval.md](ai-eval.md) for what that does and does not show): needs F1 0.90, location 0.99,
+spam F1 1.00, urgency 0.85, critical recall 0.75, duplicate pair F1 0.61.
+No paid provider and no downloaded embedding model has been run: that waits for the owner's agreement.
+
+### Phase 4 gate (2026-12-16)
+
+```
+docker compose up -d --build --wait   all services healthy on a fresh, seeded stack
+playwright (desktop + mobile)         5 passed: three paraphrases form one cluster, linked on the map
+                                      and merged; SMS simulator lights all six steps; report -> approve
+                                      -> open; live update in 429 ms (limit 2000 ms); phone report
+vitest                                110 passed
+eslint / tsc / prettier / build       clean
+pytest                                616 passed
+ruff / format / mypy                  clean
+ai eval (fake, 330 messages)          written to docs/ai-eval.md; CI check on 50 messages passes
+screenshot                            docs/media/ai-explain.png
+```
+
+Found and fixed while checking:
+
+- **Duplicates arriving together were not grouped.** Two workers handling two reports of one incident
+  at the same moment each looked for a match before the other had committed, so neither found it. A
+  database lock now serialises the match-and-insert step (the slow model call is outside it), and a test
+  that processes three paraphrases at once fails without it.
+- Browser tests found their report by the words typed into it, which the AI now rewrites into a
+  summary. They find it by id instead.
+- The fake provider missed most chain messages in Tanglish and Tamil; it now recognises the common
+  ones (this is the "tuned on its own test set" caveat in [ai-eval.md](ai-eval.md)).
+- A merge cannot be undone: it follows the same rule as every finished status (ADR-017).
+
+Not done: no paid provider (Anthropic, OpenAI) and no downloaded embedding model (fastembed) has been
+scored, so there is no measured number for either. Running them needs the owner's agreement. The
+fake embedder separates close incidents poorly (duplicate precision 0.46 at the 0.85 cut-off), which a
+real embedding should improve.

@@ -21,6 +21,8 @@ export function makeRequest(overrides: Partial<HelpRequest> = {}): HelpRequest {
     lng: 80.21,
     geocode_confidence: 1,
     ai_confidence: null,
+    ai_evidence: null,
+    geocode_source: null,
     contact_phone: null,
     review_reasons: [],
     is_spam: false,

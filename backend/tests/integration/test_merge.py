@@ -256,7 +256,7 @@ async def test_a_request_outside_any_cluster_has_nothing_to_leave(
     assert response.status_code == 409
 
 
-async def test_a_mistaken_merge_can_be_undone(
+async def test_a_merge_is_final(
     client: httpx.AsyncClient, db: AsyncSession, headers: dict[str, str]
 ) -> None:
     cluster, [_, second, _] = await _cluster_of_three(db)
@@ -266,11 +266,9 @@ async def test_a_mistaken_merge_can_be_undone(
         headers=headers,
     )
     response = await client.post(f"/api/v1/requests/{second.id}/not-duplicate", headers=headers)
-    assert response.status_code == 200, response.text
+    assert response.status_code == 409
     await db.refresh(second)
-    assert (second.status, second.is_primary, second.cluster_id) == (S.NEEDS_REVIEW, True, None)
-    unmerged = await db.scalar(select(AuditEvent).where(AuditEvent.action == "unmerged"))
-    assert unmerged is not None
+    assert second.status is S.MERGED
 
 
 async def test_merging_into_another_cluster_moves_the_request(

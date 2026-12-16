@@ -6,8 +6,8 @@ export function isTyping(target: EventTarget | null): boolean {
   return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
 }
 
-export type Key = 'j' | 'k' | 'a' | 'r' | 'e' | '?' | 'Escape'
-const KEYS: readonly string[] = ['j', 'k', 'a', 'r', 'e', '?', 'Escape']
+export type Key = 'j' | 'k' | 'a' | 'r' | 'e' | 'm' | '?' | 'Escape'
+const KEYS: readonly string[] = ['j', 'k', 'a', 'r', 'e', 'm', '?', 'Escape']
 
 /** Single-key shortcuts for triage. Ctrl or Cmd + K is handled separately. */
 export function useKeys(handler: (key: Key) => void, paused: boolean): void {

@@ -81,6 +81,8 @@ export type Decision =
   | { kind: 'approve' | 'reject'; id: string; version: number }
   | { kind: 'assign'; id: string; version: number; volunteerId: string }
   | { kind: 'edit'; id: string; patch: RequestPatch }
+  | { kind: 'merge'; id: string; clusterId: string; version?: number }
+  | { kind: 'split'; id: string; version?: number }
 
 function send(decision: Decision): Promise<HelpRequest> {
   const params = { path: { request_id: decision.id } }
@@ -108,6 +110,20 @@ function send(decision: Decision): Promise<HelpRequest> {
       )
     case 'edit':
       return unwrap(api.PATCH('/api/v1/requests/{request_id}', { params, body: decision.patch }))
+    case 'merge':
+      return unwrap(
+        api.POST('/api/v1/requests/{request_id}/merge', {
+          params,
+          body: { target_cluster_id: decision.clusterId, version: decision.version ?? null },
+        }),
+      )
+    case 'split':
+      return unwrap(
+        api.POST('/api/v1/requests/{request_id}/not-duplicate', {
+          params,
+          body: { version: decision.version ?? null },
+        }),
+      )
   }
 }
 
@@ -122,6 +138,10 @@ export function useDecision() {
     onSettled: (_data, _error, decision) => {
       void client.invalidateQueries({ queryKey: keys.request(decision.id) })
       if (decision.kind === 'assign') void client.invalidateQueries({ queryKey: keys.volunteers })
+      // A merge changes the primary and the rest of the cluster, not only this request.
+      if (decision.kind === 'merge' || decision.kind === 'split') {
+        void client.invalidateQueries({ queryKey: ['request'] })
+      }
     },
   })
 }

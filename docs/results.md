@@ -32,3 +32,13 @@ uv run --directory backend pytest tests/integration/test_concurrent_claim.py -s
 
 A report posted to the API is readable on a coordinator's dashboard, in a second browser, after
 169 to 405 ms (three runs, local Docker, Edge, `tests/e2e/live-update.spec.ts`). The test fails above 2000 ms.
+
+## AI pipeline (Phase 4)
+
+330 labelled messages (English, Tanglish, Tamil, spam) scored with the fake provider and fake embedder:
+needs F1 0.90, location 0.99, spam F1 1.00, urgency 0.85, critical recall 0.75, duplicate pair F1 0.61.
+These show that the harness works and give CI something to guard; they are not a claim about a real
+model. Method, charts and caveats are in [ai-eval.md](ai-eval.md).
+
+A report posted to the API is readable on a coordinator's dashboard 429 ms later with the full AI
+pipeline in between (`tests/e2e/live-update.spec.ts`, local Docker, Edge).

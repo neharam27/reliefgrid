@@ -8,11 +8,20 @@ got no help. ReliefGrid aims to take every request into one durable intake, turn
 English and mixed text into structured tasks, and give coordinators, volunteers and relief camps
 one live picture.
 
-> **Status: Phase 3 of 9 (the coordinator dashboard and live updates) is complete.** Volunteer and
-> camp screens, AI reading of messages and the public status page come in later phases. The plan is
-> in [PLAN.md](PLAN.md) and the running log in [docs/progress.md](docs/progress.md).
+> **Status: Phase 4 of 9 (AI reading of messages and duplicate clustering) is complete.** The
+> volunteer app, camp screens and the public status page come in later phases. The plan is in
+> [PLAN.md](PLAN.md) and the running log in [docs/progress.md](docs/progress.md).
 
 ## What works today
+
+- Messages are read by an AI pipeline: Tamil, Tanglish or English text becomes a structured request
+  (needs, people, who is vulnerable, water depth, place) and is placed on the map. The model never
+  decides urgency: ten fixed rules do, and each request shows which rule fired
+  ([how it was measured](docs/ai-eval.md))
+- Several reports of one incident are grouped into a cluster, drawn linked on the map and merged by
+  a coordinator in one click, with an *explain* panel that shows what the AI based each field on
+  ([screenshot](docs/media/ai-explain.png))
+- A demo SMS simulator that shows a message passing through the pipeline step by step
 
 - A coordinator dashboard at `/coord` ([screenshot](docs/media/coord-dashboard.png)): a live map of requests (clustered, colour and icon by urgency,
   critical ones pulsing), a heat map of open need, relief camps with occupancy rings, volunteers,
@@ -36,7 +45,7 @@ one live picture.
 - The full database schema, as one reversible migration
 - Accounts and roles: refresh-token rotation with reuse detection, and a test that checks every
   route against every role
-- A Chennai gazetteer of 101 places with Tamil spellings
+- A Chennai gazetteer of 101 places with Tamil spellings, matched exactly or by close spelling
 - Demo data: 25 volunteers, 20 relief camps and 40 help requests (all invented)
 
 ## Run it locally
@@ -185,3 +194,19 @@ uv run --directory backend pre-commit install
 ## Licence
 
 [MIT](LICENSE). Place coordinates are partly from OpenStreetMap, © OpenStreetMap contributors (ODbL).
+
+## The AI settings
+
+The default needs no key and no network: `LLM_PROVIDER=fake` reads messages with keyword rules,
+`EMBEDDER=fake` hashes text, and `GEOCODER=gazetteer` uses the bundled place list. To use real ones,
+set these in `.env` (see `.env.example`):
+
+| Setting | Values | Notes |
+|---|---|---|
+| `LLM_PROVIDER` | `fake`, `anthropic`, `openai` | the last two need `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` |
+| `EMBEDDER` | `fake`, `fastembed`, `openai` | `fastembed` runs locally: `uv sync --extra embeddings` (downloads a model) |
+| `GEOCODER` | `gazetteer`, `nominatim` | `nominatim` adds OpenStreetMap search, 1 request a second, cached |
+
+Score the pipeline on the 330 labelled messages with
+`uv run python -m ai.eval.run_eval --provider fake` (in `backend/`). A paid provider asks for
+`--confirm-paid`, because it makes one call per message.

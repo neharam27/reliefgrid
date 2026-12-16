@@ -1,5 +1,6 @@
 """Messy messages in, structured and routed requests out, using the fake providers."""
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
@@ -261,3 +262,39 @@ async def test_the_evidence_and_geocoder_are_kept_for_the_explain_panel(
     assert request.ai_evidence["location_text"] == ["velachery"]
     assert request.ai_evidence["vulnerable"] == ["paati"]
     assert request.geocode_source == "gazetteer"
+
+
+async def test_a_burst_of_paraphrases_handled_at_once_still_forms_one_cluster(
+    resources: Resources, db: AsyncSession
+) -> None:
+    # Workers run side by side, so the three reports are processed at the same moment.
+    texts = [
+        "Boat needed by the bridge, elderly man stuck alone",
+        "Old man stuck alone at the bridge, please send a boat",
+        "Elderly person trapped alone near the bridge, need boat",
+    ]
+    ids = []
+    for i, text in enumerate(texts):
+        raw = await factories.make_raw_message(
+            db,
+            channel=IntakeChannel.WEB_FORM,
+            body=text,
+            sender_phone=f"+91900000070{i}",
+            form_payload={
+                "phone": f"+91900000070{i}",
+                "description": text,
+                "lat": 13.1 + i * 0.0006,
+                "lng": 80.2 + i * 0.0006,
+            },
+        )
+        ids.append(raw.id)
+    await db.commit()
+
+    outcomes = await asyncio.gather(*(process_message(resources, i) for i in ids))
+
+    assert outcomes == [Outcome.PROCESSED] * 3
+    requests = await _all(db)
+    assert sum(r.is_primary for r in requests) == 1
+    assert len({r.cluster_id for r in requests}) == 1 and requests[0].cluster_id is not None
+    [cluster] = list(await db.scalars(select(RequestCluster)))
+    assert cluster.member_count == 3

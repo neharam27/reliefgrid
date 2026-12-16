@@ -7,6 +7,7 @@ import type { Counters, HelpRequest, Stats } from '@/lib/api/types'
 import { LiveSocket, type LiveEvent } from '@/lib/ws'
 import { remember, upsert } from './board'
 import { keys } from './queries'
+import { useSimulator } from './simulator'
 import { useDashboard } from './state'
 
 export function applyEvent(client: QueryClient, event: LiveEvent): void {
@@ -15,6 +16,8 @@ export function applyEvent(client: QueryClient, event: LiveEvent): void {
       keys.stats,
       (stats) => stats && { ...stats, counters: event.data as Counters },
     )
+  } else if (event.type === 'pipeline.step') {
+    useSimulator.getState().recordStep(event)
   } else if (event.type === 'intake.failed') {
     void client.invalidateQueries({ queryKey: keys.stats })
   } else if (event.type.startsWith('request.')) {
@@ -26,6 +29,7 @@ export function applyEvent(client: QueryClient, event: LiveEvent): void {
     if (before?.claimed_by !== request.claimed_by) {
       void client.invalidateQueries({ queryKey: keys.volunteers })
     }
+    useSimulator.getState().recordRequest(event, request)
     useDashboard.getState().announce(request, before, event)
   }
 }
