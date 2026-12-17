@@ -3,8 +3,8 @@
   "failures": 0,
   "need_types": {
     "precision": 1.0,
-    "recall": 0.8125,
-    "f1": 0.8966,
+    "recall": 0.8397,
+    "f1": 0.9129,
     "support": 368
   },
   "need_types_by_type": {
@@ -28,8 +28,8 @@
     },
     "rescue": {
       "precision": 1.0,
-      "recall": 0.6197,
-      "f1": 0.7652,
+      "recall": 0.7606,
+      "f1": 0.864,
       "support": 71
     },
     "shelter": {
@@ -52,7 +52,7 @@
     "support": 206
   },
   "people_count_accuracy": 0.949,
-  "water_level_accuracy": 0.8878,
+  "water_level_accuracy": 0.9252,
   "location_accuracy": 0.9932,
   "spam": {
     "precision": 1.0,
@@ -60,9 +60,9 @@
     "f1": 1.0,
     "support": 36
   },
-  "urgency_accuracy": 0.8485,
-  "urgency_under_triage_rate": 0.1633,
-  "critical_recall": 0.7542,
+  "urgency_accuracy": 0.8879,
+  "urgency_under_triage_rate": 0.119,
+  "critical_recall": 0.8475,
   "urgency_confusion": [
     [
       59,
@@ -78,21 +78,21 @@
     ],
     [
       7,
-      8,
-      97,
+      6,
+      99,
       0
     ],
     [
-      12,
-      6,
-      11,
-      89
+      8,
+      3,
+      7,
+      100
     ]
   ],
   "duplicates": {
-    "precision": 0.456,
-    "recall": 0.9022,
-    "f1": 0.6058,
+    "precision": 0.4913,
+    "recall": 0.9239,
+    "f1": 0.6415,
     "support": 92,
     "threshold": 0.85,
     "gold_pairs": 92
@@ -100,65 +100,65 @@
   "duplicate_sweep": [
     {
       "threshold": 0.5,
-      "precision": 0.0557,
+      "precision": 0.0561,
       "recall": 1.0,
-      "f1": 0.1054,
+      "f1": 0.1062,
       "support": 92
     },
     {
       "threshold": 0.6,
-      "precision": 0.07,
+      "precision": 0.0704,
       "recall": 1.0,
-      "f1": 0.1308,
+      "f1": 0.1315,
       "support": 92
     },
     {
       "threshold": 0.7,
-      "precision": 0.1185,
-      "recall": 0.9891,
-      "f1": 0.2116,
+      "precision": 0.123,
+      "recall": 1.0,
+      "f1": 0.219,
       "support": 92
     },
     {
       "threshold": 0.75,
-      "precision": 0.1798,
-      "recall": 0.9891,
-      "f1": 0.3043,
+      "precision": 0.1897,
+      "recall": 1.0,
+      "f1": 0.3189,
       "support": 92
     },
     {
       "threshold": 0.8,
-      "precision": 0.2964,
-      "recall": 0.9891,
-      "f1": 0.4561,
+      "precision": 0.3172,
+      "recall": 1.0,
+      "f1": 0.4817,
       "support": 92
     },
     {
       "threshold": 0.85,
-      "precision": 0.456,
-      "recall": 0.9022,
-      "f1": 0.6058,
+      "precision": 0.4913,
+      "recall": 0.9239,
+      "f1": 0.6415,
       "support": 92
     },
     {
       "threshold": 0.9,
-      "precision": 0.69,
-      "recall": 0.75,
-      "f1": 0.7188,
+      "precision": 0.7447,
+      "recall": 0.7609,
+      "f1": 0.7527,
       "support": 92
     },
     {
       "threshold": 0.95,
-      "precision": 0.9636,
-      "recall": 0.5761,
-      "f1": 0.7211,
+      "precision": 0.9661,
+      "recall": 0.6196,
+      "f1": 0.755,
       "support": 92
     },
     {
       "threshold": 0.98,
-      "precision": 0.9804,
-      "recall": 0.5435,
-      "f1": 0.6993,
+      "precision": 0.9818,
+      "recall": 0.587,
+      "f1": 0.7347,
       "support": 92
     }
   ],
@@ -171,16 +171,16 @@
       1.0001
     ],
     "count": [
-      47,
+      43,
       1,
       176,
-      70
+      74
     ],
     "correct": [
-      0.1489,
+      0.1628,
       1.0,
-      0.8977,
-      0.8714
+      0.9205,
+      0.8919
     ]
   },
   "by_language": {
@@ -196,12 +196,12 @@
     },
     "tanglish": {
       "messages": 103,
-      "need_types_f1": 0.8584,
+      "need_types_f1": 0.9068,
       "location_accuracy": 1.0
     }
   },
-  "median_seconds": 0.0051,
-  "p95_seconds": 0.0118,
+  "median_seconds": 0.0054,
+  "p95_seconds": 0.0101,
   "language_counts": {
     "tanglish": 114,
     "ta": 82,
@@ -212,5 +212,6 @@
     "embedder": "fake",
     "limit": null,
     "dataset_messages": 330
-  }
+  },
+  "cost_per_1000_usd": 0.0
 }

@@ -10,7 +10,7 @@ from typing import Any
 
 from ai.embeddings.base import Embedder
 from ai.geocoding.base import Geocoder, GeocodeResult
-from ai.geocoding.gazetteer import nearest_area
+from ai.geocoding.gazetteer import in_service_area, nearest_area
 from ai.providers.base import FormFields, LLMProvider
 from ai.schemas import Extraction
 from ai.urgency_rules import score
@@ -18,6 +18,7 @@ from app.db.geo import make_point
 from app.db.models import UrgencyLevel
 
 SPAM_CONFIDENCE = 0.8
+OUTSIDE_AREA_CONFIDENCE = 0.3
 StepHook = Callable[[str, dict[str, Any]], Awaitable[None]]
 
 
@@ -89,7 +90,9 @@ class Analyser:
         self, text: str, extraction: Extraction, pin: tuple[float, float] | None
     ) -> GeocodeResult | None:
         if pin is not None:
-            return GeocodeResult(pin[0], pin[1], 1.0, "pinned on the map", "pin")
+            # A pin is normally certain. One far from the city is not.
+            confidence = 1.0 if in_service_area(*pin) else OUTSIDE_AREA_CONFIDENCE
+            return GeocodeResult(pin[0], pin[1], confidence, "pinned on the map", "pin")
         for query in (extraction.location_text, text):
             if query:
                 found = await self.geocoder.geocode(query)

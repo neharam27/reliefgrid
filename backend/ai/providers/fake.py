@@ -26,6 +26,9 @@ NEEDS: dict[str, tuple[str, ...]] = {
         r"can'?t (?:get|come) out",
         r"kaapath",
         r"kaapaat",
+        r"\bmaa?tt?ik",  # maatikitom, mattikittanga: we are caught
+        r"\bsikki",
+        "மாட்டிக்",
         r"\bpadagu",
         "சிக்கி",
         "மீட்",
@@ -170,6 +173,7 @@ WATER: tuple[tuple[str, tuple[str, ...]], ...] = (
             r"neck-?deep over",
             "தலைக்கு மேல்",
             "தலைக்கு மேலே",
+            r"\bthalai(?:kku| ?ku)? ?mel[ea]",
         ),
     ),
     (
@@ -183,6 +187,9 @@ WATER: tuple[tuple[str, tuple[str, ...]], ...] = (
             "கழுத்து",
             "நெஞ்சு",
             "நெஞ்சளவு",
+            r"\bmaa?r[bp]u",
+            "மார்பளவு",
+            "மார்பு",
         ),
     ),
     ("waist", (r"\bwaist", r"\bidupu", r"\bidupalavu", "இடுப்பு", "இடுப்பளவு")),
@@ -264,8 +271,9 @@ TAMIL_NUMBER_WORDS = {
 _PERSON = r"(?:people|persons?|members|pax|peru|per\b|aal|aatkal|adults|folks|souls|of us|பேர்|நபர்)"
 _NUMBER = r"(\d{1,4}|" + "|".join(NUMBER_WORDS) + ")"
 _COUNT_PATTERNS = (
-    re.compile(rf"\b{_NUMBER}\s*(?:of\s+us\s+)?{_PERSON}", re.I),
-    re.compile(rf"\bfamily of {_NUMBER}\b", re.I),
+    re.compile(rf"\bfamily of {_NUMBER}\b", re.I),  # says how many there are in all
+    # "one of us is diabetic" picks somebody out; it is not a head count.
+    re.compile(rf"\b(?!(?:one|1) of us\b){_NUMBER}\s*(?:of\s+us\s+)?{_PERSON}", re.I),
     re.compile(rf"\bwe(?: are|'re)? {_NUMBER}\b", re.I),
     re.compile(rf"\b(?:total|around|about|nearly)\s+{_NUMBER}\s+{_PERSON}", re.I),
 )
@@ -284,6 +292,62 @@ def _first(patterns: list[re.Pattern[str]], text: str) -> str | None:
         if found:
             return found.group(0)
     return None
+
+
+# A need the sender says they do not have. Narrow on purpose: "no food" and "no boat has come" are
+# requests, while "no rescue needed" and "no medical emergency" are not.
+_NOT_BEFORE = re.compile(
+    r"(?:\bno need (?:for|of)|\b(?:do not|does not|don'?t|doesn'?t) (?:need|want|require)"
+    r"|\bnot|\bno ?one(?: is)?|\bnobody(?: is)?)\s+(?:(?:a|an|any|the)\s+)?$",
+    re.I,
+)
+_HELP = r"(?:\s+(?:help|assistance|team|services?|support|supplies))?"
+_NOT_AFTER = re.compile(
+    rf"^\w*{_HELP}\s*(?:(?:is |are )?not (?:needed|required)|venam|ven?daa?m|thevai ?illai?"
+    r"|வேண்டாம்|தேவையில்லை|தேவை இல்லை)",
+    re.I,
+)
+_NO_BEFORE = re.compile(r"\bno\s+$", re.I)
+_UNNEEDED_AFTER = re.compile(rf"^\w*{_HELP}\s+(?:needed|required|emergency)\b", re.I)
+# "we have been rescued" is news, not a request.
+_DONE_BEFORE = re.compile(r"\b(?:been|got|already|were)\s+$", re.I)
+
+# The sender may be telling us the trouble is over. A person has to decide, never this reader.
+_STAND_DOWN = re.compile(
+    r"\b(?:we are|we're|i am|i'm|everyone is|all of us are|all are)\s+(?:all\s+)?(?:now\s+)?"
+    r"(?:safe|fine|okay|ok)\b"
+    r"|\bsafe now\b|\bnow safe\b|\bippo safe\b|\bsafe ?a+ ?irukk"
+    r"|\b(?:already|been|got) (?:rescued|evacuated)\b|\bno longer (?:need|require)"
+    r"|\breached (?:the |a )?(?:relief )?(?:camp|safety)\b"
+    r"|\bproblem (?:is )?(?:solved|over)\b"
+    r"|பாதுகாப்பாக இருக்கி|நலமாக இருக்கி",
+    re.I,
+)
+_UNSURE_CONFIDENCE = 0.6  # below the routing threshold, so a person looks
+_CLAUSE_END = re.compile(r"[.,;:!?\n]")
+
+
+def _negated(text: str, found: re.Match[str]) -> bool:
+    """Whether this mention of a need is one the sender rules out, within its own clause."""
+    before = _CLAUSE_END.split(text[: found.start()])[-1]
+    after = _CLAUSE_END.split(text[found.end() :])[0]
+    if _NOT_BEFORE.search(before) or _NOT_AFTER.search(after):
+        return True
+    if _NO_BEFORE.search(before) and _UNNEEDED_AFTER.search(after):
+        return True
+    past = after.startswith("d") and found.group(0).lower().startswith(("rescue", "evacuat"))
+    return past and _DONE_BEFORE.search(before) is not None
+
+
+def _asked(patterns: list[re.Pattern[str]], text: str) -> tuple[str | None, bool]:
+    """The first mention that really asks for this, and whether any mention was ruled out."""
+    ruled_out = False
+    for pattern in patterns:
+        for found in pattern.finditer(text):
+            if not _negated(text, found):
+                return found.group(0), ruled_out
+            ruled_out = True
+    return None, ruled_out
 
 
 def _people(text: str) -> int | None:
@@ -342,7 +406,10 @@ class FakeProvider:
     def read(self, text: str) -> Extraction:
         text = unicodedata.normalize("NFC", text)
         spam_hit = _first(_COMPILED_SPAM, text)
-        needs = [n for n, ps in _COMPILED_NEEDS.items() if _first(ps, text)]
+        asked = {n: _asked(ps, text) for n, ps in _COMPILED_NEEDS.items()}
+        needs = [n for n, (hit, _) in asked.items() if hit is not None]
+        ruled_out = any(flag for _, flag in asked.values())
+        stand_down = _STAND_DOWN.search(text) is not None
         vulnerable = [v for v, ps in _COMPILED_VULNERABLE.items() if _first(ps, text)]
         water = next((lvl for lvl, ps in _COMPILED_WATER if _first(ps, text)), None)
         people = _people(text)
@@ -362,9 +429,7 @@ class FakeProvider:
         if place and mention:
             evidence["location_text"] = [mention[1]]
         if needs:
-            evidence["need_types"] = [
-                hit for n in needs if (hit := _first(_COMPILED_NEEDS[n], text)) is not None
-            ]
+            evidence["need_types"] = [hit for hit, _ in asked.values() if hit is not None]
         if vulnerable:
             evidence["vulnerable"] = [
                 hit
@@ -382,6 +447,14 @@ class FakeProvider:
             confidence += 0.05 * bool(water) + 0.05 * bool(vulnerable)
         elif place:
             confidence = 0.45
+        summary = _summary(people, vulnerable, needs, place, water)
+        if stand_down:
+            where = f" in {place}" if place else ""
+            summary = f"Sender{where} says they are safe or no longer need help."
+            if needs:
+                summary += f" Also mentions {' and '.join(needs)}."
+        if stand_down or ruled_out:
+            confidence = min(confidence, _UNSURE_CONFIDENCE)
         return Extraction.model_validate(
             {
                 "location_text": place,
@@ -390,7 +463,7 @@ class FakeProvider:
                 "vulnerable": vulnerable,
                 "contact_phone": phone,
                 "water_level": water,
-                "summary_en": _summary(people, vulnerable, needs, place, water),
+                "summary_en": summary,
                 "is_spam": False,
                 "confidence": round(min(confidence, 0.95), 2),
                 "evidence": evidence,

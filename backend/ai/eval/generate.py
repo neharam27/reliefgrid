@@ -48,7 +48,7 @@ PHRASES: dict[str, dict[str, Any]] = {
         "vulnerable": {
             "elderly": (
                 "an elderly man is with us",
-                "my grandmother is old and cannot walk",
+                "my grandmother is very old",
                 "senior citizen at home",
             ),
             "child": ("there is a small child", "two kids with us", "a baby is with us"),

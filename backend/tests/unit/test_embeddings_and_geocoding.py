@@ -1,18 +1,20 @@
 import json
 import math
+import sys
 from typing import Any
 
 import httpx
 import pytest
 import respx
 
-from ai.embeddings import build_embedder
+from ai.embeddings import build_embedder, fastembed
 from ai.embeddings.base import DIMENSIONS
 from ai.embeddings.fake import FakeEmbedder
 from ai.embeddings.openai import API_URL as EMBED_URL
 from ai.embeddings.openai import OpenAIEmbedder
 from ai.geocoding.base import GeocodeResult
 from ai.geocoding.chain import ChainGeocoder, GazetteerGeocoder
+from ai.geocoding.gazetteer import in_service_area, load_gazetteer
 from ai.geocoding.nominatim import VIEWBOX, NominatimGeocoder
 from ai.providers.base import ProviderError
 from app.config import Settings
@@ -198,3 +200,15 @@ async def test_chain_tries_each_geocoder_in_turn() -> None:
     assert await ChainGeocoder(Never()).geocode("anything") is None
     gazetteer_first = await ChainGeocoder(GazetteerGeocoder(), Always()).geocode("Adyar")
     assert gazetteer_first is not None and gazetteer_first.source == "gazetteer"
+
+
+def test_every_listed_place_is_inside_the_service_area() -> None:
+    assert all(in_service_area(p.lat, p.lng) for p in load_gazetteer())
+    assert not in_service_area(12.97, 77.59)  # Bengaluru
+
+
+def test_asking_for_fastembed_without_it_says_what_to_do(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(sys.modules, "fastembed", None)  # as in the Docker image
+    fastembed._model.cache_clear()
+    with pytest.raises(ProviderError, match="uv sync --extra embeddings"):
+        build_embedder(Settings(embedder="fastembed"))

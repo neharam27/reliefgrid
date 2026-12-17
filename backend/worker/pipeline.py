@@ -10,6 +10,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from ai.dedup import find_match, join_cluster
+from ai.geocoding.gazetteer import in_service_area
 from ai.routing import route
 from app.audit import service as audit
 from app.db.models import HelpRequest, ProcessingStatus, RawMessage
@@ -129,6 +130,8 @@ async def _create_request(resources: Resources, message: RawMessage) -> Outcome:
             has_needs=bool(analysis.extraction.need_types),
             possible_duplicate=match is not None,
             possible_spam=fields["is_spam"],
+            outside_area=analysis.geocode is not None
+            and not in_service_area(analysis.geocode.lat, analysis.geocode.lng),
         )
         values = fields | {
             "status": routing.status,

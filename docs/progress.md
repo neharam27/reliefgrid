@@ -159,3 +159,29 @@ Not done: no paid provider (Anthropic, OpenAI) and no downloaded embedding model
 scored, so there is no measured number for either. Running them needs the owner's agreement. The
 fake embedder separates close incidents poorly (duplicate precision 0.46 at the 0.85 cut-off), which a
 real embedding should improve.
+
+### Phase 4 re-check (2026-12-17)
+
+A second look, with a fresh clone and awkward messages, found problems the gate had not. Fixed:
+
+- The keyword reader read "we are safe now, no rescue needed" as a high-priority rescue and published
+  it to volunteers. It now drops needs the sender rules out and holds such messages for a person.
+  It also missed being caught upstairs in Tanglish, chest-deep water in Tamil and Tanglish, and it
+  counted "one of us" as a head count.
+- The demo requests had no evidence or embeddings, so the explain panel was nearly empty and a new
+  report about one was never flagged as a duplicate.
+- A pin in another country was accepted with full confidence.
+- The evaluation report said samples had been read "by hand"; they had been read by the AI assistant.
+  The wording is corrected, 60 labels were checked and one ambiguous phrase reworded. Speed and cost
+  were added to the report.
+- The stats bar scrolled on a 1440-pixel screen, and `make replay` pointed at a missing script.
+
+Scores on the evaluation set moved from needs F1 0.90 to 0.91, urgency 0.85 to 0.89, critical recall
+0.75 to 0.85 and duplicate pair F1 0.61 to 0.64. The fixes were written against examples like the ones
+that failed, so these remain a regression guard, not a claim of quality.
+
+Checked afterwards: 647 backend tests and 110 frontend tests pass, lint and types are clean, the five
+browser tests pass on a freshly seeded stack, and the awkward messages were sent again.
+
+Still open: `fastembed` is not in the Docker image (PLAN 4.4), no paid provider has been run, and no
+person has reviewed the evaluation labels.

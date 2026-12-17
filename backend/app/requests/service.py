@@ -330,7 +330,7 @@ async def edit(
         values["review_reasons"] = [
             reason
             for reason in current.review_reasons
-            if reason not in ("no_location", "low_geocode_confidence")
+            if reason not in ("no_location", "low_geocode_confidence", "outside_service_area")
         ]
         before |= {"lat": current.lat, "lng": current.lng}
         after |= {"lat": patch.lat, "lng": patch.lng}

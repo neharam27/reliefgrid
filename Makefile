@@ -1,7 +1,7 @@
 # Convenience wrapper. Every target is mirrored in scripts/dev.ps1 for Windows.
 COMPOSE := docker compose
 
-.PHONY: up down logs migrate seed test-backend test-frontend e2e eval replay fmt lint
+.PHONY: up down logs migrate seed test-backend test-frontend e2e eval fmt lint
 
 up:
 	$(COMPOSE) up -d --build --wait
@@ -29,9 +29,6 @@ e2e:
 
 eval:
 	cd backend && uv run python -m ai.eval.run_eval --provider fake
-
-replay:
-	cd backend && uv run python -m scripts.simulate_flood
 
 fmt:
 	cd backend && uv run ruff format . && uv run ruff check --fix .

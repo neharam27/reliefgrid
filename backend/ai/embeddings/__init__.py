@@ -9,7 +9,13 @@ def build_embedder(settings: Settings) -> Embedder:
     if settings.embedder == "fastembed":
         from ai.embeddings.fastembed import FastEmbedEmbedder
 
-        return FastEmbedEmbedder()
+        try:
+            return FastEmbedEmbedder()
+        except ModuleNotFoundError as error:
+            raise ProviderError(
+                "EMBEDDER=fastembed needs the optional package (uv sync --extra embeddings). "
+                "The Docker image does not include it."
+            ) from error
     if settings.embedder == "openai":
         from ai.embeddings.openai import OpenAIEmbedder
 

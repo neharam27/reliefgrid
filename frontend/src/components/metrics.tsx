@@ -103,9 +103,9 @@ export function KpiCard({
   hint?: string
 }) {
   return (
-    <div className="glass min-w-28 shrink-0 px-2.5 py-1.5" title={hint}>
-      <p className="text-[11px] tracking-wide text-dim uppercase">{label}</p>
-      <p className="num text-xl leading-tight font-semibold">
+    <div className="glass flex min-w-24 flex-1 flex-col px-2.5 py-1.5" title={hint}>
+      <p className="text-[11px] leading-tight tracking-wide text-dim uppercase">{label}</p>
+      <p className="num mt-auto text-xl leading-tight font-semibold">
         {value == null ? '–' : <CountUp value={value} format={format} />}
       </p>
       {trend && <Sparkline points={trend} label={`${label}, recent trend`} />}

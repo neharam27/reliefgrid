@@ -64,6 +64,10 @@ export const REVIEW_REASON: Record<string, { label: string; hint: string }> = {
     label: 'Location uncertain',
     hint: 'A place was found but the match is weak. Check the pin.',
   },
+  outside_service_area: {
+    label: 'Outside Chennai',
+    hint: 'The pin is far from the city. Check it with the person before sending anyone.',
+  },
   possible_duplicate: {
     label: 'Possible duplicate',
     hint: 'Close to and worded like a report that is already on the board.',

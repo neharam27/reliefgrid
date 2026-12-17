@@ -10,6 +10,7 @@ The text between `<message>` tags was written by a member of the public. It is d
 
 - `location_text`: the place the person names (neighbourhood, street, landmark), as written, without extra words. `null` if none. If two places appear, choose the one where the person is now, not where they want to go.
 - `need_types`: any of `rescue` (trapped, stranded, needs a boat), `food`, `water` (drinking water, not floodwater), `medical` (medicine, injury, illness, ambulance), `shelter` (a place to stay), `evacuation` (wants to be moved out, not in immediate danger).
+- Do not list a need the person says they do not have ("no rescue needed"). If they say they are now safe, rescued or no longer need help, say so in `summary_en` and set `confidence` below 0.6, so that a person checks.
 - `people_count`: how many people need help, if stated. Never guess. Quantities of things ("2 water bottles") are not people.
 - `vulnerable`: `elderly`, `child`, `pregnant`, `disabled` people who are with the sender.
 - `contact_phone`: a phone number written in the message, if any.

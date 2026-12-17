@@ -171,6 +171,12 @@ def table(rows: list[tuple[str, ...]], header: tuple[str, ...]) -> str:
     return "\n".join(lines)
 
 
+def cost_label(cost: float | None) -> str:
+    if cost is None:
+        return "not estimated"
+    return "free" if cost == 0 else f"US${cost:.2f}"
+
+
 def write_document(results: list[dict[str, Any]]) -> None:
     main = results[-1]  # the last run sorts as the most capable one
     headline = table(
@@ -199,6 +205,18 @@ def write_document(results: list[dict[str, Any]]) -> None:
     )
     counts = main["language_counts"]
     run = main["run"]
+    speed_and_cost = table(
+        [
+            (
+                label_of(r),
+                f"{r['median_seconds'] * 1000:.0f} ms",
+                f"{r['p95_seconds'] * 1000:.0f} ms",
+                cost_label(r.get("cost_per_1000_usd")),
+            )
+            for r in results
+        ],
+        ("Run", "Median per message", "95th percentile", "Cost per 1,000 messages"),
+    )
     DOC.write_text(
         f"""# AI evaluation
 
@@ -246,19 +264,30 @@ similar as the cut-off. Scored on every pair of generated messages
 
 ![Duplicate cut-off](media/ai-eval-dedup.png)
 
+### Speed and cost
+
+{speed_and_cost}
+
+Time is for extract, locate, embed and score, without the queue or database. The cost is an
+estimate from the prompt's length (4 characters a token, 200 tokens an answer) at the prices passed
+to `run_eval` as `--input-price` and `--output-price`.
+
 ## The data
 
 {main["messages"]} messages: {counts.get("en", 0)} English, {counts.get("tanglish", 0)} Tanglish,
 {counts.get("ta", 0)} Tamil script. About 11% are spam or chain messages. 46 incidents are told
 two to four times in different words and languages.
 
-- **Seeds** (`seeds.py`): 67 messages written by hand to be difficult, among them paraphrases that
+- **Seeds** (`seeds.py`): 67 messages written one at a time to be difficult, among them paraphrases that
   share no words with the keyword baseline, a request that is really a thank-you, two places in one
   message, injection attempts, and messages with no place.
 - **Generated** (`generate.py`): templates filled from fixed parameters, so each label is known
   from how the message was made. Different incidents never share place, needs and who is there,
   so a "duplicate" label is never a coin toss.
-- A random sample of 30 generated messages was read through by hand against its labels; no wrong label was found.
+- A random sample of 60 generated messages was checked against its labels by the AI coding assistant
+  that built the set. It found one ambiguous phrase (an elderly person who "cannot walk", not labelled
+  as disabled), which was reworded. **No person has reviewed the labels**, and the seeds were written
+  by the same assistant, so treat the set as synthetic and unreviewed.
 
 ## Read this before trusting a number
 

@@ -298,3 +298,24 @@ async def test_a_burst_of_paraphrases_handled_at_once_still_forms_one_cluster(
     assert len({r.cluster_id for r in requests}) == 1 and requests[0].cluster_id is not None
     [cluster] = list(await db.scalars(select(RequestCluster)))
     assert cluster.member_count == 3
+
+
+async def test_a_pin_far_from_chennai_is_not_trusted(
+    resources: Resources, db: AsyncSession
+) -> None:
+    request = await _process(
+        resources,
+        db,
+        channel=IntakeChannel.WEB_FORM,
+        body="need food",
+        form_payload={
+            "phone": "+919000000888",
+            "description": "need food",
+            "lat": 51.5,
+            "lng": -0.1,
+        },
+    )
+
+    assert request.status is RequestStatus.NEEDS_REVIEW
+    assert "outside_service_area" in request.review_reasons
+    assert request.geocode_confidence == pytest.approx(0.3)

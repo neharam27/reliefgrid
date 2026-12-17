@@ -75,6 +75,7 @@ const READABLE: Record<string, string> = {
   low_ai_confidence: 'unsure of the message',
   no_location: 'no location',
   low_geocode_confidence: 'location uncertain',
+  outside_service_area: 'outside Chennai',
   possible_duplicate: 'possible duplicate',
   possible_spam: 'possible spam',
 }

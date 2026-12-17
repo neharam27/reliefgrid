@@ -87,6 +87,16 @@ def _distance_km(lat: float, lng: float, place: Place) -> float:
     return 111.2 * math.hypot(place.lat - lat, east)
 
 
+# Greater Chennai with a margin, as (south, north) and (west, east). A pin beyond it is far more
+# likely to be a slip of the thumb than a real location, so a person checks it.
+_SERVICE_LAT = (12.65, 13.40)
+_SERVICE_LNG = (79.85, 80.45)
+
+
+def in_service_area(lat: float, lng: float) -> bool:
+    return _SERVICE_LAT[0] <= lat <= _SERVICE_LAT[1] and _SERVICE_LNG[0] <= lng <= _SERVICE_LNG[1]
+
+
 def nearest_area(lat: float, lng: float) -> str | None:
     """The closest neighbourhood, or None when the point is well outside the city."""
     areas = [p for p in load_gazetteer() if p.type == "neighbourhood"]

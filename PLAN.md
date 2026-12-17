@@ -440,7 +440,7 @@ Deterministic keyword/regex extractor (English + Tanglish + a few Tamil-script k
 - [x] 0.2 `docs/` skeleton: `progress.md`, `decisions.md` (ADR-001 vector size, ADR-002 gazetteer-first geocoding, ADR-003 FakeProvider as default dev provider), `architecture.md` (Mermaid diagram from §10.9 below).
 - [x] 0.3 Pre-commit: ruff, ruff-format, mypy (backend), prettier + eslint (frontend), gitleaks, terraform fmt.
 - [x] 0.4 `.env.example` with every variable from `config.py` (placeholders only).
-- [x] 0.5 `Makefile` + `scripts/dev.ps1` with: `up`, `down`, `logs`, `migrate`, `seed`, `test-backend`, `test-frontend`, `e2e`, `eval`, `replay`, `fmt`, `lint`.
+- [x] 0.5 `Makefile` + `scripts/dev.ps1` with: `up`, `down`, `logs`, `migrate`, `seed`, `test-backend`, `test-frontend`, `e2e`, `eval`, `replay`, `fmt`, `lint`. *(`replay` is added with its script in Phase 7.)*
 - **Gate:** repo has a clean first commit; pre-commit runs.
 
 ### Phase 1 — Foundations (2–3 days)
@@ -495,14 +495,14 @@ Deterministic keyword/regex extractor (English + Tanglish + a few Tamil-script k
 - [x] 4.1 `ai/schemas.py` `Extraction` (spec §8 schema) + JSON-schema export test.
 - [x] 4.2 `LLMProvider` base + `FakeProvider` (§9.4) + `AnthropicProvider` (tool use, forced tool choice, timeout 20 s, 2 retries with backoff on 429/5xx, validation retry once) + `OpenAIProvider`. Provider chosen by `LLM_PROVIDER`. Unit tests with recorded HTTP fixtures (`respx`) for the real providers, never live calls in CI.
 - [x] 4.3 Prompt + few-shots (§9.3). A test asserts the prompt contains the injection-defence instruction and that few-shots validate against the schema.
-- [x] 4.4 Embedders: `FakeEmbedder`, `FastEmbedEmbedder` (model loaded once per worker process, cached in the image at build time to avoid downloading at runtime), `OpenAIEmbedder`.
+- [ ] 4.4 Embedders: `FakeEmbedder`, `FastEmbedEmbedder` (model loaded once per worker process, cached in the image at build time to avoid downloading at runtime), `OpenAIEmbedder`. *(Built, but not baked into the image: `fastembed` is an optional extra, so it does not run under docker compose, and it has not been run with the real model. ADR-016.)*
 - [x] 4.5 Geocoders: `GazetteerGeocoder` (rapidfuzz `token_set_ratio`, Tamil aliases, confidence = score/100 scaled), `NominatimGeocoder` (viewbox `80.0,12.75,80.35,13.25`, bounded, rate-limited, Redis cache), `ChainGeocoder`. Tests with fixtures.
 - [x] 4.6 `urgency_rules.py` + exhaustive parametrised tests (§9.1 table).
 - [x] 4.7 `dedup.py` + `routing.py` + full `pipeline.py` (§9.1) replacing the no-AI path (keep the form-only shortcut when the form already has everything and the description is short? **No**: always run extraction so urgency is consistent; form fields still win).
 - [x] 4.8 Integration tests with Fake providers: messy Tamil/English messages from a fixture file become the expected structured requests; three paraphrases of the same incident within 300 m end up in **one cluster** with one primary; an injection message doesn't escalate urgency beyond what the rules say; spam goes to review.
 - [x] 4.9 **Merge UI:** cluster view in the review panel (mini map with 500 m circle, members with similarity % and time delta, "merge selected" / "merge all", "not a duplicate" splits it out). Backend `POST /requests/{id}/merge {target_cluster_id}`: sets status `merged`, `is_primary=false`, combines `people_count` (max, not sum, with a note) and `vulnerable` (union) into the primary, audit both sides.
 - [x] 4.10 **AI Explain panel** (§2.1): original text with highlighted spans (simple: highlight tokens that matched gazetteer names and need/vulnerable keywords; if the provider returns evidence spans, use them — add optional `evidence: dict[field, list[str]]` to the schema), confidence bars, urgency reason chips, review reason chips, geocode confidence with "fix location" (drag pin).
-- [x] 4.11 Eval dataset + `run_eval.py` + `report.py` (§9.5). Run with `fake`. **Ask the user** before a full run with a paid provider; if approved, run once and commit `docs/ai-eval.md`.
+- [x] 4.11 Eval dataset + `run_eval.py` + `report.py` (§9.5). Run with `fake`. **Ask the user** before a full run with a paid provider; if approved, run once and commit `docs/ai-eval.md`. *(Run with `fake` only. No paid run, and no person has hand-reviewed the labels.)*
 - [x] 4.12 SMS simulator drawer on the landing page / coordinator (DEMO_MODE): pick a sample message (Tamil, Tanglish, English) or type one, send, watch the pipeline status steps light up (received → extracted → geocoded → deduped → scored → routed) via WebSocket `pipeline.step` events (add this event type, only in DEMO_MODE).
 - **Gate:** eval runs and writes metrics; integration tests green; duplicates visibly cluster on the map; screenshot `docs/media/ai-explain.png`.
 

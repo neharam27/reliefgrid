@@ -22,7 +22,9 @@ from ai.eval.metrics import Row
 from ai.geocoding.chain import GazetteerGeocoder
 from ai.geocoding.gazetteer import load_gazetteer
 from ai.pipeline import Analyser
+from ai.prompts import system_prompt, user_content
 from ai.providers import build_provider
+from ai.schemas import extraction_json_schema
 from app.config import Settings
 
 HERE = Path(__file__).parent
@@ -31,6 +33,9 @@ BASELINE = HERE / "baseline_fake.json"
 RESULTS = HERE / "results"
 THRESHOLDS = (0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 0.98)
 TOLERANCE = 0.02
+# For the cost estimate: a rough size for a token and for one answer.
+CHARS_PER_TOKEN = 4
+ANSWER_TOKENS = 200
 # Scores that must not fall; the others are reported but not gated.
 GATED = (
     ("need_types", "f1"),
@@ -86,6 +91,27 @@ async def run(settings: Settings, rows: list[dict[str, Any]], progress: bool = F
     return out
 
 
+def cost_per_thousand(
+    provider: str,
+    texts: list[str],
+    input_price: float | None,
+    output_price: float | None,
+) -> float | None:
+    """Estimated US dollars for 1,000 messages, or None when the prices were not given.
+
+    Prices are per million tokens and change often, so they are arguments rather than constants.
+    The keyword reader calls nobody and costs nothing.
+    """
+    if provider == "fake":
+        return 0.0
+    if input_price is None or output_price is None or not texts:
+        return None
+    fixed = len(system_prompt()) + len(json.dumps(extraction_json_schema()))
+    chars = sum(fixed + len(user_content(text, None)) for text in texts) / len(texts)
+    per_message = chars / CHARS_PER_TOKEN * input_price + ANSWER_TOKENS * output_price
+    return round(per_message * 1000 / 1_000_000, 4)
+
+
 def check(result: dict[str, Any], baseline: dict[str, Any]) -> list[str]:
     problems = []
     for path in GATED:
@@ -109,6 +135,8 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="fail below the committed baseline")
     parser.add_argument("--write-baseline", action="store_true")
     parser.add_argument("--confirm-paid", action="store_true")
+    parser.add_argument("--input-price", type=float, help="US$ per million input tokens")
+    parser.add_argument("--output-price", type=float, help="US$ per million output tokens")
     args = parser.parse_args()
 
     paid = args.provider != "fake" or args.embedder == "openai"
@@ -130,6 +158,9 @@ def main() -> int:
         "limit": args.limit,
         "dataset_messages": len(rows),
     }
+    result["cost_per_1000_usd"] = cost_per_thousand(
+        args.provider, [row["text"] for row in rows], args.input_price, args.output_price
+    )
 
     out = (
         args.out

@@ -180,6 +180,15 @@ recorded here.
   - `LLM_PROVIDER`, `EMBEDDER` and `GEOCODER` choose the parts; all default to ones that need no key
     (`fake`, `fake`, `gazetteer`). Anthropic and OpenAI are called with `httpx` rather than their
     SDKs, so tests can answer with recorded response shapes and CI never makes a live call.
+  - The built-in keyword reader never decides that all is well. A need the sender rules out ("no
+    rescue needed") is dropped, but its confidence is capped below the routing threshold, as is a
+    message saying they are safe now, so both wait for a person.
+  - A pin outside Greater Chennai is kept, with low location confidence and the review reason
+    `outside_service_area`: losing a report is worse than checking a strange one.
+  - The demo requests are seeded with what the pipeline would have recorded (evidence, location
+    source, embedding), using the keyword reader so that seeding calls no model.
+  - Not done: the plan asked for the `fastembed` model to be built into the image. It is not, so
+    `EMBEDDER=fastembed` fails at start-up under docker compose.
   - `fastembed` is an optional extra (`uv sync --extra embeddings`) because it pulls in a model
     download and a large runtime. The 384-dimension column (ADR-001) accepts any of the three embedders.
   - The pipeline itself (`ai/pipeline.py`) never touches the database. Duplicate search, routing,

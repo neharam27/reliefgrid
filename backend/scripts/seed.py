@@ -14,7 +14,9 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ai.embeddings import build_embedder
 from ai.geocoding.gazetteer import Place, load_gazetteer
+from ai.providers.fake import FakeProvider
 from app.auth.passwords import hash_password
 from app.config import Settings, get_settings
 from app.db.base import Base
@@ -301,8 +303,31 @@ def _request_rows(now: datetime) -> tuple[list[dict[str, Any]], ...]:
     return clusters, messages, requests
 
 
-async def _seed_requests(session: AsyncSession) -> None:
+async def _add_ai_fields(rows: list[dict[str, Any]], settings: Settings) -> None:
+    """What the pipeline records besides the facts: the words it relied on, where the location
+    came from and the embedding. Without them the explain panel is empty and a new report about a
+    demo incident is never recognised as a duplicate.
+
+    The built-in keyword reader is used whatever LLM_PROVIDER says, so seeding makes no model
+    calls. The embedder is the configured one, because its vectors are compared with new ones.
+    """
+    reader = FakeProvider()
+    readings = [reader.read(row["description"]) for row in rows]
+    real = [(row, r) for row, r in zip(rows, readings, strict=True) if not row["is_spam"]]
+    vectors = await build_embedder(settings).embed(
+        [f"{r.summary_en} | {r.location_text or row['location_text']}" for row, r in real]
+    )
+    for row, reading in zip(rows, readings, strict=True):
+        row["ai_evidence"] = dict(reading.evidence) or None
+        row["geocode_source"] = "gazetteer" if row["location"] is not None else None
+        row["embedding"] = None
+    for (row, _), vector in zip(real, vectors, strict=True):
+        row["embedding"] = vector
+
+
+async def _seed_requests(session: AsyncSession, settings: Settings) -> None:
     clusters, messages, requests = _request_rows(datetime.now(UTC))
+    await _add_ai_fields(requests, settings)
     await _insert(session, RequestCluster, clusters)
     await _insert(session, RawMessage, messages)
     created = await session.execute(
@@ -344,7 +369,7 @@ async def seed(session: AsyncSession, settings: Settings) -> dict[str, int]:
         raise RuntimeError("Refusing to create demo accounts: DEMO_MODE is not true.")
     await _seed_accounts(session, settings)
     await _seed_camps(session)
-    await _seed_requests(session)
+    await _seed_requests(session, settings)
     await session.commit()
     counted = (Organization, User, VolunteerProfile, ReliefCamp, CampInventory, HelpRequest)
     return {

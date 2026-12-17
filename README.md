@@ -204,7 +204,7 @@ set these in `.env` (see `.env.example`):
 | Setting | Values | Notes |
 |---|---|---|
 | `LLM_PROVIDER` | `fake`, `anthropic`, `openai` | the last two need `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` |
-| `EMBEDDER` | `fake`, `fastembed`, `openai` | `fastembed` runs locally: `uv sync --extra embeddings` (downloads a model) |
+| `EMBEDDER` | `fake`, `fastembed`, `openai` | `fastembed` works only when the backend runs outside Docker: `uv sync --extra embeddings` (downloads a model). The Docker image does not include it yet |
 | `GEOCODER` | `gazetteer`, `nominatim` | `nominatim` adds OpenStreetMap search, 1 request a second, cached |
 
 Score the pipeline on the 330 labelled messages with

@@ -36,7 +36,7 @@ A report posted to the API is readable on a coordinator's dashboard, in a second
 ## AI pipeline (Phase 4)
 
 330 labelled messages (English, Tanglish, Tamil, spam) scored with the fake provider and fake embedder:
-needs F1 0.90, location 0.99, spam F1 1.00, urgency 0.85, critical recall 0.75, duplicate pair F1 0.61.
+needs F1 0.91, location 0.99, spam F1 1.00, urgency 0.89, critical recall 0.85, duplicate pair F1 0.64.
 These show that the harness works and give CI something to guard; they are not a claim about a real
 model. Method, charts and caveats are in [ai-eval.md](ai-eval.md).
 

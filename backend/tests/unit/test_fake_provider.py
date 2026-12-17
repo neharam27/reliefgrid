@@ -133,3 +133,79 @@ async def test_form_fields_win_over_the_text() -> None:
 async def test_it_is_deterministic() -> None:
     text = "Adyar la 6 peru irukom, paati, kuzhandhai"
     assert await fake.extract(text) == await fake.extract(text)
+
+
+@pytest.mark.parametrize(
+    ("message", "needs"),
+    [
+        ("We are safe now, no rescue needed. Thank you all, Tambaram", []),
+        ("Rescue not needed any more in Velachery", []),
+        ("We have been rescued, thank you. Adyar", []),
+        ("Boat venam, we reached the camp. Porur", ["shelter"]),
+        ("No medical emergency, only need drinking water in Porur", ["water"]),
+        ("We don't need food, please send a boat to Guindy", ["rescue"]),
+        ("Nobody is injured but we need food in Saidapet", ["food"]),
+    ],
+)
+async def test_a_need_the_sender_rules_out_is_not_listed_and_a_person_checks(
+    message: str, needs: list[str]
+) -> None:
+    result = await FakeProvider().extract(message)
+    assert sorted(result.need_types) == needs
+    assert result.confidence < 0.7
+
+
+@pytest.mark.parametrize(
+    ("message", "need"),
+    [
+        ("No food since morning, two children here", "food"),
+        ("No rescue yet, water is rising", "rescue"),
+        ("No boat has come to our street", "rescue"),
+        ("No insulin, urgently needed for my mother", "medical"),
+        ("We are not able to get food", "food"),
+        ("We are not safe, please send a boat", "rescue"),
+        ("No need to shout, just send medicine", "medical"),
+        ("We are already stuck for two days", "rescue"),
+        ("Please get us rescued", "rescue"),
+    ],
+)
+async def test_a_request_that_only_looks_negative_is_still_a_request(
+    message: str, need: str
+) -> None:
+    assert need in (await FakeProvider().extract(message)).need_types
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "anna nagar la 4 peru maadi la maatikitom, sapadu illa",
+        "Terrace mela mattikittom, Velachery",
+        "நாங்கள் மாடியில் மாட்டிக்கொண்டோம், அடையாறு",
+    ],
+)
+async def test_being_caught_somewhere_is_a_rescue(message: str) -> None:
+    assert "rescue" in (await FakeProvider().extract(message)).need_types
+
+
+@pytest.mark.parametrize(
+    ("message", "level"),
+    [
+        ("Guindy bus stand kitta maarbu alavu thanni", "chest"),
+        ("வீட்டில் தண்ணீர் மார்பளவு வந்துவிட்டது", "chest"),
+        ("thalai ku mela thanni, Velachery", "above_head"),
+    ],
+)
+async def test_depth_in_tamil_and_tanglish(message: str, level: str) -> None:
+    assert (await FakeProvider().extract(message)).water_level == level
+
+
+@pytest.mark.parametrize(
+    ("message", "people"),
+    [
+        ("Family of 4, one of us is diabetic, need a boat", 4),
+        ("One of us is injured, please send help", None),
+        ("5 of us need food", 5),
+    ],
+)
+async def test_picking_one_person_out_is_not_a_head_count(message: str, people: int | None) -> None:
+    assert (await FakeProvider().extract(message)).people_count == people

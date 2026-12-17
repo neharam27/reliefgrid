@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from ai.eval import metrics
+from ai.eval import metrics, run_eval
 from ai.eval.generate import DATASET, build
 from ai.eval.metrics import Row
 from ai.eval.run_eval import GATED, check, load
@@ -159,3 +159,15 @@ def _scores(value: float) -> dict[str, object]:
             node = node.setdefault(key, {})  # type: ignore[assignment]
         node[path[-1]] = value
     return result
+
+
+def test_cost_is_free_without_a_model_and_unknown_without_prices() -> None:
+    assert run_eval.cost_per_thousand("fake", ["help"], None, None) == 0.0
+    assert run_eval.cost_per_thousand("anthropic", ["help"], None, 5.0) is None
+
+
+def test_cost_grows_with_the_price() -> None:
+    cheap = run_eval.cost_per_thousand("anthropic", ["help"], 1.0, 5.0)
+    dear = run_eval.cost_per_thousand("anthropic", ["help"], 2.0, 10.0)
+    assert cheap is not None and dear is not None
+    assert dear == pytest.approx(2 * cheap, abs=0.001)

@@ -13,15 +13,15 @@ Latest run shown in the charts: **fake + fake embeddings**, 330 messages.
 
 | Score | fake + fake embeddings |
 | --- | --- |
-| Needs found | 0.897 |
+| Needs found | 0.913 |
 | Vulnerable people | 0.938 |
 | Spam | 1.000 |
 | People count | 0.949 |
-| Water level | 0.888 |
+| Water level | 0.925 |
 | Location | 0.993 |
-| Urgency | 0.849 |
-| Critical recall | 0.754 |
-| Duplicates (pair F1) | 0.606 |
+| Urgency | 0.888 |
+| Critical recall | 0.848 |
+| Duplicates (pair F1) | 0.641 |
 
 ![Scores by field](media/ai-eval-fields.png)
 
@@ -30,7 +30,7 @@ Latest run shown in the charts: **fake + fake embeddings**, 330 messages.
 Urgency is never the model's decision. It comes from ten fixed rules (`ai/urgency_rules.py`) applied
 to what was extracted, so a missed need or vulnerable person is what lowers it.
 Under-triage (the pipeline said less urgent than it should be) happened in
-**16.3%** of real requests.
+**11.9%** of real requests.
 
 ![Urgency confusion](media/ai-eval-urgency.png)
 
@@ -41,7 +41,7 @@ Under-triage (the pipeline said less urgent than it should be) happened in
 | evacuation | 1.00 | 0.58 | 0.73 | 52 |
 | food | 1.00 | 0.89 | 0.94 | 73 |
 | medical | 1.00 | 0.92 | 0.96 | 64 |
-| rescue | 1.00 | 0.62 | 0.77 | 71 |
+| rescue | 1.00 | 0.76 | 0.86 | 71 |
 | shelter | 1.00 | 1.00 | 1.00 | 59 |
 | water | 1.00 | 0.86 | 0.92 | 49 |
 
@@ -51,7 +51,7 @@ Under-triage (the pipeline said less urgent than it should be) happened in
 | --- | --- | --- | --- |
 | en | 119 | 0.88 | 0.98 |
 | ta | 72 | 0.97 | 1.00 |
-| tanglish | 103 | 0.86 | 1.00 |
+| tanglish | 103 | 0.91 | 1.00 |
 
 ### Confidence
 
@@ -65,19 +65,32 @@ similar as the cut-off. Scored on every pair of generated messages
 
 ![Duplicate cut-off](media/ai-eval-dedup.png)
 
+### Speed and cost
+
+| Run | Median per message | 95th percentile | Cost per 1,000 messages |
+| --- | --- | --- | --- |
+| fake + fake embeddings | 5 ms | 10 ms | free |
+
+Time is for extract, locate, embed and score, without the queue or database. The cost is an
+estimate from the prompt's length (4 characters a token, 200 tokens an answer) at the prices passed
+to `run_eval` as `--input-price` and `--output-price`.
+
 ## The data
 
 330 messages: 134 English, 114 Tanglish,
 82 Tamil script. About 11% are spam or chain messages. 46 incidents are told
 two to four times in different words and languages.
 
-- **Seeds** (`seeds.py`): 67 messages written by hand to be difficult, among them paraphrases that
+- **Seeds** (`seeds.py`): 67 messages written one at a time to be difficult, among them paraphrases that
   share no words with the keyword baseline, a request that is really a thank-you, two places in one
   message, injection attempts, and messages with no place.
 - **Generated** (`generate.py`): templates filled from fixed parameters, so each label is known
   from how the message was made. Different incidents never share place, needs and who is there,
   so a "duplicate" label is never a coin toss.
-- A random sample of 30 generated messages was read through by hand against its labels; no wrong label was found.
+- A random sample of 60 generated messages was checked against its labels by the AI coding assistant
+  that built the set. It found one ambiguous phrase (an elderly person who "cannot walk", not labelled
+  as disabled), which was reworded. **No person has reviewed the labels**, and the seeds were written
+  by the same assistant, so treat the set as synthetic and unreviewed.
 
 ## Read this before trusting a number
 

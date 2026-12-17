@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory = $true)]
     [ValidateSet('up', 'down', 'logs', 'migrate', 'seed', 'test-backend', 'test-frontend',
-        'e2e', 'eval', 'replay', 'fmt', 'lint')]
+        'e2e', 'eval', 'fmt', 'lint')]
     [string]$Command
 )
 
@@ -29,7 +29,6 @@ switch ($Command) {
     'test-frontend' { Invoke-Step 'frontend' pnpm @('test') }
     'e2e' { Invoke-Step 'frontend' pnpm @('e2e') }
     'eval' { Invoke-Step 'backend' uv @('run', 'python', '-m', 'ai.eval.run_eval', '--provider', 'fake') }
-    'replay' { Invoke-Step 'backend' uv @('run', 'python', '-m', 'scripts.simulate_flood') }
     'fmt' {
         Invoke-Step 'backend' uv @('run', 'ruff', 'format', '.')
         Invoke-Step 'backend' uv @('run', 'ruff', 'check', '--fix', '.')

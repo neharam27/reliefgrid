@@ -4,20 +4,31 @@ from collections import Counter
 
 import httpx
 import pytest
-from sqlalchemy import func, select
+from geoalchemy2 import Geometry
+from sqlalchemy import cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
 from app.db.models import (
     AuditEvent,
     HelpRequest,
+    IntakeChannel,
     ReliefCamp,
     RequestCluster,
     RequestStatus,
     User,
     UserRole,
 )
+from app.resources import Resources
 from scripts.seed import seed
+from tests import factories
+from worker.pipeline import Outcome, process_message
+
+
+@pytest.fixture
+def resources(app_resources: Resources, clean_state: None) -> Resources:
+    return app_resources
+
 
 EXPECTED = {
     "organizations": 3,
@@ -93,3 +104,42 @@ async def test_seed_without_demo_mode_is_refused(db: AsyncSession, settings: Set
     with pytest.raises(RuntimeError, match="DEMO_MODE"):
         await seed(db, settings.model_copy(update={"demo_mode": False}))
     assert await db.scalar(select(func.count()).select_from(User)) == 0
+
+
+async def test_a_new_report_of_a_demo_incident_is_recognised_as_a_duplicate(
+    db: AsyncSession, settings: Settings, resources: Resources
+) -> None:
+    await seed(db, settings)
+    await db.commit()
+    seeded = list(await db.scalars(select(HelpRequest)))
+    assert all(r.embedding is not None for r in seeded if not r.is_spam)
+    assert all(r.ai_evidence and r.geocode_source for r in seeded if r.need_types)
+
+    original = next(r for r in seeded if r.status is RequestStatus.OPEN and r.cluster_id is None)
+    lat, lng = (
+        await db.execute(
+            select(
+                func.ST_Y(cast(HelpRequest.location, Geometry)),
+                func.ST_X(cast(HelpRequest.location, Geometry)),
+            ).where(HelpRequest.id == original.id)
+        )
+    ).one()
+    raw = await factories.make_raw_message(
+        db,
+        channel=IntakeChannel.WEB_FORM,
+        body=original.description,
+        sender_phone="+919000000999",
+        form_payload={
+            "phone": "+919000000999",
+            "description": original.description,
+            "lat": lat,
+            "lng": lng,
+        },
+    )
+    await db.commit()
+
+    assert await process_message(resources, raw.id) is Outcome.PROCESSED
+
+    new = await db.scalar(select(HelpRequest).where(HelpRequest.raw_message_id == raw.id))
+    assert new is not None
+    assert "possible_duplicate" in new.review_reasons

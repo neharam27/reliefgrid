@@ -23,6 +23,7 @@ def route(
     has_needs: bool,
     possible_duplicate: bool,
     possible_spam: bool,
+    outside_area: bool = False,
 ) -> Routing:
     """Every reason is kept, so a coordinator sees why a request is waiting for them."""
     reasons: list[str] = []
@@ -34,6 +35,8 @@ def route(
         reasons.append("no_location")
     elif geocode_confidence is not None and geocode_confidence < GEOCODE_CONFIDENCE_MIN:
         reasons.append("low_geocode_confidence")
+    if outside_area:
+        reasons.append("outside_service_area")
     if possible_duplicate:
         reasons.append("possible_duplicate")
     if possible_spam:
