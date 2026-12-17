@@ -23,7 +23,11 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure', channel },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], channel }, testIgnore: /mobile|media/ },
+    {
+      name: 'desktop',
+      use: { ...devices['Desktop Chrome'], channel },
+      testIgnore: /mobile|media|pwa/,
+    },
     { name: 'mobile', use: { ...devices['Pixel 7'], channel }, testMatch: /mobile/ },
     {
       name: 'media',

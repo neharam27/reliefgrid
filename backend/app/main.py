@@ -20,6 +20,9 @@ from app.realtime.ws import Hub
 from app.requests import routes as request_routes
 from app.resources import Resources
 from app.stats import routes as stats_routes
+from app.sync import routes as sync_routes
+from app.uploads import routes as upload_routes
+from app.volunteers import me as volunteer_me
 from app.volunteers import routes as volunteer_routes
 
 API_PREFIX = "/api/v1"
@@ -54,6 +57,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(admin_routes.router)
     api.include_router(camp_routes.router)
     api.include_router(volunteer_routes.router)
+    api.include_router(volunteer_me.router)
+    api.include_router(sync_routes.router)
+    api.include_router(upload_routes.router)
     api.include_router(stats_routes.router)
     api.include_router(public_routes.router)
     api.include_router(demo_routes.router)

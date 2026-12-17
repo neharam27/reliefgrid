@@ -89,6 +89,12 @@ class InvalidSignatureError(AppError):
     title = "Invalid signature"
 
 
+class PayloadTooLargeError(AppError):
+    status = 413
+    slug = "payload-too-large"
+    title = "Too large"
+
+
 class RateLimitedError(AppError):
     status = 429
     slug = "rate-limited"

@@ -484,6 +484,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sync/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My tasks and the open ones nearby */
+        get: operations["tasks_api_v1_sync_tasks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send what was done, possibly while offline */
+        post: operations["updates_api_v1_sync_updates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Store a JPEG photo */
+        put: operations["upload_api_v1_uploads__photo_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/{volunteer_id}/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A photo */
+        get: operations["photo_api_v1_uploads__volunteer_id___photo_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/volunteers/active": {
         parameters: {
             query?: never;
@@ -495,6 +563,40 @@ export interface paths {
         get: operations["active_api_v1_volunteers_active_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/volunteers/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My volunteer profile */
+        get: operations["me_api_v1_volunteers_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/volunteers/me/location": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report where I am and whether I can take tasks */
+        post: operations["set_location_api_v1_volunteers_me_location_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -572,6 +674,14 @@ export interface components {
              * Format: uuid
              */
             volunteer_id: string;
+        };
+        /** BatchResult */
+        BatchResult: {
+            /**
+             * Results
+             * @description In the order they were applied
+             */
+            results: components["schemas"]["UpdateResult"][];
         };
         /** Bucket */
         Bucket: {
@@ -704,6 +814,40 @@ export interface components {
             tracking_code: string;
         };
         /**
+         * FieldUpdate
+         * @description Something a volunteer reported from the task, including what was refused.
+         */
+        FieldUpdate: {
+            /**
+             * Client Time
+             * Format: date-time
+             * @description When they did it, by their phone's clock
+             */
+            client_time: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            new_status: components["schemas"]["RequestStatus"];
+            /** Note */
+            note: string | null;
+            /** Photo Url */
+            photo_url: string | null;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /**
+             * Result
+             * @description applied or rejected
+             */
+            result: string;
+            /** Volunteer Name */
+            volunteer_name: string;
+        };
+        /**
          * FormSubmission
          * @description The public report form. Only a phone number and a description are required.
          */
@@ -829,6 +973,40 @@ export interface components {
              */
             updated_at: string;
         };
+        /** LocationSaved */
+        LocationSaved: {
+            /** Capabilities */
+            capabilities: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Available */
+            is_available: boolean;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** Lat */
+            lat: number | null;
+            /** Lng */
+            lng: number | null;
+            /**
+             * Location Saved
+             * @description False if a position was saved less than 15 s ago
+             */
+            location_saved: boolean;
+            /** Name */
+            name: string;
+        };
+        /** LocationUpdate */
+        LocationUpdate: {
+            /** Is Available */
+            is_available?: boolean | null;
+            /** Lat */
+            lat?: number | null;
+            /** Lng */
+            lng?: number | null;
+        };
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -838,6 +1016,26 @@ export interface components {
             login: string;
             /** Password */
             password: string;
+        };
+        /** Me */
+        Me: {
+            /** Capabilities */
+            capabilities: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Available */
+            is_available: boolean;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** Lat */
+            lat: number | null;
+            /** Lng */
+            lng: number | null;
+            /** Name */
+            name: string;
         };
         /** MergeBody */
         MergeBody: {
@@ -855,6 +1053,11 @@ export interface components {
              */
             version?: number | null;
         };
+        /**
+         * Outcome
+         * @enum {string}
+         */
+        Outcome: "applied" | "duplicate" | "rejected";
         /** PlaceOut */
         PlaceOut: {
             /** Lat */
@@ -947,6 +1150,11 @@ export interface components {
              * @description Only for nearby searches
              */
             distance_m?: number | null;
+            /**
+             * Field Updates
+             * @description Coordinators only
+             */
+            field_updates?: components["schemas"]["FieldUpdate"][];
             /** Geocode Confidence */
             geocode_confidence: number | null;
             /** Geocode Source */
@@ -1191,6 +1399,65 @@ export interface components {
              */
             version?: number | null;
         };
+        /** SyncTasks */
+        SyncTasks: {
+            /**
+             * Location Known
+             * @description False until a location has been sent
+             */
+            location_known: boolean;
+            /**
+             * Removed
+             * @description Ids from `known` that are no longer yours to see: drop them
+             */
+            removed: string[];
+            /**
+             * Server Time
+             * Format: date-time
+             * @description Send back as `since` next time
+             */
+            server_time: string;
+            /**
+             * Tasks
+             * @description New or changed since `since`
+             */
+            tasks: components["schemas"]["RequestOut"][];
+        };
+        /** TaskUpdateIn */
+        TaskUpdateIn: {
+            /**
+             * Client Time
+             * Format: date-time
+             * @description When the volunteer did it
+             */
+            client_time: string;
+            /**
+             * Id
+             * Format: uuid
+             * @description Made by the client, so that a replay is harmless
+             */
+            id: string;
+            /** @description Ignored for a note on its own */
+            new_status: components["schemas"]["RequestStatus"];
+            /** Note */
+            note?: string | null;
+            /**
+             * Note Only
+             * @description Add the note or photo and leave the status alone, whatever it is by now
+             * @default false
+             */
+            note_only: boolean;
+            /**
+             * Photo Id
+             * @description Uploaded beforehand
+             */
+            photo_id?: string | null;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+        };
         /** TokenResponse */
         TokenResponse: {
             /** Access Token */
@@ -1212,6 +1479,39 @@ export interface components {
              */
             token_type: "bearer";
             user: components["schemas"]["UserOut"];
+        };
+        /** UpdateBatch */
+        UpdateBatch: {
+            /** Items */
+            items: components["schemas"]["TaskUpdateIn"][];
+        };
+        /** UpdateResult */
+        UpdateResult: {
+            /** @description The task as the server has it now, if it exists */
+            current?: components["schemas"]["RequestOut"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** @description For a duplicate: what happened the first time */
+            original_result?: components["schemas"]["Outcome"] | null;
+            /**
+             * Reason
+             * @description Why it was rejected, to show the person
+             */
+            reason?: string | null;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            result: components["schemas"]["Outcome"];
+        };
+        /** Uploaded */
+        Uploaded: {
+            /** Url */
+            url: string;
         };
         /**
          * UrgencyLevel
@@ -2239,6 +2539,136 @@ export interface operations {
             };
         };
     };
+    tasks_api_v1_sync_tasks_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                known?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncTasks"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updates_api_v1_sync_updates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_api_v1_uploads__photo_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Uploaded"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    photo_api_v1_uploads__volunteer_id___photo_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                volunteer_id: string;
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     active_api_v1_volunteers_active_get: {
         parameters: {
             query?: {
@@ -2259,6 +2689,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VolunteerOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    me_api_v1_volunteers_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    set_location_api_v1_volunteers_me_location_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationSaved"];
                 };
             };
             /** @description Validation Error */

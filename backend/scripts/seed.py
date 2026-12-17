@@ -349,11 +349,15 @@ async def _seed_requests(session: AsyncSession, settings: Settings) -> None:
     if events:
         await session.execute(insert(AuditEvent).values(events))
 
-    # Volunteers already on a task are not available for another.
+    # Volunteers already on a task are not available for another. The demo logins stay
+    # on duty, so that the volunteer app can be tried with them.
+    demo = {seed_id("user", account.email) for account in data.ACCOUNTS}
     busy = [
         row["claimed_by"]
         for row in requests
-        if row["id"] in new_ids and row["status"] in _ACTIVE_STATUSES
+        if row["id"] in new_ids
+        and row["status"] in _ACTIVE_STATUSES
+        and row["claimed_by"] not in demo
     ]
     if busy:
         await session.execute(

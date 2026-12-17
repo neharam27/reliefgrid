@@ -64,8 +64,10 @@ const subscribeOnline = (changed: () => void) => {
   }
 }
 
-export function OfflineBanner() {
-  const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine)
+export const useOnline = () => useSyncExternalStore(subscribeOnline, () => navigator.onLine)
+
+export function OfflineBanner({ message }: { message?: string }) {
+  const online = useOnline()
   if (online) return null
   return (
     <div
@@ -73,7 +75,7 @@ export function OfflineBanner() {
       className="flex items-center justify-center gap-2 bg-medium px-4 py-2 text-sm font-medium text-black"
     >
       <WifiOff aria-hidden className="size-4" />
-      You are offline. Nothing can be sent until the connection returns.
+      {message ?? 'You are offline. Nothing can be sent until the connection returns.'}
     </div>
   )
 }

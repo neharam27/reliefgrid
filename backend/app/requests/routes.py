@@ -121,6 +121,7 @@ async def get_request(request_id: uuid.UUID, user: Responder, session: SessionDe
             )
             for event, name in await audit.history(session, request.id)
         ]
+        detail.field_updates = await queries.field_updates(session, request.id)
     return detail
 
 

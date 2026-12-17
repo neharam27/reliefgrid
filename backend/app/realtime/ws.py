@@ -31,14 +31,13 @@ from app.realtime.pubsub import CHANNEL, Event
 from app.requests.schemas import RequestOut
 from app.requests.service import COORDINATOR_ROLES
 from app.requests.state_machine import HELD
-from app.requests.visibility import redact
+from app.requests.visibility import VOLUNTEER_RADIUS_M, redact
 from app.resources import Resources
 from app.stats.service import counters
 
 UNAUTHORIZED = 4401
 TRY_AGAIN = 1013
 GOING_AWAY = 1001
-VOLUNTEER_RADIUS_M = 10_000
 HEARTBEAT_SECONDS = 20.0
 STATS_SECONDS = 5.0
 OUTBOX_SIZE = 500

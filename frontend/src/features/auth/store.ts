@@ -18,20 +18,37 @@ interface AuthState {
 
 /** Only a hint that a cookie is probably there, to skip a pointless request when it is not. */
 const HINT = 'rg.session'
+/** A volunteer's name and role, never a token, so their app opens without a connection. */
+const PROFILE = 'rg.user'
 
-export const useAuth = create<AuthState>()((set) => ({
-  status: localStorage.getItem(HINT) ? 'loading' : 'signedOut',
-  accessToken: null,
-  user: null,
-  start: ({ access_token, user }) => {
-    localStorage.setItem(HINT, '1')
-    set({ status: 'signedIn', accessToken: access_token, user })
-  },
-  clear: () => {
-    localStorage.removeItem(HINT)
-    set({ status: 'signedOut', accessToken: null, user: null })
-  },
-}))
+function cachedVolunteer(): User | null {
+  try {
+    const user = JSON.parse(localStorage.getItem(PROFILE) ?? 'null') as User | null
+    return localStorage.getItem(HINT) && user?.role === 'volunteer' ? user : null
+  } catch {
+    return null
+  }
+}
+
+export const useAuth = create<AuthState>()((set) => {
+  const cached = cachedVolunteer()
+  return {
+    status: cached ? 'signedIn' : localStorage.getItem(HINT) ? 'loading' : 'signedOut',
+    accessToken: null,
+    user: cached,
+    start: ({ access_token, user }) => {
+      localStorage.setItem(HINT, '1')
+      if (user.role === 'volunteer') localStorage.setItem(PROFILE, JSON.stringify(user))
+      else localStorage.removeItem(PROFILE)
+      set({ status: 'signedIn', accessToken: access_token, user })
+    },
+    clear: () => {
+      localStorage.removeItem(HINT)
+      localStorage.removeItem(PROFILE)
+      set({ status: 'signedOut', accessToken: null, user: null })
+    },
+  }
+})
 
 export const HOME_FOR: Record<Role, string> = {
   coordinator: '/coord',

@@ -17,6 +17,7 @@ import { formatDistance, titleCase } from '@/lib/format'
 import { useDecision, useRequestDetail } from './queries'
 import { ClusterPanel } from './ClusterPanel'
 import { ExplainPanel } from './ExplainPanel'
+import { FieldReports } from './FieldReports'
 import { useReviewActions } from './ReviewTab'
 import { useDashboard } from './state'
 import { notify } from './toast'
@@ -322,6 +323,8 @@ const ACTION_LABEL: Record<string, string> = {
   rejected: 'Rejected',
   claimed: 'Claimed',
   released: 'Released',
+  status_changed: 'Status changed',
+  field_note: 'Note from the field',
   assigned: 'Assigned',
   edited: 'Edited',
   merged: 'Merged into another report',
@@ -510,6 +513,7 @@ export function DetailDrawer({ onAdvance }: { onAdvance: (id: string) => void })
               <Assign request={request} />
             )}
             <ClusterPanel request={request} />
+            <FieldReports updates={request.field_updates ?? []} />
             <History entries={request.history ?? []} />
           </>
         )}

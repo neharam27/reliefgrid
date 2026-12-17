@@ -42,3 +42,20 @@ model. Method, charts and caveats are in [ai-eval.md](ai-eval.md).
 
 A report posted to the API is readable on a coordinator's dashboard 429 ms later with the full AI
 pipeline in between (`tests/e2e/live-update.spec.ts`, local Docker, Edge).
+
+## Offline sync (2026-12-17, Phase 5)
+
+`tests/e2e/offline.pwa.spec.ts`, against the built app and a local stack, in Edge imitating a
+Pixel 7. A volunteer claims a task, loses the connection, makes three changes (two status changes
+and a note with a photo), reloads the page, and reconnects.
+
+| Measure                                        | Result |
+|------------------------------------------------|--------|
+| Changes made offline                           | 3      |
+| Changes lost                                   | 0      |
+| Changes applied twice                          | 0      |
+| Sent anything before the connection returned   | no     |
+
+The same batch sent twice at the same moment is applied once
+(`tests/integration/test_sync.py`). A task reassigned while its volunteer is offline stays with its
+new holder, and the volunteer is told.

@@ -222,3 +222,46 @@ recorded here.
   - Urgency is not recomputed after a merge: a coordinator may already have changed it by hand.
 - **Consequences:** a wrong merge cannot be reverted from the dashboard; the audit trail records
   both sides so it can be reconstructed.
+
+## ADR-018: how offline work is synced
+
+- **Context:** a volunteer's phone loses its signal while the control room keeps changing things.
+- **Decision:**
+  - Every change is written to the phone's database first, with an id made there. The server uses
+    that id as the primary key of `task_updates`, so sending a change twice does nothing the second
+    time, even when both copies arrive at once.
+  - The server judges each change against the task as it is now. If the volunteer no longer holds
+    it, or the status has moved past it, the answer is `rejected` with the current copy, which
+    replaces the phone's. Refused changes are still stored, so a coordinator can read what the
+    volunteer reported.
+  - A note or photo on its own is marked `note_only` and says nothing about the status. Without
+    this (the plan's items only carry a status), a note written before a coordinator moved the
+    task on would be refused as an attempt to move it back.
+  - Claiming needs a connection and is never queued: two people must not both believe a task is
+    theirs.
+  - Tombstones: the phone sends the ids it holds (`known`), and the answer lists those it may no
+    longer see. The server keeps no record of what each phone has.
+  - A photo is uploaded before the change that mentions it, is kept as first sent, and never holds
+    up a status change. It is read only with a token, by coordinators and its sender.
+  - With Background Sync, an open page does the sending; the service worker sends by itself only
+    when no page is open, so that two places never renew the session at once.
+- **Consequences:** the phone's clock orders that phone's own changes and nothing else. A volunteer
+  who is offline for over seven days has to sign in again before the queue is sent; it is kept.
+
+## ADR-019: what the installed app keeps on the phone
+
+- **Context:** the app must open and be useful with no signal, without storing more than it needs.
+- **Decision:**
+  - A volunteer's name and role are remembered so that the app opens offline. Tokens are still
+    never stored (ADR-004).
+  - Tasks, including the phone numbers of those the volunteer holds, are in IndexedDB and are
+    erased on sign-out or when somebody else signs in.
+  - The service worker's API cache serves only the volunteer app's own reads. Sessions and `/sync`
+    are never cached: a cached answer there would look like a connection. A coordinator is never
+    served an old answer.
+  - "Download my area" fetches 5 km around the volunteer from zoom 12 up to 16 or the basemap's
+    last level, whichever is lower (CARTO's stops at 15), at most 1,500 tiles.
+  - Lighthouse no longer has a PWA category, so "installable" is checked with Chrome's own
+    installability check, in a browser test.
+- **Consequences:** the development server has no service worker. Offline mode is tried with the
+  built app (`dev.ps1 pwa`), and the deployed site gets it in Phase 8.

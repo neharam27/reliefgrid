@@ -92,6 +92,23 @@
         "title": "AssignBody",
         "type": "object"
       },
+      "BatchResult": {
+        "properties": {
+          "results": {
+            "description": "In the order they were applied",
+            "items": {
+              "$ref": "#/components/schemas/UpdateResult"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "BatchResult",
+        "type": "object"
+      },
       "Bucket": {
         "properties": {
           "count": {
@@ -436,6 +453,73 @@
         "title": "FailedMessage",
         "type": "object"
       },
+      "FieldUpdate": {
+        "description": "Something a volunteer reported from the task, including what was refused.",
+        "properties": {
+          "client_time": {
+            "description": "When they did it, by their phone's clock",
+            "format": "date-time",
+            "title": "Client Time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "new_status": {
+            "$ref": "#/components/schemas/RequestStatus"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "result": {
+            "description": "applied or rejected",
+            "title": "Result",
+            "type": "string"
+          },
+          "volunteer_name": {
+            "title": "Volunteer Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "volunteer_name",
+          "new_status",
+          "note",
+          "photo_url",
+          "client_time",
+          "received_at",
+          "result"
+        ],
+        "title": "FieldUpdate",
+        "type": "object"
+      },
       "FormSubmission": {
         "additionalProperties": false,
         "description": "The public report form. Only a phone number and a description are required.",
@@ -765,6 +849,124 @@
         "title": "IntakeStatus",
         "type": "object"
       },
+      "LocationSaved": {
+        "properties": {
+          "capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Capabilities",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_available": {
+            "title": "Is Available",
+            "type": "boolean"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "location_saved": {
+            "description": "False if a position was saved less than 15 s ago",
+            "title": "Location Saved",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "capabilities",
+          "is_available",
+          "lat",
+          "lng",
+          "last_seen_at",
+          "location_saved"
+        ],
+        "title": "LocationSaved",
+        "type": "object"
+      },
+      "LocationUpdate": {
+        "properties": {
+          "is_available": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Available"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": -90.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "maximum": 180.0,
+                "minimum": -180.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          }
+        },
+        "title": "LocationUpdate",
+        "type": "object"
+      },
       "LoginRequest": {
         "properties": {
           "login": {
@@ -784,6 +986,75 @@
           "password"
         ],
         "title": "LoginRequest",
+        "type": "object"
+      },
+      "Me": {
+        "properties": {
+          "capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Capabilities",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_available": {
+            "title": "Is Available",
+            "type": "boolean"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "capabilities",
+          "is_available",
+          "lat",
+          "lng",
+          "last_seen_at"
+        ],
+        "title": "Me",
         "type": "object"
       },
       "MergeBody": {
@@ -824,6 +1095,15 @@
         ],
         "title": "MergeBody",
         "type": "object"
+      },
+      "Outcome": {
+        "enum": [
+          "applied",
+          "duplicate",
+          "rejected"
+        ],
+        "title": "Outcome",
+        "type": "string"
       },
       "PlaceOut": {
         "properties": {
@@ -1112,6 +1392,14 @@
             ],
             "description": "Only for nearby searches",
             "title": "Distance M"
+          },
+          "field_updates": {
+            "description": "Coordinators only",
+            "items": {
+              "$ref": "#/components/schemas/FieldUpdate"
+            },
+            "title": "Field Updates",
+            "type": "array"
           },
           "geocode_confidence": {
             "anyOf": [
@@ -2020,6 +2308,110 @@
         "title": "StatusBody",
         "type": "object"
       },
+      "SyncTasks": {
+        "properties": {
+          "location_known": {
+            "description": "False until a location has been sent",
+            "title": "Location Known",
+            "type": "boolean"
+          },
+          "removed": {
+            "description": "Ids from `known` that are no longer yours to see: drop them",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Removed",
+            "type": "array"
+          },
+          "server_time": {
+            "description": "Send back as `since` next time",
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "tasks": {
+            "description": "New or changed since `since`",
+            "items": {
+              "$ref": "#/components/schemas/RequestOut"
+            },
+            "title": "Tasks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "server_time",
+          "tasks",
+          "removed",
+          "location_known"
+        ],
+        "title": "SyncTasks",
+        "type": "object"
+      },
+      "TaskUpdateIn": {
+        "properties": {
+          "client_time": {
+            "description": "When the volunteer did it",
+            "format": "date-time",
+            "title": "Client Time",
+            "type": "string"
+          },
+          "id": {
+            "description": "Made by the client, so that a replay is harmless",
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "new_status": {
+            "$ref": "#/components/schemas/RequestStatus",
+            "description": "Ignored for a note on its own"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "note_only": {
+            "default": false,
+            "description": "Add the note or photo and leave the status alone, whatever it is by now",
+            "title": "Note Only",
+            "type": "boolean"
+          },
+          "photo_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Uploaded beforehand",
+            "title": "Photo Id"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "request_id",
+          "new_status",
+          "client_time"
+        ],
+        "title": "TaskUpdateIn",
+        "type": "object"
+      },
       "TokenResponse": {
         "properties": {
           "access_token": {
@@ -2060,6 +2452,95 @@
           "user"
         ],
         "title": "TokenResponse",
+        "type": "object"
+      },
+      "UpdateBatch": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TaskUpdateIn"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "UpdateBatch",
+        "type": "object"
+      },
+      "UpdateResult": {
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The task as the server has it now, if it exists"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "original_result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Outcome"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For a duplicate: what happened the first time"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it was rejected, to show the person",
+            "title": "Reason"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "result": {
+            "$ref": "#/components/schemas/Outcome"
+          }
+        },
+        "required": [
+          "id",
+          "request_id",
+          "result"
+        ],
+        "title": "UpdateResult",
+        "type": "object"
+      },
+      "Uploaded": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "Uploaded",
         "type": "object"
       },
       "UrgencyLevel": {
@@ -3989,6 +4470,238 @@
         ]
       }
     },
+    "/api/v1/sync/tasks": {
+      "get": {
+        "operationId": "tasks_api_v1_sync_tasks_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "known",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "maxItems": 200,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Known"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncTasks"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My tasks and the open ones nearby",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/v1/sync/updates": {
+      "post": {
+        "operationId": "updates_api_v1_sync_updates_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send what was done, possibly while offline",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/v1/uploads/{photo_id}": {
+      "put": {
+        "operationId": "upload_api_v1_uploads__photo_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Photo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Uploaded"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Store a JPEG photo",
+        "tags": [
+          "uploads"
+        ]
+      }
+    },
+    "/api/v1/uploads/{volunteer_id}/{photo_id}": {
+      "get": {
+        "operationId": "photo_api_v1_uploads__volunteer_id___photo_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "volunteer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Volunteer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Photo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "A photo",
+        "tags": [
+          "uploads"
+        ]
+      }
+    },
     "/api/v1/volunteers/active": {
       "get": {
         "operationId": "active_api_v1_volunteers_active_get",
@@ -4074,6 +4787,78 @@
           }
         ],
         "summary": "Available volunteers, nearest first when a point is given",
+        "tags": [
+          "volunteers"
+        ]
+      }
+    },
+    "/api/v1/volunteers/me": {
+      "get": {
+        "operationId": "me_api_v1_volunteers_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My volunteer profile",
+        "tags": [
+          "volunteers"
+        ]
+      }
+    },
+    "/api/v1/volunteers/me/location": {
+      "post": {
+        "operationId": "set_location_api_v1_volunteers_me_location_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationSaved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Report where I am and whether I can take tasks",
         "tags": [
           "volunteers"
         ]

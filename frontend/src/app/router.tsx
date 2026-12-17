@@ -2,6 +2,7 @@ import { createBrowserRouter, Link, type RouteObject } from 'react-router'
 import { EmptyState, ErrorState, Loading } from '@/components/feedback'
 import { NotBuilt } from '@/features/landing/NotBuiltPage'
 import { RequireRole } from './guards'
+import { Root } from './Root'
 
 const Crashed = () => (
   <ErrorState
@@ -12,6 +13,7 @@ const Crashed = () => (
 
 export const routes: RouteObject[] = [
   {
+    element: <Root />,
     errorElement: <Crashed />,
     hydrateFallbackElement: <Loading />,
     children: [
@@ -34,11 +36,21 @@ export const routes: RouteObject[] = [
       },
       {
         path: '/volunteer',
-        element: (
-          <RequireRole roles={['volunteer']}>
-            <NotBuilt screen="volunteer" />
-          </RequireRole>
-        ),
+        lazy: async () => {
+          const { VolunteerLayout } = await import('@/features/volunteer/VolunteerLayout')
+          return {
+            element: (
+              <RequireRole roles={['volunteer']}>
+                <VolunteerLayout />
+              </RequireRole>
+            ),
+          }
+        },
+        children: [
+          { index: true, lazy: () => import('@/features/volunteer/nearby/NearbyPage') },
+          { path: 'mine', lazy: () => import('@/features/volunteer/my-tasks/MinePage') },
+          { path: 'tasks/:id', lazy: () => import('@/features/volunteer/task-detail/TaskPage') },
+        ],
       },
       {
         path: '/camp',

@@ -1,7 +1,7 @@
 # Convenience wrapper. Every target is mirrored in scripts/dev.ps1 for Windows.
 COMPOSE := docker compose
 
-.PHONY: up down logs migrate seed test-backend test-frontend e2e eval fmt lint
+.PHONY: up down logs migrate seed test-backend test-frontend pwa e2e eval fmt lint
 
 up:
 	$(COMPOSE) up -d --build --wait
@@ -23,6 +23,10 @@ test-backend:
 
 test-frontend:
 	cd frontend && pnpm test
+
+# The built app with its service worker, to try offline mode: http://localhost:4173
+pwa:
+	cd frontend && pnpm build && pnpm preview
 
 e2e:
 	cd frontend && pnpm e2e

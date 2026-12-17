@@ -68,6 +68,9 @@ class Settings(BaseSettings):
     dedup_similarity: float = 0.85
     dedup_radius_m: int = 500
     dedup_window_hours: int = 6
+    # Volunteers' photos. Relative paths are from the working directory.
+    upload_dir: str = "uploads"
+    rate_limit_upload_per_minute: int = 30  # per volunteer
 
     @model_validator(mode="after")
     def _refuse_placeholder_secrets_when_deployed(self) -> Self:

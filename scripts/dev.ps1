@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory = $true)]
     [ValidateSet('up', 'down', 'logs', 'migrate', 'seed', 'test-backend', 'test-frontend',
-        'e2e', 'eval', 'fmt', 'lint')]
+        'pwa', 'e2e', 'eval', 'fmt', 'lint')]
     [string]$Command
 )
 
@@ -27,6 +27,11 @@ switch ($Command) {
     'seed' { Invoke-Step '.' docker @('compose', 'run', '--rm', 'api', 'python', '-m', 'scripts.seed') }
     'test-backend' { Invoke-Step 'backend' uv @('run', 'pytest') }
     'test-frontend' { Invoke-Step 'frontend' pnpm @('test') }
+    # The built app with its service worker, to try offline mode: http://localhost:4173
+    'pwa' {
+        Invoke-Step 'frontend' pnpm @('build')
+        Invoke-Step 'frontend' pnpm @('preview')
+    }
     'e2e' { Invoke-Step 'frontend' pnpm @('e2e') }
     'eval' { Invoke-Step 'backend' uv @('run', 'python', '-m', 'ai.eval.run_eval', '--provider', 'fake') }
     'fmt' {

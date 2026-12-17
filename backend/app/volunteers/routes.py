@@ -1,4 +1,4 @@
-"""Who is in the field. Location updates from volunteers arrive in Phase 5."""
+"""Who is in the field, for coordinators. A volunteer's own calls are in me.py."""
 
 import uuid
 from datetime import datetime

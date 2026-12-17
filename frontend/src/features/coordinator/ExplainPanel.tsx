@@ -125,7 +125,11 @@ export function ExplainPanel({ request }: { request: RequestDetail }) {
 
       {request.review_reasons.length > 0 && (
         <div>
-          <p className="mb-1 text-xs text-dim">Why it is waiting for a person</p>
+          <p className="mb-1 text-xs text-dim">
+            {request.status === 'needs_review'
+              ? 'Why it is waiting for a person'
+              : 'Why a person was asked to check it'}
+          </p>
           <ul className="flex flex-wrap gap-1.5" aria-label="Why it needs review">
             {request.review_reasons.map((key) => {
               const reason = reviewReason(key)

@@ -69,10 +69,24 @@ class HistoryEntry(BaseModel):
     created_at: datetime
 
 
+class FieldUpdate(BaseModel):
+    """Something a volunteer reported from the task, including what was refused."""
+
+    id: uuid.UUID
+    volunteer_name: str
+    new_status: RequestStatus
+    note: str | None
+    photo_url: str | None
+    client_time: datetime = Field(description="When they did it, by their phone's clock")
+    received_at: datetime
+    result: str = Field(description="applied or rejected")
+
+
 class RequestDetail(RequestOut):
     claimed_by_name: str | None = None
     cluster: list[ClusterMember] = Field(default_factory=list, description="Coordinators only")
     history: list[HistoryEntry] = Field(default_factory=list, description="Coordinators only")
+    field_updates: list[FieldUpdate] = Field(default_factory=list, description="Coordinators only")
 
 
 class RequestPage(BaseModel):

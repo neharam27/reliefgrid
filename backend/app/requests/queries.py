@@ -5,14 +5,22 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from geoalchemy2 import Geography
+from geoalchemy2 import Geography, Geometry
 from sqlalchemy import Text, cast, func, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import ARRAY, array
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.geo import SRID, make_point
-from app.db.models import HelpRequest, RequestStatus, UrgencyLevel
+from app.db.models import (
+    HelpRequest,
+    RequestStatus,
+    TaskUpdate,
+    UrgencyLevel,
+    User,
+    VolunteerProfile,
+)
 from app.errors import AppError
+from app.requests.schemas import FieldUpdate
 
 
 @dataclass(frozen=True)
@@ -86,6 +94,40 @@ async def list_requests(
     more = len(found) > limit
     found = found[:limit]
     return found, _encode_cursor(found[-1]) if more else None
+
+
+async def volunteer_point(session: AsyncSession, user_id: uuid.UUID) -> tuple[float, float]:
+    """Where a volunteer last said they were. Only for one who has said."""
+    point = cast(VolunteerProfile.last_location, Geometry)
+    lat, lng = (
+        await session.execute(
+            select(func.ST_Y(point), func.ST_X(point)).where(VolunteerProfile.user_id == user_id)
+        )
+    ).one()
+    return lat, lng
+
+
+async def field_updates(session: AsyncSession, request_id: uuid.UUID) -> list[FieldUpdate]:
+    """What volunteers reported from this task, in the order they did it."""
+    rows = await session.execute(
+        select(TaskUpdate, User.name)
+        .join(User, User.id == TaskUpdate.volunteer_id)
+        .where(TaskUpdate.request_id == request_id)
+        .order_by(TaskUpdate.client_time, TaskUpdate.received_at)
+    )
+    return [
+        FieldUpdate(
+            id=update.id,
+            volunteer_name=name,
+            new_status=update.new_status,
+            note=update.note,
+            photo_url=update.photo_url,
+            client_time=update.client_time,
+            received_at=update.received_at,
+            result=update.result or "rejected",
+        )
+        for update, name in rows
+    ]
 
 
 async def nearby(

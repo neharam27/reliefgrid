@@ -1,7 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router/dom'
-import { OfflineBanner } from '@/components/feedback'
 import { Providers } from '@/app/providers'
 import { createRouter } from '@/app/router'
 import '@fontsource/inter/400.css'
@@ -19,8 +18,12 @@ if (!root) throw new Error('index.html has no #root element')
 createRoot(root).render(
   <StrictMode>
     <Providers>
-      <OfflineBanner />
       <RouterProvider router={createRouter()} />
     </Providers>
   </StrictMode>,
 )
+
+// Only the built app: in development a service worker would serve yesterday's code.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => void navigator.serviceWorker.register('/sw.js'))
+}

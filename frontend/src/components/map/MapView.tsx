@@ -3,7 +3,7 @@ import { forwardRef } from 'react'
 import { Map, type MapProps, type MapRef } from 'react-map-gl/maplibre'
 import type { Theme } from '@/app/theme'
 
-const STYLES: Record<Theme, string> = {
+export const MAP_STYLES: Record<Theme, string> = {
   command:
     import.meta.env.VITE_MAP_STYLE_DARK ??
     'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
@@ -22,7 +22,7 @@ export const MapView = forwardRef<MapRef, MapProps & { theme: Theme }>(function 
   return (
     <Map
       ref={ref}
-      mapStyle={STYLES[theme]}
+      mapStyle={MAP_STYLES[theme]}
       initialViewState={CHENNAI}
       style={{ width: '100%', height: '100%' }}
       attributionControl={{ compact: true }}

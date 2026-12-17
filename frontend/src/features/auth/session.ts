@@ -38,7 +38,10 @@ export function refreshSession(): Promise<string | null> {
 export async function signOut(): Promise<void> {
   try {
     await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' })
+  } catch {
+    // Offline: this device forgets the session; the server's copy expires by itself.
   } finally {
     useAuth.getState().clear()
+    await window.caches?.delete('rg-api') // nothing this person read stays behind
   }
 }

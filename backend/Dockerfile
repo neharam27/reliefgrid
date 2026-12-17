@@ -6,7 +6,8 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev
 
 FROM python:3.12-slim-bookworm
-RUN useradd --create-home --uid 10001 app
+# /data/uploads is made here so that the volume mounted on it belongs to the app's user.
+RUN useradd --create-home --uid 10001 app && mkdir -p /data/uploads && chown app /data/uploads
 WORKDIR /app
 COPY --from=builder /app/.venv /app/.venv
 COPY . .

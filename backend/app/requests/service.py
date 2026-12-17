@@ -87,7 +87,7 @@ async def _apply(
     return await get(session, updated)
 
 
-async def _move(
+async def move(
     session: AsyncSession,
     current: HelpRequest,
     target: RequestStatus,
@@ -167,7 +167,7 @@ async def transition(
     actor = acting_as(user, current)
     if only_from is not None and previous not in only_from:
         raise InvalidTransitionError(f"This is not possible for a {previous} request.")
-    changed = await _move(
+    changed = await move(
         session,
         current,
         target,
@@ -255,7 +255,7 @@ async def assign(
         return current
 
     if current.status in (RequestStatus.CLAIMED, RequestStatus.EN_ROUTE):
-        current = await _move(
+        current = await move(
             session,
             current,
             RequestStatus.OPEN,
@@ -266,7 +266,7 @@ async def assign(
             version=version,
         )
         version = None
-    changed = await _move(
+    changed = await move(
         session,
         current,
         RequestStatus.CLAIMED,
@@ -414,7 +414,7 @@ async def merge(
 
     previous = current.status
     old_cluster = current.cluster_id
-    changed = await _move(
+    changed = await move(
         session,
         current,
         RequestStatus.MERGED,

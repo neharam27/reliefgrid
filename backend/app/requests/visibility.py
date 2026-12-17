@@ -10,6 +10,8 @@ from app.requests.state_machine import HELD
 # Ten or more digits, allowing spaces and hyphens between them. PIN codes have six.
 _PHONE_LIKE = re.compile(r"(?<!\d)\+?\d(?:[\s-]?\d){9,14}(?!\d)")
 HIDDEN = "[number hidden]"
+# How far around a volunteer they are told about open requests.
+VOLUNTEER_RADIUS_M = 10_000
 
 
 def redact_phones(text: str | None) -> str | None:

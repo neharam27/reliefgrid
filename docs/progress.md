@@ -185,3 +185,32 @@ browser tests pass on a freshly seeded stack, and the awkward messages were sent
 
 Still open: `fastembed` is not in the Docker image (PLAN 4.4), no paid provider has been run, and no
 person has reviewed the evaluation labels.
+
+## Phase 5: volunteer app that works offline (2026-12-17)
+
+Built: the volunteer screens (nearby map with a list, task detail with slide-to-advance, note and
+photo, nearest camp with space, my tasks), an outbox that keeps every change until the server has
+it, an installable app with a service worker and a downloadable map area, `/sync/tasks`,
+`/sync/updates`, photo upload and the volunteer's own location and availability. Coordinators now
+see the notes and photos sent from the field. See ADR-018 and ADR-019.
+
+Found by checking after the tests passed, and fixed:
+
+- A note written offline was refused, and seen only as "not applied", if a coordinator had changed
+  the status meanwhile.
+- A photo could be replaced after it had been sent, by uploading again under the same id.
+- The three demo volunteers were seeded as off duty, because each already holds a task.
+- The map's credit line lay on top of the task list.
+- A newly signed-in volunteer could briefly see the previous one's refusal banners.
+- An approved request still said it was "waiting for a person".
+
+Checked on a stack rebuilt from nothing: the backend tests, 137 frontend tests, lint and types,
+and all eight browser tests. Also tried once by hand-written throwaway scripts: an expired login
+with work waiting, opening the app from nothing with no signal, a drag that stops short, a photo of
+random noise (shrunk to 290 KB and shown to the coordinator), Background Sync with no page open,
+and the real street map downloaded and then used offline.
+
+Not done: tried only in Edge imitating a Pixel 7, never on a real phone or in Safari or Firefox;
+Background Sync was triggered by the test tool, not by a returning signal; the Lighthouse
+performance and accessibility targets for `/volunteer` have not been measured; the Docker frontend
+is still the development server, so offline mode needs `dev.ps1 pwa`.

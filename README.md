@@ -8,12 +8,19 @@ got no help. ReliefGrid aims to take every request into one durable intake, turn
 English and mixed text into structured tasks, and give coordinators, volunteers and relief camps
 one live picture.
 
-> **Status: Phase 4 of 9 (AI reading of messages and duplicate clustering) is complete.** The
-> volunteer app, camp screens and the public status page come in later phases. The plan is in
+> **Status: Phase 5 of 9 (volunteer app that works offline) is complete.** Camp manager screens,
+> the full public status page and languages come in later phases. The plan is in
 > [PLAN.md](PLAN.md) and the running log in [docs/progress.md](docs/progress.md).
+
+![A volunteer updating a task with no signal, then syncing](docs/media/volunteer-offline.gif)
 
 ## What works today
 
+- A volunteer app at `/volunteer` that keeps working with no signal: nearby tasks on a map, a
+  slide to update the status, notes and photos, and the nearest camp with space. Changes are kept on
+  the phone and sent once when the connection returns ([measured](docs/results.md)); if the task was
+  reassigned meanwhile, the volunteer is told instead of overwriting it. It can be installed, and can
+  download the map around the volunteer beforehand
 - Messages are read by an AI pipeline: Tamil, Tanglish or English text becomes a structured request
   (needs, people, who is vulnerable, water depth, place) and is placed on the map. The model never
   decides urgency: ten fixed rules do, and each request shows which rule fired
@@ -127,6 +134,19 @@ These exist only when `DEMO_MODE=true`, and every one uses the password in `DEMO
 | `van@demo`   | Volunteer with a van |
 | `walk@demo`  | Volunteer on foot    |
 
+### Try offline mode
+
+The address above runs the development server, which has no service worker. With the stack running,
+Node and pnpm installed (see below), build and serve the installable app:
+
+```powershell
+.\scripts\dev.ps1 pwa
+```
+
+Open <http://localhost:4173>, sign in as **Volunteer with a boat** and claim a task. Then switch off
+the network in the browser's developer tools (Network, then "Offline"), update the task, reload, and
+switch it on again. A real phone needs the app on HTTPS, which comes with the cloud deployment.
+
 ## Development
 
 Backend work needs [uv](https://docs.astral.sh/uv/) as well as Docker. The tests start their own
@@ -171,7 +191,7 @@ pnpm install
 pnpm dev
 ```
 
-The browser tests drive a running, seeded stack. They use a blank map style, so they never ask a
+The browser tests drive a running, seeded stack. The offline ones build the app first. They use a blank map style, so they never ask a
 public tile server for anything, and they use Edge on Windows (set `PW_CHANNEL` to use another):
 
 ```powershell
