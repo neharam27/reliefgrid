@@ -1,3 +1,4 @@
+import i18n from '@/lib/i18n'
 import { signOut } from '@/features/auth/session'
 import { api, unwrap } from '@/lib/api/client'
 import type { HelpRequest } from '@/lib/api/types'
@@ -43,10 +44,7 @@ export async function setAvailability(isAvailable: boolean): Promise<void> {
 /** Takes this volunteer's data off the phone as well as ending the session. */
 export async function leave(): Promise<void> {
   const unsent = await countUnsent()
-  if (
-    unsent > 0 &&
-    !window.confirm(`${unsent} changes have not been sent and will be lost. Sign out anyway?`)
-  ) {
+  if (unsent > 0 && !window.confirm(i18n.t('volunteer.confirmLeave', { count: unsent }))) {
     return
   }
   await signOut()

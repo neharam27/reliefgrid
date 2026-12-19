@@ -1,11 +1,38 @@
 /** What the AI based each field on, shown against the message the person wrote. */
 
+import i18n from '@/lib/i18n'
+
 export const EVIDENCE_FIELD: Record<string, { label: string; mark: string }> = {
-  location_text: { label: 'Place', mark: 'bg-accent/30 border-accent' },
-  need_types: { label: 'Need', mark: 'bg-high/30 border-high' },
-  vulnerable: { label: 'Vulnerable', mark: 'bg-critical/30 border-critical' },
-  people_count: { label: 'People', mark: 'bg-low/30 border-low' },
-  water_level: { label: 'Water', mark: 'bg-medium/30 border-medium' },
+  location_text: {
+    get label() {
+      return i18n.t('evidence.place')
+    },
+    mark: 'bg-accent/30 border-accent',
+  },
+  need_types: {
+    get label() {
+      return i18n.t('evidence.need')
+    },
+    mark: 'bg-high/30 border-high',
+  },
+  vulnerable: {
+    get label() {
+      return i18n.t('evidence.vulnerable')
+    },
+    mark: 'bg-critical/30 border-critical',
+  },
+  people_count: {
+    get label() {
+      return i18n.t('evidence.people')
+    },
+    mark: 'bg-low/30 border-low',
+  },
+  water_level: {
+    get label() {
+      return i18n.t('evidence.water')
+    },
+    mark: 'bg-medium/30 border-medium',
+  },
 }
 
 export interface Segment {
@@ -50,36 +77,24 @@ export function highlightSegments(
   return segments.length ? segments : [{ text: source, field: null }]
 }
 
-export const REVIEW_REASON: Record<string, { label: string; hint: string }> = {
-  critical: {
-    label: 'Critical',
-    hint: 'Critical requests always get a coordinator’s eyes before they go out.',
-  },
-  low_ai_confidence: {
-    label: 'Unsure of the message',
-    hint: 'The AI was not confident it understood, or found no need in the text.',
-  },
-  no_location: { label: 'No location', hint: 'No place could be found. Add a pin to approve.' },
-  low_geocode_confidence: {
-    label: 'Location uncertain',
-    hint: 'A place was found but the match is weak. Check the pin.',
-  },
-  outside_service_area: {
-    label: 'Outside Chennai',
-    hint: 'The pin is far from the city. Check it with the person before sending anyone.',
-  },
-  possible_duplicate: {
-    label: 'Possible duplicate',
-    hint: 'Close to and worded like a report that is already on the board.',
-  },
-  possible_spam: { label: 'Possible spam', hint: 'Looks like a forwarded message or an advert.' },
-}
+const REVIEW_REASONS = new Set([
+  'critical',
+  'low_ai_confidence',
+  'no_location',
+  'low_geocode_confidence',
+  'outside_service_area',
+  'possible_duplicate',
+  'possible_spam',
+])
 
-export const reviewReason = (key: string) => REVIEW_REASON[key] ?? { label: key, hint: '' }
+/** Why a request waits for a person, in the current language. Unknown keys read as themselves. */
+export const reviewReason = (key: string) =>
+  REVIEW_REASONS.has(key)
+    ? { label: i18n.t(`reasons.${key}.label`), hint: i18n.t(`reasons.${key}.hint`) }
+    : { label: key, hint: '' }
 
-export const GEOCODE_SOURCE: Record<string, string> = {
-  pin: 'Pin placed by the person',
-  gazetteer: 'Matched a known place name',
-  'gazetteer-fuzzy': 'Matched a place name, spelled differently',
-  nominatim: 'Found by OpenStreetMap search',
-}
+/** Where a location came from, in the current language. */
+export const geocodeSource = (source: string): string | null =>
+  ['pin', 'gazetteer', 'gazetteer-fuzzy', 'nominatim'].includes(source)
+    ? i18n.t(`geocode.${source}`)
+    : null

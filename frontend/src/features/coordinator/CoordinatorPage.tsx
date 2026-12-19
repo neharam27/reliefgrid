@@ -3,9 +3,11 @@ import { AnimatePresence } from 'framer-motion'
 import { Command, LogOut, MessageSquareText } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { ThemeToggle, useTheme } from '@/app/theme'
 import { ErrorState, LiveDot, Loading } from '@/components/feedback'
+import { LanguageToggle } from '@/components/LanguageToggle'
 import { Button } from '@/components/ui/button'
 import { signOut } from '@/features/auth/session'
 import { useAuth } from '@/features/auth/store'
@@ -30,14 +32,10 @@ import { Ticker } from './Ticker'
 import { Toasts, notify } from './toast'
 import { useLiveFeed } from './live'
 
-const TABS: [Tab, string][] = [
-  ['requests', 'Requests'],
-  ['review', 'Review'],
-  ['camps', 'Camps'],
-  ['stats', 'Stats'],
-]
+const TABS: Tab[] = ['requests', 'review', 'camps', 'stats']
 
 export function CoordinatorPage() {
+  const { t } = useTranslation()
   const theme = useTheme('coord')
   const user = useAuth((s) => s.user)
   const connection = useDashboard((s) => s.connection)
@@ -62,7 +60,7 @@ export function CoordinatorPage() {
   const decide = useDecision()
   const act = useReviewActions()
 
-  const tab = (TABS.find(([t]) => t === params.get('tab'))?.[0] ?? 'requests') as Tab
+  const tab = (TABS.find((name) => name === params.get('tab')) ?? 'requests') as Tab
   const setTab = useCallback(
     (next: Tab) =>
       setParams(
@@ -114,12 +112,12 @@ export function CoordinatorPage() {
       if (key === 'e') return setEditing(true)
       if (key === 'm') {
         if (!current.cluster_id || current.is_primary) {
-          return notify('Select a duplicate report to merge it into the primary.', 'error')
+          return notify(t('coord.selectDuplicate'), 'error')
         }
         return decide.mutate(
           { kind: 'merge', id: current.id, clusterId: current.cluster_id },
           {
-            onSuccess: () => notify('Merged into the primary report.'),
+            onSuccess: () => notify(t('coord.merged')),
             onError: (error) => notify(error.message, 'error'),
           },
         )
@@ -128,7 +126,7 @@ export function CoordinatorPage() {
       act(current, key === 'a' ? 'approve' : 'reject')
       advance(current.id)
     },
-    [rows, selectedId, editing, setEditing, select, move, act, advance, decide],
+    [rows, selectedId, editing, setEditing, select, move, act, advance, decide, t],
   )
   useKeys(onKey, palette || help)
 
@@ -165,19 +163,20 @@ export function CoordinatorPage() {
             aria-pressed={simulator}
           >
             <MessageSquareText aria-hidden className="size-3.5" />
-            <span className="hidden xl:inline">Simulate SMS</span>
-            <span className="sr-only xl:hidden">Simulate SMS</span>
+            <span className="hidden xl:inline">{t('coord.simulate')}</span>
+            <span className="sr-only xl:hidden">{t('coord.simulate')}</span>
           </Button>
         )}
         <Button
           variant="outline"
           size="sm"
           onClick={() => setPalette(true)}
-          aria-label="Open the command palette"
+          aria-label={t('coord.openPalette')}
         >
           <Command aria-hidden className="size-3.5" />
-          <span className="hidden xl:inline">Ctrl K</span>
+          <span className="hidden xl:inline">{t('coord.ctrlK')}</span>
         </Button>
+        <LanguageToggle />
         <span data-theme-toggle>
           <ThemeToggle area="coord" />
         </span>
@@ -185,14 +184,14 @@ export function CoordinatorPage() {
           variant="ghost"
           size="icon"
           onClick={() => void signOut()}
-          aria-label={`Sign out ${user?.name ?? ''}`}
+          aria-label={t('admin.signOutAs', { name: user?.name ?? '' })}
         >
           <LogOut aria-hidden className="size-4" />
         </Button>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-rows-[minmax(14rem,45%)_1fr] lg:grid-cols-[1fr_25rem] lg:grid-rows-1">
-        <main className="relative min-h-0" aria-label="Map">
+      <div className="grid min-h-0 flex-1 grid-rows-[minmax(14rem,45%)_1fr] lg:grid-cols-[1fr_26rem] lg:grid-rows-1">
+        <main className="relative min-h-0" aria-label={t('coord.map')}>
           <CommandMap
             theme={theme}
             requests={rows}
@@ -219,24 +218,25 @@ export function CoordinatorPage() {
 
         <aside
           className="relative flex min-h-0 flex-col border-l border-line bg-elev"
-          aria-label="Requests"
+          aria-label={t('coord.panels.requests')}
         >
           <Tabs.Root
             value={tab}
             onValueChange={(v) => setTab(v as Tab)}
             className="flex min-h-0 flex-1 flex-col"
           >
-            <Tabs.List className="flex border-b border-line" aria-label="Panels">
-              {TABS.map(([value, label]) => (
+            <Tabs.List className="flex border-b border-line" aria-label={t('coord.panels.label')}>
+              {TABS.map((value) => (
                 <Tabs.Trigger
                   key={value}
                   value={value}
                   className={cn(
-                    'flex-1 px-2 py-2.5 text-sm text-dim',
+                    // Tamil words run longer than English ones, so the tabs are kept snug.
+                    'min-w-0 flex-1 px-1 py-2.5 text-[13px] whitespace-nowrap text-dim',
                     'data-[state=active]:border-b-2 data-[state=active]:border-accent data-[state=active]:text-ink',
                   )}
                 >
-                  {label}
+                  {t(`coord.tabs.${value}`)}
                   {value === 'review' && queue.length > 0 && (
                     <span
                       data-testid="review-count"
@@ -250,7 +250,7 @@ export function CoordinatorPage() {
             </Tabs.List>
             <Tabs.Content value="requests" className="min-h-0 flex-1 data-[state=inactive]:hidden">
               {board.isPending ? (
-                <Loading label="Loading requests" />
+                <Loading label={t('coord.loadingRequests')} />
               ) : board.isError ? (
                 <ErrorState message={board.error.message} onRetry={() => void board.refetch()} />
               ) : (

@@ -1,7 +1,9 @@
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { AttributionControl, Marker, type MapRef } from 'react-map-gl/maplibre'
+import { AttributionControl, type MapRef } from 'react-map-gl/maplibre'
+import { MapMarker as Marker } from '@/components/map/MapMarker'
 import { EmptyState } from '@/components/feedback'
 import { MapView } from '@/components/map/MapView'
 import { cn } from '@/lib/cn'
@@ -16,6 +18,7 @@ import { TaskCard, titleOf } from '../TaskCard'
 import { useVolunteer } from '../useVolunteer'
 
 function Availability() {
+  const { t } = useTranslation()
   const me = useLive(() => readMeta('me'), [])
   const [problem, setProblem] = useState('')
   const available = me?.is_available ?? false
@@ -24,7 +27,7 @@ function Availability() {
     try {
       await setAvailability(!available)
     } catch {
-      setProblem('Needs a connection')
+      setProblem(t('nearby.needsConnection'))
     }
   }
   return (
@@ -42,7 +45,7 @@ function Availability() {
         onClick={() => void toggle()}
         className="flex min-h-11 items-center gap-2 text-sm font-medium"
       >
-        {available ? 'Available' : 'Off duty'}
+        {available ? t('nearby.available') : t('nearby.offDuty')}
         <span
           aria-hidden
           className={cn(
@@ -58,6 +61,7 @@ function Availability() {
 }
 
 export function Component() {
+  const { t } = useTranslation()
   const user = useVolunteer()
   const tasks = useTasks() ?? []
   const here = usePosition()
@@ -106,7 +110,10 @@ export function Component() {
             <Marker key={task.id} longitude={at.lng} latitude={at.lat}>
               <button
                 type="button"
-                aria-label={`${URGENCY[task.urgency].label}: ${titleOf(task)}`}
+                aria-label={t('nearby.marker', {
+                  urgency: URGENCY[task.urgency].label,
+                  title: titleOf(task),
+                })}
                 onClick={() => void navigate(`/volunteer/tasks/${task.id}`)}
                 className={cn(
                   'block size-5 rounded-full border-2 border-white shadow',
@@ -125,7 +132,7 @@ export function Component() {
       </MapView>
 
       <section
-        aria-label="Tasks"
+        aria-label={t('nearby.tasks')}
         className={cn(
           'absolute inset-x-0 bottom-0 flex flex-col rounded-t-2xl border-t border-line bg-bg shadow-2xl',
           tall ? 'h-[88%]' : 'h-1/2',
@@ -143,7 +150,7 @@ export function Component() {
             ) : (
               <ChevronUp aria-hidden className="size-4" />
             )}
-            {open.length} open nearby
+            {t('nearby.openNearby', { count: open.length })}
           </button>
           <Availability />
         </div>
@@ -151,20 +158,20 @@ export function Component() {
           {mine.length > 0 && (
             <>
               <h2 className="text-xs font-medium text-dim">
-                {mine.length === 1 ? 'Your task' : 'Your tasks'}
+                {t('nearby.yourTasks', { count: mine.length })}
               </h2>
               {mine.map((task) => (
                 <TaskCard key={task.id} task={task} here={here} />
               ))}
-              <h2 className="pt-1 text-xs font-medium text-dim">Open nearby</h2>
+              <h2 className="pt-1 text-xs font-medium text-dim">{t('nearby.openHeading')}</h2>
             </>
           )}
           {open.map((task) => (
             <TaskCard key={task.id} task={task} here={here} />
           ))}
           {open.length === 0 && (
-            <EmptyState title="No open tasks within 10 km">
-              {here ? 'New ones appear here by themselves.' : 'Allow location to see what is near.'}
+            <EmptyState title={t('nearby.none')}>
+              {here ? t('nearby.noneWithLocation') : t('nearby.noneNoLocation')}
             </EmptyState>
           )}
           <DownloadArea here={here} />

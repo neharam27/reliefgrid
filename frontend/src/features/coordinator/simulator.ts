@@ -1,15 +1,46 @@
 /** The steps a simulated message goes through, as the worker reports them. */
 import { create } from 'zustand'
+import i18n from '@/lib/i18n'
 import type { HelpRequest } from '@/lib/api/types'
 import type { LiveEvent } from '@/lib/ws'
 
 export const STEPS = [
-  { key: 'received', label: 'Received' },
-  { key: 'extracted', label: 'Read by the AI' },
-  { key: 'geocoded', label: 'Located' },
-  { key: 'scored', label: 'Urgency scored' },
-  { key: 'deduped', label: 'Checked for duplicates' },
-  { key: 'routed', label: 'Routed' },
+  {
+    key: 'received',
+    get label() {
+      return i18n.t('sim.steps.received')
+    },
+  },
+  {
+    key: 'extracted',
+    get label() {
+      return i18n.t('sim.steps.extracted')
+    },
+  },
+  {
+    key: 'geocoded',
+    get label() {
+      return i18n.t('sim.steps.geocoded')
+    },
+  },
+  {
+    key: 'scored',
+    get label() {
+      return i18n.t('sim.steps.scored')
+    },
+  },
+  {
+    key: 'deduped',
+    get label() {
+      return i18n.t('sim.steps.deduped')
+    },
+  },
+  {
+    key: 'routed',
+    get label() {
+      return i18n.t('sim.steps.routed')
+    },
+  },
 ] as const
 
 export type StepKey = (typeof STEPS)[number]['key']
@@ -70,40 +101,45 @@ export const useSimulator = create<SimulatorState>()((set) => ({
   },
 }))
 
-const READABLE: Record<string, string> = {
-  critical: 'Critical',
-  low_ai_confidence: 'unsure of the message',
-  no_location: 'no location',
-  low_geocode_confidence: 'location uncertain',
-  outside_service_area: 'outside Chennai',
-  possible_duplicate: 'possible duplicate',
-  possible_spam: 'possible spam',
-}
+const READABLE = new Set([
+  'critical',
+  'low_ai_confidence',
+  'no_location',
+  'low_geocode_confidence',
+  'outside_service_area',
+  'possible_duplicate',
+  'possible_spam',
+])
+
+const reason = (key: string) => (READABLE.has(key) ? i18n.t(`sim.reasons.${key}`) : key)
 
 /** One line saying what a step found. */
 export function describeStep({ step, detail }: StepReport): string {
+  const t = i18n.t.bind(i18n)
   switch (step) {
     case 'received':
-      return 'Stored and queued'
+      return t('sim.found.received')
     case 'extracted':
       return detail['spam']
-        ? 'Looks like spam'
-        : `Needs, people and place read (${String(detail['provider'] ?? 'AI')})`
+        ? t('sim.found.spam')
+        : t('sim.found.extracted', { provider: String(detail['provider'] ?? 'AI') })
     case 'geocoded':
-      return detail['found'] ? 'Found on the map' : 'No place found'
+      return detail['found'] ? t('sim.found.located') : t('sim.found.notLocated')
     case 'scored':
-      return `Urgency ${String(detail['urgency'] ?? '?')}, by fixed rules`
+      return t('sim.found.scored', { urgency: String(detail['urgency'] ?? '?') })
     case 'deduped': {
       const similarity = detail['similarity']
-      return detail['duplicate']
-        ? `Same incident as an earlier report${typeof similarity === 'number' ? ` (${Math.round(similarity * 100)}% alike)` : ''}`
-        : 'A new incident'
+      if (!detail['duplicate']) return t('sim.found.newIncident')
+      return typeof similarity === 'number'
+        ? t('sim.found.duplicateAlike', { percent: Math.round(similarity * 100) })
+        : t('sim.found.duplicate')
     }
     case 'routed': {
       const reasons = Array.isArray(detail['reasons']) ? (detail['reasons'] as string[]) : []
-      return detail['status'] === 'open'
-        ? 'Open to volunteers'
-        : `Held for review${reasons.length ? `: ${reasons.map((r) => READABLE[r] ?? r).join(', ')}` : ''}`
+      if (detail['status'] === 'open') return t('sim.found.open')
+      return reasons.length
+        ? t('sim.found.heldFor', { reasons: reasons.map(reason).join(', ') })
+        : t('sim.found.held')
     }
   }
 }

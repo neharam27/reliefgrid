@@ -1,10 +1,11 @@
 import createClient from 'openapi-fetch'
 import { refreshSession } from '@/features/auth/session'
 import { useAuth } from '@/features/auth/store'
-import { problemError, unreachable } from './errors'
+import i18n from '@/lib/i18n'
+import { ApiError, problemError, unreachable } from './errors'
 import type { paths } from './schema'
 
-export { ApiError } from './errors'
+export { ApiError }
 
 /** Sends the access token and, if it has expired, refreshes it and tries once more. */
 async function authorisedFetch(request: Request): Promise<Response> {
@@ -37,8 +38,31 @@ export async function unwrap<T>(call: Promise<Result<T>>): Promise<T> {
   try {
     result = await call
   } catch {
-    throw unreachable()
+    throw inLanguage(unreachable())
   }
   if (result.response.ok) return result.data as T
-  throw problemError(result.response.status, result.error)
+  throw inLanguage(problemError(result.response.status, result.error))
+}
+
+/** Slugs whose server message says nothing a translation does not. The rest keep the server's
+ *  wording, which names the specific thing that was wrong. In English the server's own wording
+ *  is kept for all of them. */
+const TRANSLATED = new Set([
+  'network',
+  'unauthorized',
+  'forbidden',
+  'not-found',
+  'rate-limited',
+  'payload-too-large',
+  'claim-conflict',
+  'version-conflict',
+  'invalid-transition',
+  'location-required',
+  'validation-error',
+])
+
+function inLanguage(error: ApiError): ApiError {
+  if (TRANSLATED.has(error.slug) && !i18n.language.startsWith('en'))
+    error.message = i18n.t(`errors.${error.slug}`)
+  return error
 }

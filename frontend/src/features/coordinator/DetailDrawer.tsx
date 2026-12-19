@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, Check, Pencil, X } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { ErrorState, Loading, TimeAgo } from '@/components/feedback'
 import { PinPicker } from '@/components/map/PinPicker'
@@ -12,8 +13,9 @@ import { Dialog } from '@/components/ui/dialog'
 import { Field, Input, Select, Textarea } from '@/components/ui/field'
 import { ApiError } from '@/lib/api/client'
 import type { HistoryEntry, RequestDetail, RequestPatch } from '@/lib/api/types'
-import { NEEDS, URGENCY, VULNERABLE, WATER_LEVEL } from '@/lib/domain'
-import { formatDistance, titleCase } from '@/lib/format'
+import { NEEDS, STATUS_LABEL, URGENCY, VULNERABLE, WATER_LEVEL } from '@/lib/domain'
+import { formatDistance } from '@/lib/format'
+import i18n from '@/lib/i18n'
 import { useDecision, useRequestDetail } from './queries'
 import { ClusterPanel } from './ClusterPanel'
 import { ExplainPanel } from './ExplainPanel'
@@ -37,32 +39,18 @@ type EditableKey =
   | 'contact_phone'
   | 'location'
 
-const LABEL: Record<EditableKey, string> = {
-  urgency: 'Urgency',
-  need_types: 'Needs',
-  vulnerable: 'Vulnerable people',
-  people_count: 'People',
-  water_level: 'Water level',
-  description: 'Description',
-  summary_en: 'Summary',
-  location_text: 'Place described',
-  area: 'Area',
-  contact_phone: 'Phone',
-  location: 'Map position',
-}
-
 const show = (value: unknown): string =>
   value == null || value === ''
-    ? 'none'
+    ? i18n.t('drawer.none')
     : Array.isArray(value)
-      ? value.join(', ') || 'none'
+      ? value.join(', ') || i18n.t('drawer.none')
       : String(value)
 
 const schema = z.object({
   urgency: z.enum(['critical', 'high', 'medium', 'low']),
   need_types: z.array(z.string()),
   vulnerable: z.array(z.string()),
-  people_count: z.string().regex(/^\d{0,4}$/, 'Enter a whole number'),
+  people_count: z.string().regex(/^\d{0,4}$/, 'drawer.wholeNumber'),
   water_level: z.string(),
   description: z.string().max(4000),
   location_text: z.string().max(300),
@@ -119,12 +107,13 @@ function changesOf(request: RequestDetail, patch: Partial<RequestPatch>) {
         key === 'location'
           ? request.lat != null
             ? `${request.lat.toFixed(5)}, ${request.lng?.toFixed(5)}`
-            : 'none'
+            : i18n.t('drawer.none')
           : request[key as keyof RequestDetail],
     }))
 }
 
 function EditForm({ request, onDone }: { request: RequestDetail; onDone: () => void }) {
+  const { t } = useTranslation()
   const decide = useDecision()
   const [pin, setPin] = useState(
     request.lat != null && request.lng != null ? { lat: request.lat, lng: request.lng } : null,
@@ -144,7 +133,7 @@ function EditForm({ request, onDone }: { request: RequestDetail; onDone: () => v
       { kind: 'edit', id: request.id, patch: { ...patch, version } as RequestPatch },
       {
         onSuccess: () => {
-          notify('Saved.')
+          notify(t('drawer.saved'))
           onDone()
         },
         onError: async (error) => {
@@ -177,7 +166,7 @@ function EditForm({ request, onDone }: { request: RequestDetail; onDone: () => v
 
   return (
     <form onSubmit={submit} className="space-y-3" noValidate>
-      <Field label="Urgency">
+      <Field label={t('drawer.label.urgency')}>
         {(a) => (
           <Select {...a} {...form.register('urgency')}>
             {Object.entries(URGENCY).map(([v, { label }]) => (
@@ -189,7 +178,7 @@ function EditForm({ request, onDone }: { request: RequestDetail; onDone: () => v
         )}
       </Field>
       <fieldset className="space-y-1">
-        <legend className="text-sm font-medium">Needs</legend>
+        <legend className="text-sm font-medium">{t('drawer.label.need_types')}</legend>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {Object.entries(NEEDS).map(([value, { label }]) => (
             <label key={value} className="flex items-center gap-1.5 text-sm">
@@ -205,7 +194,7 @@ function EditForm({ request, onDone }: { request: RequestDetail; onDone: () => v
         </div>
       </fieldset>
       <fieldset className="space-y-1">
-        <legend className="text-sm font-medium">Vulnerable people</legend>
+        <legend className="text-sm font-medium">{t('drawer.label.vulnerable')}</legend>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {Object.entries(VULNERABLE).map(([value, label]) => (
             <label key={value} className="flex items-center gap-1.5 text-sm">
@@ -221,13 +210,16 @@ function EditForm({ request, onDone }: { request: RequestDetail; onDone: () => v
         </div>
       </fieldset>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="People" error={errors.people_count?.message}>
+        <Field
+          label={t('drawer.label.people_count')}
+          error={errors.people_count?.message ? t(errors.people_count.message) : undefined}
+        >
           {(a) => <Input {...a} inputMode="numeric" {...form.register('people_count')} />}
         </Field>
-        <Field label="Water level">
+        <Field label={t('drawer.label.water_level')}>
           {(a) => (
             <Select {...a} {...form.register('water_level')}>
-              <option value="">Not known</option>
+              <option value="">{t('drawer.notKnown')}</option>
               {Object.entries(WATER_LEVEL).map(([v, l]) => (
                 <option key={v} value={v}>
                   {l}
@@ -237,54 +229,53 @@ function EditForm({ request, onDone }: { request: RequestDetail; onDone: () => v
           )}
         </Field>
       </div>
-      <Field label="Description">
+      <Field label={t('drawer.label.description')}>
         {(a) => <Textarea {...a} {...form.register('description')} />}
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Place described">
+        <Field label={t('drawer.label.location_text')}>
           {(a) => <Input {...a} {...form.register('location_text')} />}
         </Field>
-        <Field label="Area">{(a) => <Input {...a} {...form.register('area')} />}</Field>
+        <Field label={t('drawer.label.area')}>
+          {(a) => <Input {...a} {...form.register('area')} />}
+        </Field>
       </div>
-      <Field label="Phone">
+      <Field label={t('drawer.label.contact_phone')}>
         {(a) => <Input {...a} inputMode="tel" {...form.register('contact_phone')} />}
       </Field>
       <div className="space-y-1">
-        <p className="text-sm font-medium">Position on the map</p>
+        <p className="text-sm font-medium">{t('drawer.positionOnMap')}</p>
         <PinPicker value={pin} onChange={setPin} height={200} />
       </div>
       <div className="flex gap-2 pt-1">
         <Button type="submit" disabled={decide.isPending}>
-          {decide.isPending ? 'Saving…' : 'Save changes'}
+          {decide.isPending ? t('common.saving') : t('drawer.saveChanges')}
         </Button>
         <Button variant="outline" onClick={onDone}>
-          Cancel
+          {t('common.cancel')}
         </Button>
       </div>
 
       <Dialog
         open={conflict !== null}
         onClose={() => setConflict(null)}
-        title="Someone else changed this request"
+        title={t('drawer.conflict.title')}
       >
         {conflict && (
           <div className="space-y-3 text-sm">
-            <p>
-              It was updated while you were editing. Here is what you changed, next to what it says
-              now.
-            </p>
+            <p>{t('drawer.conflict.body')}</p>
             <table className="w-full text-left">
               <thead>
                 <tr className="text-xs text-dim">
-                  <th className="pb-1">Field</th>
-                  <th>Yours</th>
-                  <th>Now</th>
+                  <th className="pb-1">{t('drawer.conflict.field')}</th>
+                  <th>{t('drawer.conflict.yours')}</th>
+                  <th>{t('drawer.conflict.now')}</th>
                 </tr>
               </thead>
               <tbody>
                 {changesOf(conflict.latest, conflict.patch).map((c) => (
                   <tr key={c.key} className="border-t border-line align-top">
-                    <td className="py-1 pr-2 font-medium">{LABEL[c.key]}</td>
+                    <td className="py-1 pr-2 font-medium">{t(`drawer.label.${c.key}`)}</td>
                     <td className="pr-2">{show(c.mine)}</td>
                     <td>{show(c.theirs)}</td>
                   </tr>
@@ -298,7 +289,7 @@ function EditForm({ request, onDone }: { request: RequestDetail; onDone: () => v
                   setConflict(null)
                 }}
               >
-                Keep my changes
+                {t('drawer.conflict.keep')}
               </Button>
               <Button
                 variant="outline"
@@ -307,7 +298,7 @@ function EditForm({ request, onDone }: { request: RequestDetail; onDone: () => v
                   onDone()
                 }}
               >
-                Use what is there now
+                {t('drawer.conflict.useNow')}
               </Button>
             </div>
           </div>
@@ -317,26 +308,31 @@ function EditForm({ request, onDone }: { request: RequestDetail; onDone: () => v
   )
 }
 
-const ACTION_LABEL: Record<string, string> = {
-  created: 'Reported',
-  approved: 'Approved',
-  rejected: 'Rejected',
-  claimed: 'Claimed',
-  released: 'Released',
-  status_changed: 'Status changed',
-  field_note: 'Note from the field',
-  assigned: 'Assigned',
-  edited: 'Edited',
-  merged: 'Merged into another report',
-  absorbed_duplicate: 'Absorbed a duplicate',
-  not_duplicate: 'Marked not a duplicate',
-}
+const ACTIONS = new Set([
+  'created',
+  'approved',
+  'rejected',
+  'claimed',
+  'released',
+  'status_changed',
+  'field_note',
+  'assigned',
+  'edited',
+  'merged',
+  'absorbed_duplicate',
+  'not_duplicate',
+])
+
+/** An action or status the app has no words for reads as its own name, spaced out. */
+const spaced = (key: string) => key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
+const statusName = (key: string) => (STATUS_LABEL as Record<string, string>)[key] ?? spaced(key)
 
 function History({ entries }: { entries: HistoryEntry[] }) {
+  const { t } = useTranslation()
   if (entries.length === 0) return null
   return (
-    <section aria-label="History">
-      <h3 className="mb-1 text-xs font-medium text-dim">History</h3>
+    <section aria-label={t('drawer.history')}>
+      <h3 className="mb-1 text-xs font-medium text-dim">{t('drawer.history')}</h3>
       <ol className="space-y-1.5 border-l border-line pl-3">
         {entries.map((entry, i) => {
           const from = entry.before?.['status'] as string | undefined
@@ -344,15 +340,17 @@ function History({ entries }: { entries: HistoryEntry[] }) {
           return (
             <li key={i} className="text-xs">
               <span className="font-medium">
-                {ACTION_LABEL[entry.action] ?? titleCase(entry.action)}
+                {ACTIONS.has(entry.action)
+                  ? t(`drawer.action.${entry.action}`)
+                  : spaced(entry.action)}
               </span>
               {from && to && from !== to && (
                 <span className="text-dim">
                   {' '}
-                  · {titleCase(from)} → {titleCase(to)}
+                  · {statusName(from)} → {statusName(to)}
                 </span>
               )}
-              <span className="text-dim"> · {entry.actor_name ?? 'System'} · </span>
+              <span className="text-dim"> · {entry.actor_name ?? t('drawer.system')} · </span>
               <TimeAgo value={entry.created_at} className="text-dim" />
             </li>
           )
@@ -363,6 +361,7 @@ function History({ entries }: { entries: HistoryEntry[] }) {
 }
 
 function Assign({ request }: { request: RequestDetail }) {
+  const { t } = useTranslation()
   const decide = useDecision()
   const near = useQuery({
     queryKey: ['volunteers', 'near', request.lat, request.lng],
@@ -379,7 +378,7 @@ function Assign({ request }: { request: RequestDetail }) {
       ),
   })
   return (
-    <Field label="Send a volunteer" hint="Nearest first">
+    <Field label={t('drawer.assign')} hint={t('drawer.nearestFirst')}>
       {(a) => (
         <Select
           {...a}
@@ -395,18 +394,20 @@ function Assign({ request }: { request: RequestDetail }) {
                 volunteerId: e.target.value,
               },
               {
-                onSuccess: () => notify('Volunteer assigned.'),
+                onSuccess: () => notify(t('drawer.assigned')),
                 onError: (err) => notify(err.message, 'error'),
               },
             )
           }}
         >
-          <option value="">{near.isPending ? 'Loading volunteers…' : 'Choose a volunteer'}</option>
+          <option value="">
+            {near.isPending ? t('drawer.loadingVolunteers') : t('drawer.chooseVolunteer')}
+          </option>
           {near.data?.map((v) => (
             <option key={v.id} value={v.id}>
               {v.name}
-              {v.distance_m != null ? ` · ${formatDistance(v.distance_m)}` : ''} · {v.active_tasks}{' '}
-              task{v.active_tasks === 1 ? '' : 's'}
+              {v.distance_m != null ? ` · ${formatDistance(v.distance_m)}` : ''} ·{' '}
+              {t('drawer.tasks', { count: v.active_tasks })}
             </option>
           ))}
         </Select>
@@ -417,6 +418,7 @@ function Assign({ request }: { request: RequestDetail }) {
 
 /** Everything about one request, with the actions a coordinator can take on it. */
 export function DetailDrawer({ onAdvance }: { onAdvance: (id: string) => void }) {
+  const { t } = useTranslation()
   const { selectedId, select, editing, setEditing } = useDashboard()
   const detail = useRequestDetail(selectedId)
   const act = useReviewActions()
@@ -436,7 +438,7 @@ export function DetailDrawer({ onAdvance }: { onAdvance: (id: string) => void })
 
   return (
     <motion.aside
-      aria-label="Request details"
+      aria-label={t('drawer.title')}
       data-testid="detail-drawer"
       initial={still ? false : { x: '100%' }}
       animate={{ x: 0 }}
@@ -444,14 +446,14 @@ export function DetailDrawer({ onAdvance }: { onAdvance: (id: string) => void })
       className="absolute inset-0 z-20 flex flex-col bg-elev"
     >
       <div className="flex items-center gap-2 border-b border-line px-3 py-2">
-        <Button variant="ghost" size="icon" onClick={close} aria-label="Close details">
+        <Button variant="ghost" size="icon" onClick={close} aria-label={t('drawer.close')}>
           <ArrowLeft aria-hidden className="size-4" />
         </Button>
-        <h2 className="flex-1 font-semibold">{request?.area ?? 'Request'}</h2>
+        <h2 className="flex-1 font-semibold">{request?.area ?? t('review.request')}</h2>
         {request && !editing && (
           <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
             <Pencil aria-hidden className="size-3.5" />
-            Edit
+            {t('drawer.edit')}
           </Button>
         )}
       </div>
@@ -473,24 +475,26 @@ export function DetailDrawer({ onAdvance }: { onAdvance: (id: string) => void })
               <VulnerableChips groups={request.vulnerable} />
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-              <dt className="text-dim">Place</dt>
+              <dt className="text-dim">{t('drawer.place')}</dt>
               <dd>
-                {request.location_text ?? 'not given'}
-                {request.lat == null && ' (not on the map)'}
+                {request.location_text ?? t('drawer.notGiven')}
+                {request.lat == null && ` (${t('drawer.notOnMap')})`}
               </dd>
-              <dt className="text-dim">People</dt>
-              <dd>{request.people_count ?? 'not given'}</dd>
-              <dt className="text-dim">Water</dt>
-              <dd>{request.water_level ? WATER_LEVEL[request.water_level] : 'not given'}</dd>
-              <dt className="text-dim">Phone</dt>
-              <dd className="num">{request.contact_phone ?? 'not given'}</dd>
-              <dt className="text-dim">Reported</dt>
+              <dt className="text-dim">{t('task.peopleLabel')}</dt>
+              <dd>{request.people_count ?? t('drawer.notGiven')}</dd>
+              <dt className="text-dim">{t('task.waterLabel')}</dt>
+              <dd>
+                {request.water_level ? WATER_LEVEL[request.water_level] : t('drawer.notGiven')}
+              </dd>
+              <dt className="text-dim">{t('drawer.label.contact_phone')}</dt>
+              <dd className="num">{request.contact_phone ?? t('drawer.notGiven')}</dd>
+              <dt className="text-dim">{t('drawer.reported')}</dt>
               <dd>
                 <TimeAgo value={request.created_at} />
               </dd>
               {holder && (
                 <>
-                  <dt className="text-dim">Volunteer</dt>
+                  <dt className="text-dim">{t('drawer.volunteer')}</dt>
                   <dd>{holder}</dd>
                 </>
               )}
@@ -501,11 +505,11 @@ export function DetailDrawer({ onAdvance }: { onAdvance: (id: string) => void })
               <div className="flex gap-2">
                 <Button onClick={() => finish('approve')}>
                   <Check aria-hidden className="size-4" />
-                  Approve
+                  {t('review.approve')}
                 </Button>
                 <Button variant="danger" onClick={() => finish('reject')}>
                   <X aria-hidden className="size-4" />
-                  Reject
+                  {t('review.reject')}
                 </Button>
               </div>
             )}

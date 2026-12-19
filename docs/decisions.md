@@ -265,3 +265,49 @@ recorded here.
     installability check, in a browser test.
 - **Consequences:** the development server has no service worker. Offline mode is tried with the
   built app (`dev.ps1 pwa`), and the deployed site gets it in Phase 8.
+
+## ADR-020: languages
+
+- **Context:** the people who need this speak Tamil first. Every word on every screen has to exist
+  in both languages, and stay that way as screens are added.
+- **Decision:**
+  - i18next with both languages bundled, so that switching needs no request and works offline.
+    The choice is kept in `localStorage`; a first visit follows the browser.
+  - Words in tables (`URGENCY`, `STATUS_LABEL`, the review reasons) are getters, so they follow the
+    language without every caller passing it.
+  - A lint rule forbids literal text in screens; a test checks `ta.json` against `en.json` for
+    missing keys, placeholders and plurals.
+  - The API stays in English. A few common refusals are translated on the client; in English the
+    server's own sentence is always shown, because it names the specific thing that was wrong.
+  - The service worker never imports language code.
+- **Consequences:** the Tamil needs a Tamil speaker's review ([i18n.md](i18n.md)). Server sentences
+  for rarer errors are English in Tamil mode until the API itself is translated.
+
+## ADR-021: how camp counts change
+
+- **Context:** two people at a gate, or two phones, can change a camp's count at the same moment.
+  A phone sending "the count is 41" would erase the other's change.
+- **Decision:**
+  - The stepper sends an amount ("+3"), not a total. The server applies it to the row it has
+    locked, so both phones count. An absolute value is also accepted for corrections.
+  - The most a camp can record is 120% of its beds; anything over 100% is flagged as over capacity.
+  - A manager can change only their own camp; one camp has one manager. Coordinators and admins
+    can change any.
+  - Presses show at once on the phone and are sent as one change after half a second of quiet.
+  - Alerts on the coordinator's screen fire only when a count crosses a line, so a camp that stays
+    full does not raise the same alert at every update.
+- **Consequences:** a refused change (over the limit) is shown on the phone, and the number
+  returns to what the server holds.
+
+## ADR-022: what the public status page shows
+
+- **Context:** anyone can open `/status`, so it must not help find a person or reveal what
+  someone reported.
+- **Decision:** only counts by neighbourhood, with the neighbourhood's centre rounded to two
+  decimals (about a kilometre); camps as three words, not numbers; only open, held and resolved
+  requests counted. No names, phones, descriptions, request ids or camp coordinates. The answer
+  may be cached for ten seconds.
+- **Consequences:** a test walks the whole JSON against a list of forbidden keys and a phone-number
+  pattern, and a second test proves the walker catches each kind of leak. A neighbourhood with one
+  request still shows a count of one, which is a small disclosure; the page does not hide small
+  numbers.

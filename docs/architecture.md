@@ -29,7 +29,7 @@ flowchart LR
 
 The diagram shows the target system. `docs/progress.md` says which parts exist today.
 
-## What runs today (Phase 5)
+## What runs today (Phase 6)
 
 - **Intake** writes the raw message to Postgres in one transaction, then enqueues its id. If the
   queue is down the report is still accepted.
@@ -51,7 +51,12 @@ The diagram shows the target system. `docs/progress.md` says which parts exist t
 - **Dashboard** (`/coord`): the browser holds the list of requests in a query cache and applies each
   event to it by id and version, so the map and lists change without reloading. After any
   reconnect, and every 60 s, it refetches, because the feed is at-most-once.
-- **Public pages** (`/report`, `/track/:id`) use the same API, with no sign-in.
+- **Public pages** (`/`, `/report`, `/track/:id`, `/status`) use the same API, with no sign-in.
+  `/status` reads `GET /public/status`, which has counts only (ADR-022).
+- **Camps**: a camp manager changes their camp by amounts that the server applies to a locked row
+  (ADR-021), and every change is published as `camp.updated` to coordinators and volunteers.
+- **Admin** (`/admin`): users, organisations, failed messages and the audit log, admin only.
+- **Languages**: English and Tamil are bundled with the page; the API speaks English (ADR-020).
 - **Volunteer app** (`/volunteer`): reads and writes its own database on the phone (IndexedDB); an
   outbox sends changes to `/sync/updates` and then fetches `/sync/tasks`. A service worker keeps the
   app and the map available offline (ADR-018, ADR-019). Photos go to a local folder through

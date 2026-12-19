@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
 import { NEEDS, STATUS_LABEL, URGENCY, VULNERABLE, type Status, type Urgency } from '@/lib/domain'
 
@@ -12,6 +13,7 @@ const chip = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 tex
 
 /** Colour, icon and word together: colour is never the only signal. */
 export function UrgencyBadge({ urgency, className }: { urgency: Urgency; className?: string }) {
+  useTranslation()
   const { icon: Icon, label } = URGENCY[urgency]
   return (
     <span className={cn(chip, URGENCY_STYLE[urgency], className)}>
@@ -34,10 +36,12 @@ const STATUS_STYLE: Record<Status, string> = {
 }
 
 export function StatusPill({ status }: { status: Status }) {
+  useTranslation()
   return <span className={cn(chip, STATUS_STYLE[status])}>{STATUS_LABEL[status]}</span>
 }
 
 export function NeedIcons({ needs, labelled = false }: { needs: string[]; labelled?: boolean }) {
+  useTranslation()
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5 text-dim">
       {needs.map((need) => {
@@ -56,6 +60,7 @@ export function NeedIcons({ needs, labelled = false }: { needs: string[]; labell
 }
 
 export function VulnerableChips({ groups }: { groups: string[] }) {
+  useTranslation()
   if (groups.length === 0) return null
   return (
     <span className="inline-flex flex-wrap gap-1">

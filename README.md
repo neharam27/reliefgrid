@@ -8,14 +8,18 @@ got no help. ReliefGrid aims to take every request into one durable intake, turn
 English and mixed text into structured tasks, and give coordinators, volunteers and relief camps
 one live picture.
 
-> **Status: Phase 5 of 9 (volunteer app that works offline) is complete.** Camp manager screens,
-> the full public status page and languages come in later phases. The plan is in
+> **Status: Phase 6 of 9 (camps, public status, Tamil, admin) is complete.** Replay, deployment
+> and polish come in later phases. The plan is in
 > [PLAN.md](PLAN.md) and the running log in [docs/progress.md](docs/progress.md).
 
 ![A volunteer updating a task with no signal, then syncing](docs/media/volunteer-offline.gif)
 
 ## What works today
 
+- Camp managers keep their camp's count and stock on a phone at `/camp`; coordinators see it change
+  live and are warned when a camp fills or runs low. A public page at `/status` shows the counts by
+  area with no personal detail, and an admin screen at `/admin` manages users and the audit log
+- Every screen is in English and Tamil, with a toggle ([notes](docs/i18n.md))
 - A volunteer app at `/volunteer` that keeps working with no signal: nearby tasks on a map, a
   slide to update the status, notes and photos, and the nearest camp with space. Changes are kept on
   the phone and sent once when the connection returns ([measured](docs/results.md)); if the task was

@@ -21,6 +21,21 @@ def normalise_phone(value: str) -> str:
     return digits
 
 
+def checked_phone(value: str) -> str:
+    phone = normalise_phone(value)
+    if not _PHONE.match(phone):
+        raise ValueError("enter a phone number such as +91 90000 00042")
+    return phone
+
+
+def checked_email(value: str | None) -> str | None:
+    if value is None:
+        return None
+    if not _EMAIL.match(value):
+        raise ValueError("enter a valid email address")
+    return value.lower()
+
+
 class RegisterRequest(BaseModel):
     """Volunteer sign-up. Unknown fields are refused, so nobody can ask for a role."""
 
@@ -35,10 +50,7 @@ class RegisterRequest(BaseModel):
     @field_validator("phone")
     @classmethod
     def _valid_phone(cls, value: str) -> str:
-        phone = normalise_phone(value)
-        if not _PHONE.match(phone):
-            raise ValueError("enter a phone number such as +91 90000 00042")
-        return phone
+        return checked_phone(value)
 
     @field_validator("password")
     @classmethod
@@ -50,11 +62,7 @@ class RegisterRequest(BaseModel):
     @field_validator("email")
     @classmethod
     def _valid_email(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        if not _EMAIL.match(value):
-            raise ValueError("enter a valid email address")
-        return value.lower()
+        return checked_email(value)
 
 
 class LoginRequest(BaseModel):

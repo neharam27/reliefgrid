@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the audit log */
+        get: operations["audit_log_api_v1_admin_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/failed-messages": {
         parameters: {
             query?: never;
@@ -36,6 +53,76 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Organisations and how many people belong to each */
+        get: operations["list_organizations_api_v1_admin_organizations_get"];
+        put?: never;
+        /** Add an organisation */
+        post: operations["create_organization_api_v1_admin_organizations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/organizations/{organization_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename an organisation */
+        patch: operations["rename_organization_api_v1_admin_organizations__organization_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Accounts, newest first */
+        get: operations["list_users_api_v1_admin_users_get"];
+        put?: never;
+        /** Create an account */
+        post: operations["create_user_api_v1_admin_users_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a role, switch an account off, reset a password */
+        patch: operations["update_user_api_v1_admin_users__user_id__patch"];
         trace?: never;
     };
     "/api/v1/auth/login": {
@@ -133,6 +220,75 @@ export interface paths {
         /** Relief camps and their free space */
         get: operations["list_camps_api_v1_camps_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/camps/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The camp this manager looks after */
+        get: operations["mine_api_v1_camps_mine_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/camps/nearest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open camps with a free place, nearest first */
+        get: operations["nearest_api_v1_camps_nearest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/camps/{camp_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One camp with its stock */
+        get: operations["get_camp_api_v1_camps__camp_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change occupancy, capacity or whether the camp is open */
+        patch: operations["patch_camp_api_v1_camps__camp_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/camps/{camp_id}/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Add or update stock items */
+        put: operations["put_inventory_api_v1_camps__camp_id__inventory_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -254,6 +410,26 @@ export interface paths {
         };
         /** Suggest Chennai places for an address */
         get: operations["places_api_v1_public_places_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open requests by area and where camps have space
+         * @description For the public status page. Counts only: no names, phones, messages or request ids.
+         */
+        get: operations["status_api_v1_public_status_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -651,6 +827,39 @@ export interface components {
              */
             version?: number | null;
         };
+        /** AdminUser */
+        AdminUser: {
+            /** Camp */
+            camp: string | null;
+            /**
+             * Camp Id
+             * @description The camp a camp manager looks after
+             */
+            camp_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Name */
+            name: string;
+            /** Organization */
+            organization: string | null;
+            /** Organization Id */
+            organization_id: string | null;
+            /** Phone */
+            phone: string;
+            role: components["schemas"]["UserRole"];
+        };
         /** AreaCount */
         AreaCount: {
             /** Area */
@@ -675,6 +884,42 @@ export interface components {
              */
             volunteer_id: string;
         };
+        /** AuditRow */
+        AuditRow: {
+            /** Action */
+            action: string;
+            /**
+             * Actor
+             * @description Who did it; empty means the system
+             */
+            actor: string | null;
+            /** Actor Id */
+            actor_id: string | null;
+            /** After */
+            after: {
+                [key: string]: unknown;
+            } | null;
+            /** Before */
+            before: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Entity Id
+             * Format: uuid
+             */
+            entity_id: string;
+            /** Entity Type */
+            entity_type: string;
+            /** Id */
+            id: number;
+            /** Trace Id */
+            trace_id: string | null;
+        };
         /** BatchResult */
         BatchResult: {
             /**
@@ -689,6 +934,51 @@ export interface components {
             count: number;
             /** Label */
             label: string;
+        };
+        /** CampDetail */
+        CampDetail: {
+            /** Address */
+            address: string | null;
+            /** Area */
+            area: string | null;
+            /** Capacity */
+            capacity: number;
+            /** Free */
+            free: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Inventory */
+            inventory: components["schemas"]["InventoryItem"][];
+            /** Is Open */
+            is_open: boolean;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Low Items */
+            low_items: string[];
+            /**
+             * Max Occupancy
+             * @description The most people the camp may record: 120% of beds
+             */
+            max_occupancy: number;
+            /** Name */
+            name: string;
+            /** Occupancy */
+            occupancy: number;
+            /**
+             * Over Capacity
+             * @description More people than beds. Allowed up to 120%.
+             */
+            over_capacity: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** CampOut */
         CampOut: {
@@ -717,6 +1007,30 @@ export interface components {
             name: string;
             /** Occupancy */
             occupancy: number;
+            /**
+             * Over Capacity
+             * @description More people than beds. Allowed up to 120%.
+             */
+            over_capacity: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * CampPatch
+         * @description Change occupancy by an amount (the +/- buttons) or to a number, never both.
+         */
+        CampPatch: {
+            /** Capacity */
+            capacity?: number | null;
+            /** Is Open */
+            is_open?: boolean | null;
+            /** Occupancy */
+            occupancy?: number | null;
+            /** Occupancy Delta */
+            occupancy_delta?: number | null;
         };
         /** ClusterMember */
         ClusterMember: {
@@ -973,6 +1287,37 @@ export interface components {
              */
             updated_at: string;
         };
+        /** InventoryItem */
+        InventoryItem: {
+            /** Is Low */
+            is_low: boolean;
+            /** Item */
+            item: string;
+            /** Low Threshold */
+            low_threshold: number;
+            /** Quantity */
+            quantity: number;
+        };
+        /** InventoryPut */
+        InventoryPut: {
+            /** Items */
+            items: components["schemas"]["InventoryUpdate"][];
+        };
+        /** InventoryUpdate */
+        InventoryUpdate: {
+            /**
+             * Item
+             * @example water_litres
+             */
+            item: string;
+            /**
+             * Low Threshold
+             * @default 0
+             */
+            low_threshold: number;
+            /** Quantity */
+            quantity: number;
+        };
         /** LocationSaved */
         LocationSaved: {
             /** Capabilities */
@@ -1053,6 +1398,68 @@ export interface components {
              */
             version?: number | null;
         };
+        /** NearbyCamp */
+        NearbyCamp: {
+            /** Address */
+            address: string | null;
+            /** Area */
+            area: string | null;
+            /** Capacity */
+            capacity: number;
+            /** Distance M */
+            distance_m: number;
+            /** Free */
+            free: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Open */
+            is_open: boolean;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Low Items */
+            low_items: string[];
+            /** Name */
+            name: string;
+            /** Occupancy */
+            occupancy: number;
+            /**
+             * Over Capacity
+             * @description More people than beds. Allowed up to 120%.
+             */
+            over_capacity: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** Organization */
+        Organization: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Users */
+            users: number;
+        };
+        /** OrganizationIn */
+        OrganizationIn: {
+            /** Name */
+            name: string;
+        };
         /**
          * Outcome
          * @enum {string}
@@ -1074,6 +1481,37 @@ export interface components {
          * @enum {string}
          */
         ProcessingStatus: "pending" | "processing" | "processed" | "failed";
+        /** PublicArea */
+        PublicArea: {
+            /**
+             * Area
+             * @description Neighbourhood, or null for requests outside the list
+             */
+            area: string | null;
+            /** Being Helped */
+            being_helped: number;
+            /**
+             * Centre Lat
+             * @description Neighbourhood centre, to 2 decimal places
+             */
+            centre_lat: number | null;
+            /** Centre Lng */
+            centre_lng: number | null;
+            /** Waiting */
+            waiting: number;
+        };
+        /** PublicCamp */
+        PublicCamp: {
+            /** Area */
+            area: string | null;
+            /**
+             * Availability
+             * @enum {string}
+             */
+            availability: "space_available" | "nearly_full" | "full" | "closed";
+            /** Camp */
+            camp: string;
+        };
         /** PublicConfig */
         PublicConfig: {
             /** Demo Accounts */
@@ -1082,6 +1520,35 @@ export interface components {
             demo_mode: boolean;
             /** Demo Password */
             demo_password: string | null;
+        };
+        /** PublicStatus */
+        PublicStatus: {
+            /** Areas */
+            areas: components["schemas"]["PublicArea"][];
+            /** Camps */
+            camps: components["schemas"]["PublicCamp"][];
+            totals: components["schemas"]["PublicTotals"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** PublicTotals */
+        PublicTotals: {
+            /** Being Helped */
+            being_helped: number;
+            /** Camps Open */
+            camps_open: number;
+            /** Camps With Space */
+            camps_with_space: number;
+            /** Resolved */
+            resolved: number;
+            /**
+             * Waiting
+             * @description Approved requests nobody has taken yet
+             */
+            waiting: number;
         };
         /**
          * RefreshRequest
@@ -1519,6 +1986,28 @@ export interface components {
          * @enum {string}
          */
         UrgencyLevel: "low" | "medium" | "high" | "critical";
+        /** UserCreate */
+        UserCreate: {
+            /**
+             * Camp Id
+             * @description For a camp manager only
+             */
+            camp_id?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Name */
+            name: string;
+            /** Organization Id */
+            organization_id?: string | null;
+            /** Password */
+            password: string;
+            /**
+             * Phone
+             * @example +91 90000 00077
+             */
+            phone: string;
+            role: components["schemas"]["UserRole"];
+        };
         /** UserOut */
         UserOut: {
             /** Email */
@@ -1541,6 +2030,23 @@ export interface components {
          * @enum {string}
          */
         UserRole: "volunteer" | "coordinator" | "camp_manager" | "admin";
+        /**
+         * UserUpdate
+         * @description Send only what changes. `organization_id` and `camp_id` may be null to clear them.
+         */
+        UserUpdate: {
+            /** Camp Id */
+            camp_id?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Name */
+            name?: string | null;
+            /** Organization Id */
+            organization_id?: string | null;
+            /** Password */
+            password?: string | null;
+            role?: components["schemas"]["UserRole"] | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -1605,6 +2111,41 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    audit_log_api_v1_admin_audit_get: {
+        parameters: {
+            query?: {
+                entity_type?: string | null;
+                entity_id?: string | null;
+                actor_id?: string | null;
+                action?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_failed_api_v1_admin_failed_messages_get: {
         parameters: {
             query?: {
@@ -1654,6 +2195,197 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Requeued"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_organizations_api_v1_admin_organizations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organization"][];
+                };
+            };
+        };
+    };
+    create_organization_api_v1_admin_organizations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organization"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_organization_api_v1_admin_organizations__organization_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organization"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_users_api_v1_admin_users_get: {
+        parameters: {
+            query?: {
+                /** @description Name, phone or email */
+                q?: string | null;
+                role?: components["schemas"]["UserRole"] | null;
+                is_active?: boolean | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUser"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_user_api_v1_admin_users_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUser"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_user_api_v1_admin_users__user_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUser"];
                 };
             };
             /** @description Validation Error */
@@ -1837,6 +2569,160 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CampOut"][];
+                };
+            };
+        };
+    };
+    mine_api_v1_camps_mine_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampDetail"];
+                };
+            };
+        };
+    };
+    nearest_api_v1_camps_nearest_get: {
+        parameters: {
+            query: {
+                lat: number;
+                lng: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NearbyCamp"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_camp_api_v1_camps__camp_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                camp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_camp_api_v1_camps__camp_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                camp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_inventory_api_v1_camps__camp_id__inventory_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                camp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InventoryPut"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2067,6 +2953,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_api_v1_public_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicStatus"];
                 };
             };
         };

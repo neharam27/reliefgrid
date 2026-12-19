@@ -3,9 +3,13 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { refreshSession } from '@/features/auth/session'
 import { useAuth } from '@/features/auth/store'
-import type { Counters, HelpRequest, Stats } from '@/lib/api/types'
+import i18n from '@/lib/i18n'
+import type { Camp, Counters, HelpRequest, Stats } from '@/lib/api/types'
 import { LiveSocket, type LiveEvent } from '@/lib/ws'
 import { remember, upsert } from './board'
+import { campAlerts, newlyLow } from './campAlerts'
+import { supplyName } from '@/features/camps/supplies'
+import { notify } from './toast'
 import { keys } from './queries'
 import { useSimulator } from './simulator'
 import { useDashboard } from './state'
@@ -18,6 +22,23 @@ export function applyEvent(client: QueryClient, event: LiveEvent): void {
     )
   } else if (event.type === 'pipeline.step') {
     useSimulator.getState().recordStep(event)
+  } else if (event.type === 'camp.updated') {
+    const camp = event.data as Camp
+    const before = client.getQueryData<Camp[]>(keys.camps)?.find((c) => c.id === camp.id)
+    client.setQueryData<Camp[]>(keys.camps, (camps) =>
+      camps?.map((c) => (c.id === camp.id ? camp : c)),
+    )
+    if (before) {
+      for (const alert of campAlerts(before, camp)) {
+        notify(
+          i18n.t(`camps.alert.${alert}`, {
+            name: camp.name,
+            items: newlyLow(before, camp).map(supplyName).join(', '),
+          }),
+          alert === 'closed' ? 'info' : 'error',
+        )
+      }
+    }
   } else if (event.type === 'intake.failed') {
     void client.invalidateQueries({ queryKey: keys.stats })
   } else if (event.type.startsWith('request.')) {

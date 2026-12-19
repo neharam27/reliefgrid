@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { db, type OutboxItem } from '@/lib/db'
 import { STATUS_LABEL } from '@/lib/domain'
@@ -6,6 +7,7 @@ import { useOutbox } from './useLive'
 
 /** One red banner per task whose changes the server refused, until it is dismissed. */
 export function RejectedBanners() {
+  const { t } = useTranslation()
   const refused = (useOutbox() ?? []).filter((item) => item.state === 'rejected')
   const byTask = new Map<string, OutboxItem[]>()
   for (const item of refused) {
@@ -22,19 +24,21 @@ export function RejectedBanners() {
       >
         <p className="flex-1">
           <span className="font-semibold text-danger-ink">
-            {items.length === 1
-              ? `${last.note_only ? 'Your note' : `“${STATUS_LABEL[last.new_status]}”`} was not applied`
-              : `${items.length} changes were not applied`}
+            {items.length > 1
+              ? t('sync.manyNotApplied', { count: items.length })
+              : last.note_only
+                ? t('sync.noteNotApplied')
+                : t('sync.statusNotApplied', { status: STATUS_LABEL[last.new_status] })}
           </span>{' '}
-          for{' '}
+          {t('sync.for')}{' '}
           <Link className="underline" to={`/volunteer/tasks/${requestId}`}>
             {last.label}
           </Link>
-          . Server says: {last.reason}
+          . {t('sync.serverSays')} {last.reason}
         </p>
         <button
           type="button"
-          aria-label="Dismiss"
+          aria-label={t('common.dismiss')}
           className="-mr-2 flex size-11 items-center justify-center"
           onClick={() => void db.outbox.bulkDelete(items.map((item) => item.id))}
         >

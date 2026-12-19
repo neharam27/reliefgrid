@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI
 
 from app import health
+from app.admin import routes as admin_user_routes
 from app.auth import routes as auth_routes
 from app.camps import routes as camp_routes
 from app.config import Settings, get_settings
@@ -55,6 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(intake_routes.router)
     api.include_router(request_routes.router)
     api.include_router(admin_routes.router)
+    api.include_router(admin_user_routes.router)
     api.include_router(camp_routes.router)
     api.include_router(volunteer_routes.router)
     api.include_router(volunteer_me.router)

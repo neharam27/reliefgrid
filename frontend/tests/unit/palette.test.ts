@@ -27,8 +27,9 @@ describe('palette matching', () => {
 
 describe('supply names', () => {
   it('turns inventory keys into words', () => {
-    expect(supplyName('water_litres')).toBe('water')
-    expect(supplyName('baby_food')).toBe('baby food')
-    expect(supplyName('blankets')).toBe('blankets')
+    expect(supplyName('water_litres')).toBe('Drinking water (litres)')
+    expect(supplyName('blankets')).toBe('Blankets')
+    // An item nobody has given a name still reads as words.
+    expect(supplyName('baby_food')).toBe('Baby food')
   })
 })

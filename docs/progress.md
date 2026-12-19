@@ -214,3 +214,54 @@ Not done: tried only in Edge imitating a Pixel 7, never on a real phone or in Sa
 Background Sync was triggered by the test tool, not by a returning signal; the Lighthouse
 performance and accessibility targets for `/volunteer` have not been measured; the Docker frontend
 is still the development server, so offline mode needs `dev.ps1 pwa`.
+
+## Phase 6: camps, public status, languages, admin and polish (2026-12-19)
+
+Built:
+
+- **Camps.** Camp managers change their own camp (`PATCH /camps/{id}`: people in, a change in
+  people, beds, open or closed), keep its stock (`PUT /camps/{id}/inventory`) and see it on `/camp`,
+  a phone screen with a large stepper that repeats while held. `GET /camps/nearest`, `camp.updated`
+  events and low-stock detection. Coordinators get a camps tab with "full", "low stock" and "has
+  space" filters, and a toast when a camp passes 85%, fills up, goes over its beds, runs low on an
+  item or closes. See ADR-021.
+- **Public status** (`/status`, `GET /public/status`): totals, requests by area as circles at
+  neighbourhood centres, and each camp as space available, nearly full or full. A test walks the
+  JSON for any phone, name, description, coordinates finer than an area or id. See ADR-022.
+- **Languages.** Every screen is in English and Tamil, with a toggle, a Tamil font and `Intl` dates
+  and numbers. See ADR-020 and [docs/i18n.md](i18n.md).
+- **Admin** (`/admin`): create, change and switch off users (role, organisation, camp, password
+  reset), organisations, failed messages with retry, and a searchable audit log.
+- **Landing page** (`/`) with live counters from the public status, the pipeline as an animation and
+  one-click demo sign-ins; a **skip link**, focus rings, polite live regions for the ticker and the
+  offline banner.
+
+Found by checking after the tests passed, and fixed:
+
+- The accessibility checks found real problems on first run: the tracking page's upcoming steps
+  were too faint (contrast 3.5:1), every map marker was a focusable "Map marker" button wrapped
+  around the real button, the command palette button's name did not start with its visible text,
+  the key figures strip scrolled with no way to reach it by keyboard, and the status donut was an
+  unnamed image that could take focus.
+- The offline banner is now a polite status, not an alert, which the offline test had to follow.
+- The public status map did not show the northern and southern areas on a narrow screen; it now
+  frames all of them.
+- The coordinator's tabs were wider than their panel in Tamil.
+- The service worker's type check pulled in the page's language code through a type import.
+- A stale ORM read returned the old stock after an update.
+
+Checked: 708 backend tests, 161 frontend unit tests, lint and types, and 22 browser tests on a
+stack built from nothing (19 desktop and mobile, 3 offline), including the gate: a camp manager's
+count appearing on a coordinator's screen, and axe on every main screen with no serious or
+critical violation. Also looked at by eye in Tamil: landing, status, camp manager, coordinator
+camps tab and the volunteer screen, at desktop and phone width.
+
+Not done:
+
+- The Tamil was written by the AI assistant. No Tamil speaker has read it.
+- Accessibility is machine-checked only: no keyboard-only or screen-reader walkthrough, axe ran in
+  English except the landing page, and the light theme of the control room was not checked.
+- Server error sentences stay English in Tamil mode except for eleven common ones.
+- Tried only in Edge (imitating a Pixel 7 for the phone views); not on a real phone, Safari or
+  Firefox. Lighthouse scores have not been measured.
+- The public map shows circles, not area shapes, because the project has no area polygons.

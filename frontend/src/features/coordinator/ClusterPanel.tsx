@@ -1,6 +1,8 @@
 import { Check, GitMerge, Undo2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Layer, Marker, Source } from 'react-map-gl/maplibre'
+import { useTranslation } from 'react-i18next'
+import { Layer, Source } from 'react-map-gl/maplibre'
+import { MapMarker as Marker } from '@/components/map/MapMarker'
 import { useTheme } from '@/app/theme'
 import { TimeAgo } from '@/components/feedback'
 import { MapView } from '@/components/map/MapView'
@@ -23,6 +25,7 @@ const located = (m: ClusterMember): m is ClusterMember & { lat: number; lng: num
   m.lat != null && m.lng != null
 
 function Dot({ member, picked }: { member: ClusterMember; picked: boolean }) {
+  const { t } = useTranslation()
   const merged = member.status === 'merged'
   return (
     <span
@@ -32,13 +35,14 @@ function Dot({ member, picked }: { member: ClusterMember; picked: boolean }) {
         merged && 'bg-dim opacity-70',
         picked && 'ring-2 ring-accent ring-offset-1',
       )}
-      title={member.summary_en ?? member.area ?? 'Report'}
+      title={member.summary_en ?? member.area ?? t('cluster.report')}
     />
   )
 }
 
 /** Duplicate reports about one incident: where they are, how alike, and what to do with them. */
 export function ClusterPanel({ request }: { request: RequestDetail }) {
+  const { t } = useTranslation()
   const theme = useTheme('coord')
   const decide = useDecision()
   const [picked, setPicked] = useState<Set<string>>(new Set())
@@ -63,9 +67,9 @@ export function ClusterPanel({ request }: { request: RequestDetail }) {
         await decide.mutateAsync({ kind: 'merge', id, clusterId })
       }
       setPicked(new Set())
-      notify(ids.length === 1 ? 'Merged into the primary report.' : `Merged ${ids.length} reports.`)
+      notify(t('cluster.merged', { count: ids.length }))
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Could not merge.', 'error')
+      notify(error instanceof Error ? error.message : t('cluster.mergeFailed'), 'error')
     }
   }
   const separate = (member: ClusterMember) =>
@@ -78,20 +82,22 @@ export function ClusterPanel({ request }: { request: RequestDetail }) {
             next.delete(member.id)
             return next
           })
-          notify('Taken out of the cluster.')
+          notify(t('cluster.separated'))
         },
         onError: (error) => notify(error.message, 'error'),
       },
     )
 
   return (
-    <section aria-label="Duplicate reports" data-testid="cluster-panel" className="space-y-2">
-      <h3 className="text-xs font-medium text-dim">{members.length} reports about this incident</h3>
+    <section aria-label={t('cluster.title')} data-testid="cluster-panel" className="space-y-2">
+      <h3 className="text-xs font-medium text-dim">
+        {t('cluster.heading', { count: members.length })}
+      </h3>
 
       {centre && (
         <div
           className="h-48 overflow-hidden rounded-panel border border-line"
-          aria-label={`Map of the reports, with a ${DUPLICATE_RADIUS_M} metre circle`}
+          aria-label={t('cluster.map', { metres: DUPLICATE_RADIUS_M })}
         >
           <MapView
             theme={theme}
@@ -141,28 +147,34 @@ export function ClusterPanel({ request }: { request: RequestDetail }) {
                   className="mt-0.5 size-4 accent-[var(--accent)]"
                   checked={picked.has(m.id)}
                   onChange={() => toggle(m.id)}
-                  aria-label={`Select the report from ${m.area ?? 'an unknown area'}`}
+                  aria-label={t('cluster.select', { place: m.area ?? t('cluster.unknownArea') })}
                 />
               ) : (
                 <span className="mt-0.5 size-4 shrink-0" aria-hidden />
               )}
               <div className="min-w-0 flex-1">
                 <p className="font-medium">
-                  {m.is_primary ? 'Primary' : 'Duplicate'}
-                  {m.id === request.id && <span className="text-dim"> · this one</span>}
+                  {m.is_primary ? t('cluster.primary') : t('cluster.duplicate')}
+                  {m.id === request.id && (
+                    <span className="text-dim"> · {t('cluster.thisOne')}</span>
+                  )}
                 </p>
-                <p className="line-clamp-2 text-dim">{m.summary_en ?? m.area ?? 'No summary'}</p>
+                <p className="line-clamp-2 text-dim">
+                  {m.summary_en ?? m.area ?? t('cluster.noSummary')}
+                </p>
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-dim">
                   <StatusPill status={m.status} />
                   {!m.is_primary && (
                     <>
-                      <span className="num" title="How alike its summary is to the primary's">
-                        {similarityPercent(m.similarity)} alike
+                      <span className="num" title={t('cluster.alikeHint')}>
+                        {t('cluster.alike', { percent: similarityPercent(m.similarity) })}
                       </span>
                       <span className="num">{timeDelta(primary.created_at, m.created_at)}</span>
                     </>
                   )}
-                  {m.people_count != null && <span>{m.people_count} people</span>}
+                  {m.people_count != null && (
+                    <span>{t('ticker.people', { count: m.people_count })}</span>
+                  )}
                   {(m.vulnerable ?? []).map((v) => (
                     <span key={v}>{VULNERABLE[v] ?? v}</span>
                   ))}
@@ -175,10 +187,12 @@ export function ClusterPanel({ request }: { request: RequestDetail }) {
                   size="sm"
                   onClick={() => separate(m)}
                   disabled={decide.isPending}
-                  aria-label={`Not a duplicate: the report from ${m.area ?? 'an unknown area'}`}
+                  aria-label={t('cluster.notDuplicateOf', {
+                    place: m.area ?? t('cluster.unknownArea'),
+                  })}
                 >
                   <Undo2 aria-hidden className="size-3.5" />
-                  Not a duplicate
+                  {t('cluster.notDuplicate')}
                 </Button>
               )}
             </div>
@@ -194,7 +208,7 @@ export function ClusterPanel({ request }: { request: RequestDetail }) {
             onClick={() => void mergeAll([...picked])}
           >
             <GitMerge aria-hidden className="size-3.5" />
-            Merge selected ({picked.size})
+            {t('cluster.mergeSelected', { count: picked.size })}
           </Button>
           <Button
             size="sm"
@@ -203,15 +217,13 @@ export function ClusterPanel({ request }: { request: RequestDetail }) {
             onClick={() => void mergeAll(mergeable.map((m) => m.id))}
           >
             <Check aria-hidden className="size-3.5" />
-            Merge all ({mergeable.length})
+            {t('cluster.mergeAll', { count: mergeable.length })}
           </Button>
         </div>
       ) : (
-        <p className="text-xs text-dim">Nothing left to merge.</p>
+        <p className="text-xs text-dim">{t('cluster.nothingLeft')}</p>
       )}
-      <p className="text-xs text-dim">
-        Merging keeps the larger head count and every vulnerable group on the primary report.
-      </p>
+      <p className="text-xs text-dim">{t('cluster.mergeNote')}</p>
     </section>
   )
 }

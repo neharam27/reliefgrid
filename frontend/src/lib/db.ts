@@ -1,7 +1,9 @@
 /** What the volunteer's phone keeps: their tasks, and what they did that is not sent yet. */
 import Dexie, { type Table } from 'dexie'
 import type { Camp, HelpRequest, Me } from '@/lib/api/types'
-import type { Status } from '@/lib/domain'
+
+// Not from `domain`, which reads the page's language: the service worker has no page.
+type Status = HelpRequest['status']
 
 export type OutboxState = 'pending' | 'sending' | 'applied' | 'duplicate' | 'rejected'
 

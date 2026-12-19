@@ -52,7 +52,7 @@ export const useAuth = create<AuthState>()((set) => {
 
 export const HOME_FOR: Record<Role, string> = {
   coordinator: '/coord',
-  admin: '/coord',
+  admin: '/admin',
   volunteer: '/volunteer',
   camp_manager: '/camp',
 }

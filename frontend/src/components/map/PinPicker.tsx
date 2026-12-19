@@ -1,6 +1,8 @@
 import { LocateFixed } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { Marker, type MapRef } from 'react-map-gl/maplibre'
+import { useTranslation } from 'react-i18next'
+import { type MapRef } from 'react-map-gl/maplibre'
+import { MapMarker as Marker } from './MapMarker'
 import { Button } from '@/components/ui/button'
 import { CHENNAI, MapView } from './MapView'
 
@@ -19,19 +21,20 @@ export function PinPicker({
   onChange: (pin: Pin) => void
   height?: number
 }) {
+  const { t } = useTranslation()
   const map = useRef<MapRef>(null)
   const [note, setNote] = useState<string | null>(null)
 
   const locate = () => {
-    if (!navigator.geolocation) return setNote('This device cannot share its location.')
-    setNote('Finding you…')
+    if (!navigator.geolocation) return setNote(t('pin.unsupported'))
+    setNote(t('pin.finding'))
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         setNote(null)
         onChange({ lat: coords.latitude, lng: coords.longitude })
         map.current?.flyTo({ center: [coords.longitude, coords.latitude], zoom: 15 })
       },
-      () => setNote('Could not get your location. Tap the map to place the pin instead.'),
+      () => setNote(t('pin.failed')),
       { enableHighAccuracy: true, timeout: 10_000 },
     )
   }
@@ -59,7 +62,7 @@ export function PinPicker({
       </div>
       <Button variant="outline" size="sm" onClick={locate}>
         <LocateFixed aria-hidden className="size-4" />
-        Use my location
+        {t('pin.useMine')}
       </Button>
       {note && (
         <p role="status" className="text-sm text-dim">

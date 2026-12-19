@@ -1,5 +1,6 @@
 import { ArrowLeft, Camera, Navigation, Phone } from 'lucide-react'
 import { useState, type ChangeEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { EmptyState, Loading, useOnline } from '@/components/feedback'
 import { Button } from '@/components/ui/button'
@@ -24,11 +25,11 @@ const NEXT: Partial<Record<Status, Status>> = {
 }
 
 const SYNC_STATE: Record<OutboxItem['state'], string> = {
-  pending: 'Waiting to sync',
-  sending: 'Sending',
-  applied: 'Synced',
-  duplicate: 'Synced',
-  rejected: 'Not applied',
+  pending: 'task.sync.pending',
+  sending: 'sync.sending',
+  applied: 'sync.synced',
+  duplicate: 'sync.synced',
+  rejected: 'mine.notApplied',
 }
 
 export function Component() {
@@ -38,6 +39,7 @@ export function Component() {
 }
 
 function TaskDetail({ id }: { id: string }) {
+  const { t } = useTranslation()
   const user = useVolunteer()
   const here = usePosition()
   const online = useOnline()
@@ -55,11 +57,11 @@ function TaskDetail({ id }: { id: string }) {
   if (task === undefined) return <Loading />
   if (task === null) {
     return (
-      <EmptyState title="This task is not on your phone">
+      <EmptyState title={t('task.notOnPhone')}>
         {/* Claiming can fail because someone else got there, which also removes the task. */}
         {problem && <span className="block text-danger-ink">{problem}</span>}
         <Link className="text-accent underline" to="/volunteer">
-          Back to nearby tasks
+          {t('task.backToNearby')}
         </Link>
       </EmptyState>
     )
@@ -77,7 +79,7 @@ function TaskDetail({ id }: { id: string }) {
       setNote('')
       setPhoto(null)
     } catch {
-      setProblem('Could not save this on your phone. Free some space and try again.')
+      setProblem(t('task.saveFailed'))
     }
   }
 
@@ -87,7 +89,7 @@ function TaskDetail({ id }: { id: string }) {
     try {
       await claim(task)
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'Could not claim this task.')
+      setProblem(error instanceof Error ? error.message : t('task.claimFailed'))
     } finally {
       setClaiming(false)
     }
@@ -101,7 +103,7 @@ function TaskDetail({ id }: { id: string }) {
     try {
       setPhoto(await compressPhoto(file))
     } catch {
-      setProblem('This photo could not be read.')
+      setProblem(t('task.photoFailed'))
     }
   }
 
@@ -109,7 +111,7 @@ function TaskDetail({ id }: { id: string }) {
     <div className="h-full space-y-3 overflow-y-auto p-4">
       <Link to="/volunteer" className="inline-flex min-h-11 items-center gap-1 text-sm text-accent">
         <ArrowLeft aria-hidden className="size-4" />
-        Nearby
+        {t('volunteer.nearby')}
       </Link>
 
       <div className="flex items-center gap-2">
@@ -127,17 +129,17 @@ function TaskDetail({ id }: { id: string }) {
       )}
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        <dt className="text-dim">Where</dt>
-        <dd>{task.location_text || task.area || 'Not said'}</dd>
+        <dt className="text-dim">{t('task.where')}</dt>
+        <dd>{task.location_text || task.area || t('task.notSaid')}</dd>
         {task.people_count != null && (
           <>
-            <dt className="text-dim">People</dt>
+            <dt className="text-dim">{t('task.peopleLabel')}</dt>
             <dd>{task.people_count}</dd>
           </>
         )}
         {task.water_level && (
           <>
-            <dt className="text-dim">Water</dt>
+            <dt className="text-dim">{t('task.waterLabel')}</dt>
             <dd>{WATER_LEVEL[task.water_level] ?? task.water_level}</dd>
           </>
         )}
@@ -152,7 +154,7 @@ function TaskDetail({ id }: { id: string }) {
           <Button asChild variant="outline" size="lg">
             <a href={`tel:${task.contact_phone}`}>
               <Phone aria-hidden className="size-5" />
-              Call
+              {t('task.call')}
             </a>
           </Button>
         )}
@@ -160,7 +162,7 @@ function TaskDetail({ id }: { id: string }) {
           <Button asChild variant="outline" size="lg">
             <a href={`geo:${at.lat},${at.lng}?q=${at.lat},${at.lng}`}>
               <Navigation aria-hidden className="size-5" />
-              Directions
+              {t('task.directions')}
             </a>
           </Button>
         )}
@@ -180,24 +182,24 @@ function TaskDetail({ id }: { id: string }) {
             disabled={!online || claiming}
             onClick={() => void take()}
           >
-            Claim this task
+            {t('task.claim')}
           </Button>
-          {!online && <p className="text-sm text-dim">Claiming needs a connection.</p>}
+          {!online && <p className="text-sm text-dim">{t('task.claimNeedsConnection')}</p>}
         </>
       )}
 
       {next && (
         <SlideToAdvance
           key={next}
-          label={`Slide to mark ${STATUS_LABEL[next]}`}
+          label={t('task.slide', { status: STATUS_LABEL[next] })}
           onDone={() => void save(next)}
         />
       )}
 
       {mine && (
-        <section aria-label="Note and photo" className="space-y-2">
+        <section aria-label={t('task.noteAndPhoto')} className="space-y-2">
           <label className="block text-sm font-medium" htmlFor="note">
-            Note for the control room
+            {t('task.noteLabel')}
           </label>
           <textarea
             id="note"
@@ -210,7 +212,7 @@ function TaskDetail({ id }: { id: string }) {
           <div className="flex flex-wrap items-center gap-2">
             <label className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-control border border-line px-4 font-medium focus-within:outline-2 focus-within:outline-accent">
               <Camera aria-hidden className="size-5" />
-              {photo ? 'Change photo' : 'Add photo'}
+              {photo ? t('task.changePhoto') : t('task.addPhoto')}
               <input
                 type="file"
                 accept="image/*"
@@ -220,7 +222,9 @@ function TaskDetail({ id }: { id: string }) {
               />
             </label>
             {photo && (
-              <span className="num text-sm text-dim">{Math.ceil(photo.size / 1000)} KB</span>
+              <span className="num text-sm text-dim">
+                {t('task.kb', { n: Math.ceil(photo.size / 1000) })}
+              </span>
             )}
             <Button
               size="lg"
@@ -228,7 +232,7 @@ function TaskDetail({ id }: { id: string }) {
               disabled={!note.trim() && !photo}
               onClick={() => void save()}
             >
-              Save note
+              {t('task.saveNote')}
             </Button>
           </div>
         </section>
@@ -241,21 +245,19 @@ function TaskDetail({ id }: { id: string }) {
               variant="danger"
               size="lg"
               onClick={() =>
-                window.confirm('Mark these people as unreachable?') && void save('unreachable')
+                window.confirm(t('task.confirmUnreachable')) && void save('unreachable')
               }
             >
-              Can’t reach them
+              {t('task.cantReach')}
             </Button>
           )}
           {task.status !== 'on_site' && (
             <Button
               variant="outline"
               size="lg"
-              onClick={() =>
-                window.confirm('Give this task back for someone else?') && void save('open')
-              }
+              onClick={() => window.confirm(t('task.confirmRelease')) && void save('open')}
             >
-              Release task
+              {t('task.release')}
             </Button>
           )}
         </div>
@@ -264,18 +266,18 @@ function TaskDetail({ id }: { id: string }) {
       <CampCard from={at ?? here} />
 
       {changes && changes.length > 0 && (
-        <section aria-label="Your updates">
-          <h2 className="mb-1 text-xs font-medium text-dim">Your updates</h2>
+        <section aria-label={t('task.yourUpdates')}>
+          <h2 className="mb-1 text-xs font-medium text-dim">{t('task.yourUpdates')}</h2>
           <ol className="space-y-1 border-l border-line pl-3 text-sm">
             {changes.map((change) => (
               <li key={change.id} data-testid="my-update">
                 <span className="font-medium">
-                  {change.note_only ? 'Note' : STATUS_LABEL[change.new_status]}
+                  {change.note_only ? t('task.note') : STATUS_LABEL[change.new_status]}
                 </span>
                 {change.note && ` · ${change.note}`}
                 <span className="text-dim">
                   {' '}
-                  · {formatDateTime(change.client_time)} · {SYNC_STATE[change.state]}
+                  · {formatDateTime(change.client_time)} · {t(SYNC_STATE[change.state])}
                 </span>
               </li>
             ))}

@@ -1,4 +1,5 @@
 import { Users } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { TimeAgo } from '@/components/feedback'
 import { NeedIcons, StatusPill, UrgencyBadge, VulnerableChips } from '@/components/urgency'
 import { cn } from '@/lib/cn'
@@ -16,6 +17,7 @@ export function RequestRow({
   onSelect: (id: string) => void
   onHover?: (id: string | null) => void
 }) {
+  const { t } = useTranslation()
   return (
     <button
       data-testid="request-row"
@@ -36,7 +38,7 @@ export function RequestRow({
         <TimeAgo value={request.created_at} className="text-xs text-dim" />
       </span>
       <span className="mt-1 flex items-center gap-2 text-sm font-medium">
-        {request.area ?? 'Location unknown'}
+        {request.area ?? t('ticker.unknownPlace')}
         {request.people_count != null && (
           <span className="inline-flex items-center gap-1 text-xs font-normal text-dim">
             <Users aria-hidden className="size-3" />

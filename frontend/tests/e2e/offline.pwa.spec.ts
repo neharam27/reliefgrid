@@ -71,7 +71,7 @@ test('work done without a signal survives a reload and arrives exactly once', as
   await signIn(page, 'Volunteer with a boat')
   const id = await claimOne(page)
   const note = `Reached them, water at the door ${stamp()}`
-  const banner = page.getByRole('alert').filter({ hasText: 'offline' })
+  const banner = page.getByRole('status').filter({ hasText: 'offline' })
   const status = page.getByTestId('task-status')
 
   await context.setOffline(true)

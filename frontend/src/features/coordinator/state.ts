@@ -6,14 +6,8 @@ import type { ConnectionState } from '@/lib/ws'
 
 export const TICKER_LENGTH = 30
 
-export const LAYERS = {
-  requests: 'Requests',
-  duplicates: 'Duplicate reports linked',
-  heatmap: 'Heat map of open need',
-  camps: 'Relief camps',
-  volunteers: 'Volunteers',
-} as const
-export type Layer = keyof typeof LAYERS
+export const LAYERS = ['requests', 'duplicates', 'heatmap', 'camps', 'volunteers'] as const
+export type Layer = (typeof LAYERS)[number]
 
 export type Tab = 'requests' | 'review' | 'camps' | 'stats'
 

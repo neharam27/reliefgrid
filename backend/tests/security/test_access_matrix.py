@@ -29,6 +29,8 @@ PUBLIC_ROUTES = {
     # Needed before anyone signs in. No personal data.
     ("GET", "/api/v1/public/config"),
     ("GET", "/api/v1/public/places"),
+    # Counts and camp availability only; tests/integration/test_public_status.py checks that.
+    ("GET", "/api/v1/public/status"),
 }
 
 

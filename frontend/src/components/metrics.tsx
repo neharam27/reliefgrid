@@ -1,12 +1,15 @@
 import { animate, useReducedMotion } from 'framer-motion'
 import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
+import { formatNumber } from '@/lib/format'
 
 /** Below this an extraction is not trusted; above the second it is. */
 export const CONFIDENCE_LOW = 0.6
 export const CONFIDENCE_HIGH = 0.8
 
 export function ConfidenceBar({ label, value }: { label: string; value: number | null }) {
+  const { t } = useTranslation()
   const level =
     value == null
       ? 'none'
@@ -21,7 +24,7 @@ export function ConfidenceBar({ label, value }: { label: string; value: number |
     <div className="space-y-1" data-level={level}>
       <div className="flex justify-between text-xs">
         <span className="text-dim">{label}</span>
-        <span className="num">{value == null ? 'not assessed' : `${percent}%`}</span>
+        <span className="num">{value == null ? t('metrics.notAssessed') : `${percent}%`}</span>
       </div>
       <div
         role="meter"
@@ -87,7 +90,7 @@ export function Sparkline({ points, label }: { points: number[]; label: string }
   )
 }
 
-const whole = (n: number) => Math.round(n).toLocaleString('en-IN')
+const whole = (n: number) => formatNumber(Math.round(n))
 
 export function KpiCard({
   label,
@@ -102,13 +105,14 @@ export function KpiCard({
   trend?: number[]
   hint?: string
 }) {
+  const { t } = useTranslation()
   return (
     <div className="glass flex min-w-24 flex-1 flex-col px-2.5 py-1.5" title={hint}>
       <p className="text-[11px] leading-tight tracking-wide text-dim uppercase">{label}</p>
       <p className="num mt-auto text-xl leading-tight font-semibold">
         {value == null ? '–' : <CountUp value={value} format={format} />}
       </p>
-      {trend && <Sparkline points={trend} label={`${label}, recent trend`} />}
+      {trend && <Sparkline points={trend} label={t('metrics.recentTrend', { label })} />}
     </div>
   )
 }

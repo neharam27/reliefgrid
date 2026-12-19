@@ -1,5 +1,6 @@
 import { Download } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { MAP_STYLES } from '@/components/map/MapView'
 import type { Point } from '@/lib/geo'
@@ -17,6 +18,7 @@ type State =
   | { step: 'finished'; message: string }
 
 export function DownloadArea({ here }: { here: Point | null }) {
+  const { t } = useTranslation()
   const [state, setState] = useState<State>({ step: 'idle' })
 
   const start = async () => {
@@ -24,7 +26,7 @@ export function DownloadArea({ here }: { here: Point | null }) {
     if (!navigator.serviceWorker?.controller) {
       setState({
         step: 'finished',
-        message: 'Offline maps need the built app. Reload it once and try again.',
+        message: t('download.needsBuiltApp'),
       })
       return
     }
@@ -40,13 +42,13 @@ export function DownloadArea({ here }: { here: Point | null }) {
         step: 'finished',
         message:
           urls.length === 0
-            ? 'This map has nothing to download.'
+            ? t('download.nothing')
             : failed
-              ? `Saved ${urls.length - failed} of ${urls.length} map files. Try again for the rest.`
-              : 'The map within 5 km is saved for 7 days.',
+              ? t('download.partial', { saved: urls.length - failed, total: urls.length })
+              : t('download.saved'),
       })
     } catch {
-      setState({ step: 'finished', message: 'Could not download the map. Check your connection.' })
+      setState({ step: 'finished', message: t('download.failed') })
     }
   }
 
@@ -60,18 +62,18 @@ export function DownloadArea({ here }: { here: Point | null }) {
         onClick={() => void start()}
       >
         <Download aria-hidden className="size-5" />
-        Download my area for offline
+        {t('download.button')}
       </Button>
       {state.step === 'working' && (
         <div>
           <progress
             className="h-2 w-full"
-            aria-label="Downloading the map"
+            aria-label={t('download.working')}
             value={state.done}
             max={state.total || 1}
           />
           <p className="num text-xs text-dim">
-            {state.done} of {state.total || '…'}
+            {t('download.progress', { done: state.done, total: state.total || '…' })}
           </p>
         </div>
       )}

@@ -1,6 +1,6 @@
+import { useTranslation } from 'react-i18next'
 import { createBrowserRouter, Link, type RouteObject } from 'react-router'
 import { EmptyState, ErrorState, Loading } from '@/components/feedback'
-import { NotBuilt } from '@/features/landing/NotBuiltPage'
 import { RequireRole } from './guards'
 import { Root } from './Root'
 
@@ -52,26 +52,50 @@ export const routes: RouteObject[] = [
           { path: 'tasks/:id', lazy: () => import('@/features/volunteer/task-detail/TaskPage') },
         ],
       },
+      { path: '/status', lazy: () => import('@/features/status/StatusPage') },
       {
         path: '/camp',
-        element: (
-          <RequireRole roles={['camp_manager']}>
-            <NotBuilt screen="camp manager" />
-          </RequireRole>
-        ),
+        lazy: async () => {
+          const { Component } = await import('@/features/camps/CampPage')
+          return {
+            element: (
+              <RequireRole roles={['camp_manager']}>
+                <Component />
+              </RequireRole>
+            ),
+          }
+        },
+      },
+      {
+        path: '/admin',
+        lazy: async () => {
+          const { Component } = await import('@/features/admin/AdminPage')
+          return {
+            element: (
+              <RequireRole roles={['admin']}>
+                <Component />
+              </RequireRole>
+            ),
+          }
+        },
       },
       {
         path: '*',
-        element: (
-          <EmptyState title="No such page">
-            <Link className="text-accent underline" to="/">
-              Go to the start
-            </Link>
-          </EmptyState>
-        ),
+        element: <NotFound />,
       },
     ],
   },
 ]
+
+function NotFound() {
+  const { t } = useTranslation()
+  return (
+    <EmptyState title={t('guard.noPage')}>
+      <Link className="text-accent underline" to="/">
+        {t('guard.goStart')}
+      </Link>
+    </EmptyState>
+  )
+}
 
 export const createRouter = () => createBrowserRouter(routes)

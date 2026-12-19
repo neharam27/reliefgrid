@@ -1,4 +1,5 @@
 import { Check, CloudOff, RefreshCw, TriangleAlert } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
 import { syncNow, useSyncState } from './sync'
 import { useOutbox } from './useLive'
@@ -6,6 +7,7 @@ import { useOnline } from '@/components/feedback'
 
 /** In the header: has everything I did reached the control room? Tap to try again. */
 export function SyncIndicator() {
+  const { t } = useTranslation()
   const items = useOutbox() ?? []
   const { busy, failed } = useSyncState()
   const online = useOnline()
@@ -13,16 +15,20 @@ export function SyncIndicator() {
   const refused = items.filter((i) => i.state === 'rejected').length
 
   const [Icon, label, tone] = !online
-    ? [CloudOff, waiting ? `${waiting} waiting` : 'Offline', 'text-medium-ink']
+    ? [
+        CloudOff,
+        waiting ? t('sync.waiting', { count: waiting }) : t('sync.offline'),
+        'text-medium-ink',
+      ]
     : busy && waiting
-      ? [RefreshCw, 'Sending', 'text-accent']
+      ? [RefreshCw, t('sync.sending'), 'text-accent']
       : waiting
-        ? [RefreshCw, `${waiting} waiting`, 'text-medium-ink']
+        ? [RefreshCw, t('sync.waiting', { count: waiting }), 'text-medium-ink']
         : refused
-          ? [TriangleAlert, `${refused} not applied`, 'text-danger-ink']
+          ? [TriangleAlert, t('sync.notApplied', { count: refused }), 'text-danger-ink']
           : failed
-            ? [CloudOff, 'Not reaching server', 'text-medium-ink']
-            : [Check, 'Synced', 'text-low-ink']
+            ? [CloudOff, t('sync.noServer'), 'text-medium-ink']
+            : [Check, t('sync.synced'), 'text-low-ink']
 
   return (
     <button

@@ -83,6 +83,14 @@ class InvalidTransitionError(ConflictError):
     title = "Not possible in the current status"
 
 
+class UnprocessableError(AppError):
+    """The request was understood, but this value is not allowed right now."""
+
+    status = 422
+    slug = "invalid-value"
+    title = "Value not allowed"
+
+
 class InvalidSignatureError(AppError):
     status = 401
     slug = "invalid-signature"

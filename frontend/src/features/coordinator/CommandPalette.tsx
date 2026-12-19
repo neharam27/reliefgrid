@@ -1,8 +1,9 @@
 import { Command } from 'cmdk'
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { HelpRequest } from '@/lib/api/types'
 import { URGENCY } from '@/lib/domain'
-import { LAYERS, useDashboard, type Layer, type Tab } from './state'
+import { LAYERS, useDashboard, type Tab } from './state'
 
 const MAX_REQUESTS = 120
 
@@ -36,6 +37,7 @@ export function CommandPalette({
   toggleTheme,
   showHelp,
 }: Props) {
+  const { t } = useTranslation()
   const { select, toggleLayer } = useDashboard()
   const recent = useMemo(
     () =>
@@ -51,41 +53,42 @@ export function CommandPalette({
     <Command.Dialog
       open={open}
       onOpenChange={(next) => !next && onClose()}
-      label="Command palette"
+      label={t('shortcuts.palette')}
       filter={matches}
       overlayClassName="fixed inset-0 z-40 bg-black/50"
       contentClassName="fixed top-[15%] left-1/2 z-50 w-[min(34rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-panel border border-line bg-elev text-ink shadow-2xl"
     >
       <Command.Input
-        placeholder="Type a command, or an area, id or words from a request"
+        placeholder={t('palette.placeholder')}
         className="w-full border-b border-line bg-transparent px-4 py-3 text-sm outline-none"
       />
       <Command.List className="max-h-80 overflow-y-auto p-2 text-sm">
-        <Command.Empty className="px-3 py-6 text-center text-dim">Nothing matches.</Command.Empty>
+        <Command.Empty className="px-3 py-6 text-center text-dim">
+          {t('palette.empty')}
+        </Command.Empty>
 
-        <Command.Group heading="Go to" className="text-xs text-dim [&_[cmdk-item]]:text-ink">
-          {(
-            [
-              ['requests', 'Requests'],
-              ['review', 'Review queue'],
-              ['camps', 'Camps'],
-              ['stats', 'Statistics'],
-            ] as const
-          ).map(([tab, label]) => (
+        <Command.Group
+          heading={t('palette.goTo')}
+          className="text-xs text-dim [&_[cmdk-item]]:text-ink"
+        >
+          {(['requests', 'review', 'camps', 'stats'] as const).map((tab) => (
             <Item key={tab} onSelect={run(() => setTab(tab))}>
-              {label}
+              {t(`palette.tab.${tab}`)}
             </Item>
           ))}
         </Command.Group>
 
-        <Command.Group heading="Show" className="text-xs text-dim [&_[cmdk-item]]:text-ink">
+        <Command.Group
+          heading={t('palette.show')}
+          className="text-xs text-dim [&_[cmdk-item]]:text-ink"
+        >
           <Item
             onSelect={run(() => {
               setTab('requests')
               setFilter({ status: '', urgency: 'critical' })
             })}
           >
-            Critical requests only
+            {t('palette.critical')}
           </Item>
           <Item
             onSelect={run(() => {
@@ -93,24 +96,30 @@ export function CommandPalette({
               setFilter({ status: 'open', urgency: '' })
             })}
           >
-            Open requests only
+            {t('palette.openOnly')}
           </Item>
           <Item onSelect={run(() => setFilter({ status: '', urgency: '', need: '', q: '' }))}>
-            Clear all filters
+            {t('palette.clear')}
           </Item>
-          {(Object.keys(LAYERS) as Layer[]).map((layer) => (
+          {LAYERS.map((layer) => (
             <Item key={layer} onSelect={run(() => toggleLayer(layer))}>
-              Toggle map layer: {LAYERS[layer]}
+              {t('palette.toggleLayer', { layer: t(`layers.${layer}`) })}
             </Item>
           ))}
         </Command.Group>
 
-        <Command.Group heading="Other" className="text-xs text-dim [&_[cmdk-item]]:text-ink">
-          <Item onSelect={run(toggleTheme)}>Switch between dark and light</Item>
-          <Item onSelect={run(showHelp)}>Keyboard shortcuts</Item>
+        <Command.Group
+          heading={t('palette.other')}
+          className="text-xs text-dim [&_[cmdk-item]]:text-ink"
+        >
+          <Item onSelect={run(toggleTheme)}>{t('palette.theme')}</Item>
+          <Item onSelect={run(showHelp)}>{t('shortcuts.title')}</Item>
         </Command.Group>
 
-        <Command.Group heading="Requests" className="text-xs text-dim [&_[cmdk-item]]:text-ink">
+        <Command.Group
+          heading={t('coord.tabs.requests')}
+          className="text-xs text-dim [&_[cmdk-item]]:text-ink"
+        >
           {recent.map((r) => (
             <Item
               key={r.id}
@@ -119,7 +128,7 @@ export function CommandPalette({
             >
               <span className="w-16 shrink-0 text-xs">{URGENCY[r.urgency].label}</span>
               <span className="truncate">
-                {r.area ?? 'Location unknown'} · {r.summary_en ?? r.description}
+                {r.area ?? t('ticker.unknownPlace')} · {r.summary_en ?? r.description}
               </span>
             </Item>
           ))}

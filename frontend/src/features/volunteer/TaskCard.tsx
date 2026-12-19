@@ -1,5 +1,6 @@
 import { Users } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { NeedIcons, StatusPill, UrgencyBadge, VulnerableChips } from '@/components/urgency'
 import type { HelpRequest } from '@/lib/api/types'
@@ -17,6 +18,7 @@ export function TaskCard({
   here: Point | null
   children?: ReactNode
 }) {
+  const { t } = useTranslation()
   const distance = distanceTo(here, task)
   return (
     <Link
@@ -39,7 +41,7 @@ export function TaskCard({
         {task.people_count != null && (
           <span className="inline-flex items-center gap-1 text-xs text-dim">
             <Users aria-hidden className="size-3.5" />
-            {task.people_count} <span className="sr-only">people</span>
+            {task.people_count} <span className="sr-only">{t('task.people')}</span>
           </span>
         )}
         <VulnerableChips groups={task.vulnerable} />

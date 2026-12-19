@@ -1,5 +1,6 @@
 /** Four charts, each one series or one whole, so a single colour or a short fixed palette. */
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Area,
   AreaChart,
@@ -18,12 +19,13 @@ import {
 import { ErrorState, Loading } from '@/components/feedback'
 import { Button } from '@/components/ui/button'
 import type { Stats } from '@/lib/api/types'
+import i18n, { currentLocale } from '@/lib/i18n'
 import { STATUS_LABEL } from '@/lib/domain'
 import { useStats } from './queries'
 
 const AXIS = { fontSize: 11, fill: 'var(--text-dim)' }
 const hourLabel = (iso: string) =>
-  new Intl.DateTimeFormat('en-IN', {
+  new Intl.DateTimeFormat(currentLocale(), {
     timeZone: 'Asia/Kolkata',
     hour: '2-digit',
     hour12: false,
@@ -34,12 +36,12 @@ export function statusGroups(by: Stats['by_status']) {
   const count = (...names: string[]) =>
     by.filter((b) => names.includes(b.label)).reduce((sum, b) => sum + b.count, 0)
   return [
-    { label: 'Needs review', count: count('needs_review') },
-    { label: 'Open', count: count('open') },
-    { label: 'In progress', count: count('claimed', 'en_route', 'on_site') },
-    { label: 'Resolved', count: count('resolved') },
-    { label: 'Unreachable', count: count('unreachable') },
-    { label: 'Rejected or merged', count: count('rejected', 'merged') },
+    { label: i18n.t('stats.groups.needs_review'), count: count('needs_review') },
+    { label: i18n.t('stats.groups.open'), count: count('open') },
+    { label: i18n.t('stats.groups.in_progress'), count: count('claimed', 'en_route', 'on_site') },
+    { label: i18n.t('stats.groups.resolved'), count: count('resolved') },
+    { label: i18n.t('stats.groups.unreachable'), count: count('unreachable') },
+    { label: i18n.t('stats.groups.closed'), count: count('rejected', 'merged') },
   ]
 }
 
@@ -54,6 +56,7 @@ function Card({
   table: { head: string[]; rows: (string | number)[][] }
   children: ReactNode
 }) {
+  const { t } = useTranslation()
   const [asTable, setAsTable] = useState(false)
   return (
     <section className="glass p-3" aria-label={title}>
@@ -68,7 +71,7 @@ function Card({
           onClick={() => setAsTable((v) => !v)}
           aria-pressed={asTable}
         >
-          {asTable ? 'Chart' : 'Table'}
+          {asTable ? t('stats.chart') : t('stats.table')}
         </Button>
       </div>
       {asTable ? (
@@ -117,8 +120,9 @@ const Tip = ({
   ) : null
 
 export function StatsTab() {
+  const { t } = useTranslation()
   const stats = useStats()
-  if (stats.isPending) return <Loading label="Loading statistics" />
+  if (stats.isPending) return <Loading label={t('stats.loading')} />
   if (stats.isError)
     return <ErrorState message={stats.error.message} onRetry={() => void stats.refetch()} />
   const data = stats.data
@@ -128,9 +132,12 @@ export function StatsTab() {
   return (
     <div className="h-full space-y-3 overflow-y-auto p-3">
       <Card
-        title="Requests per hour"
-        note="Last 24 hours, Chennai time"
-        table={{ head: ['Hour', 'Requests'], rows: hourly.map((h) => [h.hour, h.created]) }}
+        title={t('stats.perHour')}
+        note={t('stats.perHourNote')}
+        table={{
+          head: [t('stats.hour'), t('stats.requests')],
+          rows: hourly.map((h) => [h.hour, h.created]),
+        }}
       >
         <ResponsiveContainer width="100%" height={150}>
           <AreaChart data={hourly} margin={{ top: 6, right: 6, bottom: 0, left: -24 }}>
@@ -160,12 +167,16 @@ export function StatsTab() {
       </Card>
 
       <Card
-        title="Requests by status"
-        note="All requests"
-        table={{ head: ['Status', 'Requests'], rows: groups.map((g) => [g.label, g.count]) }}
+        title={t('stats.byStatus')}
+        note={t('stats.byStatusNote')}
+        table={{
+          head: [t('requests.status'), t('stats.requests')],
+          rows: groups.map((g) => [g.label, g.count]),
+        }}
       >
         <div className="flex items-center gap-3">
-          <div className="size-[130px] shrink-0">
+          {/* The list beside it and the table view say the same in words; inert also keeps the chart out of the tab order. */}
+          <div className="size-[130px] shrink-0" aria-hidden {...{ inert: '' }}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -203,10 +214,10 @@ export function StatsTab() {
       </Card>
 
       <Card
-        title="Time to claim"
-        note="How long requests wait for a volunteer"
+        title={t('stats.timeToClaim')}
+        note={t('stats.timeToClaimNote')}
         table={{
-          head: ['Wait', 'Requests'],
+          head: [t('stats.wait'), t('stats.requests')],
           rows: data.time_to_claim.map((b) => [b.label, b.count]),
         }}
       >
@@ -235,10 +246,10 @@ export function StatsTab() {
       </Card>
 
       <Card
-        title="Waiting by area"
-        note="Needs review or open, the busiest areas"
+        title={t('stats.byArea')}
+        note={t('stats.byAreaNote')}
         table={{
-          head: ['Area', 'Waiting', 'All'],
+          head: [t('stats.area'), t('stats.waiting'), t('stats.all')],
           rows: data.by_area.map((a) => [a.area, a.waiting, a.total]),
         }}
       >
@@ -271,7 +282,7 @@ export function StatsTab() {
         </ResponsiveContainer>
       </Card>
       <p className="text-xs text-dim">
-        {Object.keys(STATUS_LABEL).length} request states, shown in {groups.length} groups.
+        {t('stats.states', { states: Object.keys(STATUS_LABEL).length, groups: groups.length })}
       </p>
     </div>
   )

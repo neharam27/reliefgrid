@@ -1,0 +1,880 @@
+{
+  "common": {
+    "language": "Language",
+    "loading": "Loading",
+    "tryAgain": "Try again",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "back": "Back",
+    "add": "Add",
+    "search": "Search",
+    "none": "None",
+    "yes": "Yes",
+    "no": "No",
+    "all": "All",
+    "name": "Name",
+    "phone": "Phone",
+    "email": "Email",
+    "role": "Role",
+    "skipToContent": "Skip to content",
+    "dismiss": "Dismiss",
+    "saving": "Saving…"
+  },
+  "urgency": {
+    "critical": "Critical",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low"
+  },
+  "status": {
+    "needs_review": "Needs review",
+    "open": "Open",
+    "claimed": "Claimed",
+    "en_route": "En route",
+    "on_site": "On site",
+    "resolved": "Resolved",
+    "unreachable": "Unreachable",
+    "rejected": "Rejected",
+    "merged": "Merged"
+  },
+  "need": {
+    "rescue": "Rescue",
+    "food": "Food",
+    "water": "Water",
+    "medical": "Medical",
+    "shelter": "Shelter",
+    "evacuation": "Evacuation"
+  },
+  "vulnerable": {
+    "elderly": "Elderly",
+    "child": "Child",
+    "pregnant": "Pregnant",
+    "disabled": "Disabled"
+  },
+  "water": {
+    "none": "No water",
+    "ankle": "Ankle deep",
+    "knee": "Knee deep",
+    "waist": "Waist deep",
+    "chest": "Chest deep",
+    "above_head": "Above head"
+  },
+  "time": {
+    "justNow": "just now",
+    "secondsAgo": "{{n}}s ago",
+    "minutesAgo": "{{n}}m ago",
+    "hoursAgo": "{{n}}h ago",
+    "daysAgo": "{{n}}d ago",
+    "seconds": "{{n}}s",
+    "minutes": "{{n}}m",
+    "hours": "{{n}}h"
+  },
+  "unit": {
+    "metres": "{{n}} m",
+    "kilometres": "{{n}} km"
+  },
+  "connection": {
+    "live": "Live",
+    "connecting": "Reconnecting",
+    "offline": "Offline"
+  },
+  "offline": {
+    "banner": "You are offline. Nothing can be sent until the connection returns."
+  },
+  "metrics": {
+    "notAssessed": "not assessed",
+    "recentTrend": "{{label}}, recent trend"
+  },
+  "pin": {
+    "unsupported": "This device cannot share its location.",
+    "finding": "Finding you…",
+    "failed": "Could not get your location. Tap the map to place the pin instead.",
+    "useMine": "Use my location"
+  },
+  "errors": {
+    "network": "Could not reach the server. Check your connection.",
+    "unauthorized": "Please sign in again.",
+    "forbidden": "Your account is not allowed to do this.",
+    "not-found": "We could not find that.",
+    "rate-limited": "Too many attempts. Wait a minute and try again.",
+    "payload-too-large": "That file is too large.",
+    "claim-conflict": "Someone else has just taken this task.",
+    "version-conflict": "Someone else changed this at the same time. Reload and try again.",
+    "invalid-transition": "That is not possible in the current status.",
+    "location-required": "Share your location first.",
+    "validation-error": "Some of what you entered is not valid.",
+    "generic": "Something went wrong."
+  },
+  "login": {
+    "title": "Sign in",
+    "login": "Phone number or email",
+    "password": "Password",
+    "loginRequired": "Enter your phone number or email",
+    "passwordRequired": "Enter your password",
+    "incorrect": "Incorrect login or password.",
+    "failed": "Sign-in failed.",
+    "signingIn": "Signing in…",
+    "demoAccounts": "Demo accounts",
+    "demo": {
+      "coord": "Coordinator",
+      "boat": "Volunteer with a boat",
+      "van": "Volunteer with a van",
+      "walk": "Volunteer on foot",
+      "camp": "Camp manager",
+      "admin": "Admin"
+    }
+  },
+  "camp": {
+    "offline": "You are offline. Changes cannot be saved until the connection returns.",
+    "noneTitle": "No camp is assigned to you yet",
+    "noneBody": "Signed in as {{name}}. Ask an administrator to give you a camp.",
+    "peopleHere": "People here now",
+    "remove": "Remove one person",
+    "add": "Add one person",
+    "ofBeds_one": "of {{beds}} bed",
+    "ofBeds_other": "of {{beds}} beds",
+    "occupancyMeter": "Share of beds taken",
+    "meterText": "{{share}}% of beds taken",
+    "free_one": "{{free}} place free",
+    "free_other": "{{free}} places free",
+    "overCapacity": "{{over}} more people than beds",
+    "overWarning": "The camp is over capacity. It can record at most {{max}} people.",
+    "limit": "This is the most the camp can record ({{max}}).",
+    "isOpen": "Open to new people",
+    "isClosed": "Closed to new people",
+    "openHint": "Closed camps are not shown to volunteers or the public as having space.",
+    "beds": "Number of beds",
+    "stock": "Supplies",
+    "low": "Running low",
+    "inStock": "In stock",
+    "alertAt": "Warn me at or below",
+    "addItem": "Add another item",
+    "itemName": "Item name",
+    "itemPlaceholder": "e.g. mats",
+    "saving": "Saving…",
+    "saveStock_zero": "Nothing to save",
+    "saveStock_one": "Save {{count}} change",
+    "saveStock_other": "Save {{count}} changes",
+    "nearest": "Nearest camp with space",
+    "noneOpen": "No open camp has space. Ask your coordinator."
+  },
+  "supply": {
+    "food_packets": "Food packets",
+    "water_litres": "Drinking water (litres)",
+    "medicine_kits": "Medicine kits",
+    "blankets": "Blankets"
+  },
+  "status_page": {
+    "title": "Flood status in Chennai",
+    "updatedLabel": "Updated",
+    "waiting": "Waiting for help",
+    "beingHelped": "Being helped",
+    "resolved": "Resolved",
+    "campsWithSpace": "Camps with space",
+    "areasTitle": "Where help is needed",
+    "area": "Area",
+    "otherAreas": "Other areas",
+    "mapLabel": "Map of areas with open requests",
+    "mapNote": "Circle size shows how many requests are still open in each neighbourhood.",
+    "noRequests": "No open requests right now.",
+    "campsTitle": "Relief camps",
+    "onlySpace": "Only camps with space",
+    "noCamps": "No camps to show.",
+    "availability": {
+      "space_available": "Space available",
+      "nearly_full": "Nearly full",
+      "full": "Full",
+      "closed": "Closed"
+    },
+    "privacy": "This page shows counts only. It never shows names, phone numbers, messages or addresses."
+  },
+  "landing": {
+    "navLabel": "Main",
+    "statusLink": "Flood status",
+    "headline": "Every call for help, in one place.",
+    "problem": "In the 2015 floods and Cyclone Michaung, one family was reported many times while other streets got no help. ReliefGrid brings every request into one list and reads messages in Tamil, English and Tanglish. Coordinators, volunteers and relief camps then share one live picture.",
+    "needHelp": "I need help",
+    "seeStatus": "See flood status",
+    "liveTitle": "Right now",
+    "howTitle": "How it works",
+    "steps": {
+      "intake": {
+        "title": "Intake",
+        "body": "Messages arrive by web form, SMS and WhatsApp, and are saved before anything else happens."
+      },
+      "queue": {
+        "title": "Queue",
+        "body": "A durable queue hands each one to a worker. If a worker stops, the message is not lost."
+      },
+      "ai": {
+        "title": "AI reading",
+        "body": "It reads Tamil, English and Tanglish and picks out the place, the need and how many people. Fixed rules, not the model, set the urgency."
+      },
+      "review": {
+        "title": "Review",
+        "body": "Anything critical, unclear or possibly a duplicate waits for a coordinator, who is shown why."
+      },
+      "volunteer": {
+        "title": "Volunteer",
+        "body": "Approved requests reach nearby volunteers, whose app works offline and syncs when the signal returns."
+      }
+    },
+    "tryTitle": "Try it",
+    "tryDemo": "All data here is invented. Pick a role to sign in to the demo.",
+    "trySignIn": "Staff and volunteers sign in to reach their screens.",
+    "tryAs": "Open this screen",
+    "roles": {
+      "coord": {
+        "title": "Coordinator",
+        "body": "Live map, review queue and duplicate groups."
+      },
+      "volunteer": {
+        "title": "Volunteer",
+        "body": "Nearby tasks that keep working without a signal."
+      },
+      "camp": {
+        "title": "Camp manager",
+        "body": "Who is in the camp and what is in stock."
+      },
+      "admin": {
+        "title": "Admin",
+        "body": "Accounts, organisations and the audit log."
+      }
+    },
+    "footer": "ReliefGrid is a portfolio project. Everything in the demo is invented."
+  },
+  "role": {
+    "coordinator": "Coordinator",
+    "camp_manager": "Camp manager",
+    "volunteer": "Volunteer",
+    "admin": "Admin"
+  },
+  "channel": {
+    "sms": "SMS",
+    "whatsapp": "WhatsApp",
+    "web_form": "Web form"
+  },
+  "entity": {
+    "help_request": "Help request",
+    "camp": "Camp",
+    "user": "User",
+    "organization": "Organisation",
+    "raw_message": "Message"
+  },
+  "admin": {
+    "title": "Administration",
+    "links": "Other screens",
+    "controlRoom": "Control room",
+    "signOutAs": "Sign out {{name}}",
+    "sections": "Sections",
+    "tabs": {
+      "users": "Users",
+      "organizations": "Organisations",
+      "failed": "Failed messages",
+      "audit": "Audit log"
+    },
+    "searchPlaceholder": "Name, phone or email",
+    "state": "State",
+    "active": "Active",
+    "inactive": "Switched off",
+    "addUser": "Add user",
+    "noUsers": "No users match.",
+    "camp": "Camp",
+    "noCamp": "No camp",
+    "organization": "Organisation",
+    "actions": "Actions",
+    "roleOf": "Role of {{name}}",
+    "campOf": "Camp of {{name}}",
+    "organizationOf": "Organisation of {{name}}",
+    "notYourself": "You cannot change your own role or switch yourself off.",
+    "resetPassword": "Reset password",
+    "resetFor": "Reset password for {{name}}",
+    "newPassword": "New password",
+    "resetHint": "At least 8 characters. They are signed out everywhere. Tell them the new password in person.",
+    "emailOptional": "Email (optional)",
+    "startPassword": "Starting password",
+    "passwordHint": "At least 8 characters. Tell them in person.",
+    "create": "Create account",
+    "errors": {
+      "name": "Enter a name",
+      "phone": "Enter a phone number",
+      "password": "Use at least 8 characters",
+      "uuid": "That is not an id. It looks like 00000000-0000-0000-0000-000000000000."
+    },
+    "newOrganization": "New organisation",
+    "organizationName": "Organisation name",
+    "noOrganizations": "No organisations yet",
+    "people_one": "{{n}} person",
+    "people_other": "{{n}} people",
+    "rename": "Rename {{name}}",
+    "failedHelp": "Messages the system gave up on after five tries. Fix the cause, then send them round again.",
+    "noFailed": "No failed messages. Everything that arrived was processed.",
+    "attempts_one": "{{count}} try",
+    "attempts_other": "{{count}} tries",
+    "retry": "Try again",
+    "entityType": "What",
+    "entityId": "Id of the thing",
+    "action": "Action",
+    "noEvents": "No events match.",
+    "when": "When",
+    "who": "Who",
+    "what": "What",
+    "changes": "Changes",
+    "system": "System",
+    "onlyThis": "Show only this one"
+  },
+  "report": {
+    "steps": {
+      "what": "What is happening?",
+      "where": "Where are you?",
+      "contact": "How can we reach you?"
+    },
+    "step": "Step {{n}} of {{total}}",
+    "errors": {
+      "description": "Tell us what is happening, in a few words",
+      "people": "Enter a whole number",
+      "phone": "Enter a phone number such as +91 90000 00042"
+    },
+    "describe": "Describe the situation",
+    "describePlaceholder": "Water at chest level, two elderly people upstairs, no food",
+    "needs": "What do you need?",
+    "people": "How many people?",
+    "vulnerable": "Is anyone here…",
+    "water": "How deep is the water?",
+    "notSure": "Not sure",
+    "street": "Street or area",
+    "streetHint": "Start typing, then choose from the list",
+    "pinTitle": "Pin your exact spot",
+    "pinDrag": "Drag the pin to adjust it.",
+    "pinTap": "Tap the map to place a pin. Without one, we use the area you typed.",
+    "name": "Your name (optional)",
+    "phone": "Phone number",
+    "phoneHint": "Only the coordinators and the volunteer sent to you can see it",
+    "tooMany": "Too many reports from this connection. Wait a minute and try again.",
+    "sending": "Sending…",
+    "send": "Send my report",
+    "continue": "Continue",
+    "done": {
+      "title": "We have your report",
+      "keep": "Keep this code. You can check on your request at any time, without signing in.",
+      "qr": "Link to your request status",
+      "see": "See my request",
+      "emergency": "If someone is in danger right now, also call 112."
+    }
+  },
+  "track": {
+    "checking": "Checking your request",
+    "notFound": "We could not find that report. Check the link or code.",
+    "title": "Your request",
+    "updated": "updated",
+    "progress": "Progress",
+    "now": "(now)",
+    "side": {
+      "could_not_reach": "The volunteer could not reach you. We are sending someone else.",
+      "closed": "This report was closed. If you still need help, send a new report."
+    },
+    "steps": {
+      "received": {
+        "label": "Received",
+        "note": "Your report is safely stored."
+      },
+      "processing": {
+        "label": "Being read",
+        "note": "We are working out what is needed and where."
+      },
+      "in_review": {
+        "label": "With a coordinator",
+        "note": "A person is checking your report."
+      },
+      "open": {
+        "label": "Looking for a volunteer",
+        "note": "Volunteers nearby can see your request."
+      },
+      "claimed": {
+        "label": "A volunteer is on it",
+        "note": "Someone has taken your request."
+      },
+      "en_route": {
+        "label": "Help is on the way",
+        "note": "The volunteer is travelling to you."
+      },
+      "on_site": {
+        "label": "Help has arrived",
+        "note": "The volunteer is with you."
+      },
+      "resolved": {
+        "label": "Done",
+        "note": "Your request is marked as resolved."
+      }
+    }
+  },
+  "sync": {
+    "waiting_one": "{{count}} waiting",
+    "waiting_other": "{{count}} waiting",
+    "offline": "Offline",
+    "sending": "Sending",
+    "notApplied_one": "{{count}} not applied",
+    "notApplied_other": "{{count}} not applied",
+    "noServer": "Not reaching server",
+    "synced": "Synced",
+    "noteNotApplied": "Your note was not applied",
+    "statusNotApplied": "“{{status}}” was not applied",
+    "manyNotApplied_one": "{{count}} change was not applied",
+    "manyNotApplied_other": "{{count}} changes were not applied",
+    "for": "for",
+    "serverSays": "Server says:"
+  },
+  "download": {
+    "needsBuiltApp": "Offline maps need the built app. Reload it once and try again.",
+    "nothing": "This map has nothing to download.",
+    "partial": "Saved {{saved}} of {{total}} map files. Try again for the rest.",
+    "saved": "The map within 5 km is saved for 7 days.",
+    "failed": "Could not download the map. Check your connection.",
+    "button": "Download my area for offline",
+    "working": "Downloading the map",
+    "progress": "{{done}} of {{total}}"
+  },
+  "task": {
+    "people": "people",
+    "notOnPhone": "This task is not on your phone",
+    "backToNearby": "Back to nearby tasks",
+    "saveFailed": "Could not save this on your phone. Free some space and try again.",
+    "claimFailed": "Could not claim this task.",
+    "photoFailed": "This photo could not be read.",
+    "where": "Where",
+    "notSaid": "Not said",
+    "peopleLabel": "People",
+    "waterLabel": "Water",
+    "call": "Call",
+    "directions": "Directions",
+    "claim": "Claim this task",
+    "claimNeedsConnection": "Claiming needs a connection.",
+    "slide": "Slide to mark {{status}}",
+    "noteAndPhoto": "Note and photo",
+    "noteLabel": "Note for the control room",
+    "changePhoto": "Change photo",
+    "addPhoto": "Add photo",
+    "kb": "{{n}} KB",
+    "saveNote": "Save note",
+    "confirmUnreachable": "Mark these people as unreachable?",
+    "cantReach": "Can’t reach them",
+    "confirmRelease": "Give this task back for someone else?",
+    "release": "Release task",
+    "yourUpdates": "Your updates",
+    "note": "Note",
+    "sync": {
+      "pending": "Waiting to sync"
+    }
+  },
+  "mine": {
+    "waitingToSync_one": "{{count}} waiting to sync",
+    "waitingToSync_other": "{{count}} waiting to sync",
+    "notApplied": "Not applied",
+    "active": "Active",
+    "none": "No task in hand",
+    "past": "Past 7 days",
+    "signedInAs": "Signed in as {{name}}"
+  },
+  "volunteer": {
+    "myTasks": "My tasks",
+    "nearby": "Nearby",
+    "nav": "Volunteer",
+    "offlineSaved": "You’re offline. What you do is saved and sent later.",
+    "offlineWaiting_one": "You’re offline. {{count}} change waiting to sync.",
+    "offlineWaiting_other": "You’re offline. {{count}} changes waiting to sync.",
+    "confirmLeave_one": "{{count}} change has not been sent and will be lost. Sign out anyway?",
+    "confirmLeave_other": "{{count}} changes have not been sent and will be lost. Sign out anyway?"
+  },
+  "nearby": {
+    "needsConnection": "Needs a connection",
+    "available": "Available",
+    "offDuty": "Off duty",
+    "marker": "{{urgency}}: {{title}}",
+    "tasks": "Tasks",
+    "openNearby_one": "{{count}} open nearby",
+    "openNearby_other": "{{count}} open nearby",
+    "yourTasks_one": "Your task",
+    "yourTasks_other": "Your tasks",
+    "openHeading": "Open nearby",
+    "none": "No open tasks within 10 km",
+    "noneWithLocation": "New ones appear here by themselves.",
+    "noneNoLocation": "Allow location to see what is near."
+  },
+  "coord": {
+    "selectDuplicate": "Select a duplicate report to merge it into the primary.",
+    "merged": "Merged into the primary report.",
+    "simulate": "Simulate SMS",
+    "openPalette": "Ctrl K: open the command palette",
+    "ctrlK": "Ctrl K",
+    "map": "Map",
+    "panels": {
+      "requests": "Requests",
+      "label": "Panels"
+    },
+    "tabs": {
+      "requests": "Requests",
+      "review": "Review",
+      "camps": "Camps",
+      "stats": "Stats"
+    },
+    "loadingRequests": "Loading requests"
+  },
+  "layers": {
+    "title": "Map layers",
+    "requests": "Requests",
+    "duplicates": "Duplicate reports linked",
+    "heatmap": "Heat map of open need",
+    "camps": "Relief camps",
+    "volunteers": "Volunteers"
+  },
+  "kpi": {
+    "title": "Key figures",
+    "needsReview": "Needs review",
+    "open": "Open",
+    "inProgress": "In progress",
+    "criticalWaiting": "Critical waiting",
+    "criticalHint": "Critical and not yet claimed",
+    "resolved": "Resolved",
+    "medianClaim": "Median time to claim",
+    "thisHour": "Reports this hour",
+    "thisHourHint": "Reports received in the current hour, with the last 24 hours behind",
+    "queue": "Queue depth",
+    "queueHint": "Reports received but not yet processed"
+  },
+  "ticker": {
+    "new": "New",
+    "claimed": "Claimed",
+    "update": "Update",
+    "title": "Live activity",
+    "waiting": "Waiting for activity…",
+    "unknownPlace": "Location unknown",
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people",
+    "peopleIncl_one": "{{count}} person incl. {{groups}}",
+    "peopleIncl_other": "{{count}} people incl. {{groups}}"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "palette": "Command palette",
+    "next": "Next / previous request in the review queue",
+    "approve": "Approve the selected request",
+    "reject": "Reject the selected request",
+    "edit": "Edit the selected request",
+    "merge": "Merge the selected duplicate into its primary report",
+    "close": "Close the details",
+    "help": "This help"
+  },
+  "camps": {
+    "loading": "Loading camps",
+    "none": "No relief camps yet",
+    "noneMatch": "No camp matches this filter.",
+    "filter": "Filter camps",
+    "filters": {
+      "all": "All",
+      "full": "Full",
+      "low": "Low stock",
+      "space": "Has space"
+    },
+    "occupancyOf": "{{name}} occupancy",
+    "places": "{{occupancy}} / {{capacity}} places",
+    "over": "{{n}} over",
+    "free": "{{n}} free",
+    "runningLow": "Running low: {{items}}",
+    "alert": {
+      "nearlyFull": "{{name}} is nearly full.",
+      "full": "{{name}} is now full.",
+      "overCapacity": "{{name}} has more people than beds.",
+      "lowStock": "{{name}} is running low on: {{items}}.",
+      "closed": "{{name}} has closed."
+    }
+  },
+  "palette": {
+    "placeholder": "Type a command, or an area, id or words from a request",
+    "empty": "Nothing matches.",
+    "goTo": "Go to",
+    "show": "Show",
+    "other": "Other",
+    "tab": {
+      "requests": "Requests",
+      "review": "Review queue",
+      "camps": "Camps",
+      "stats": "Statistics"
+    },
+    "critical": "Critical requests only",
+    "openOnly": "Open requests only",
+    "clear": "Clear all filters",
+    "toggleLayer": "Toggle map layer: {{layer}}",
+    "theme": "Switch between dark and light"
+  },
+  "review": {
+    "approved": "Approved: now open to volunteers.",
+    "rejected": "Rejected.",
+    "none": "Nothing waiting for review",
+    "noneHint": "New reports appear here as they arrive.",
+    "why": "Why: {{reasons}}",
+    "request": "request",
+    "approveFor": "Approve {{place}}",
+    "rejectFor": "Reject {{place}}",
+    "approve": "Approve",
+    "reject": "Reject"
+  },
+  "requests": {
+    "search": "Search requests",
+    "searchHint": "Search area, text, phone or id",
+    "status": "Status",
+    "active": "Active",
+    "everything": "Everything",
+    "urgency": "Urgency",
+    "anyUrgency": "Any urgency",
+    "need": "Need",
+    "anyNeed": "Any need",
+    "count_one": "{{count}} request",
+    "count_other": "{{count}} requests",
+    "noMatch": "Nothing matches",
+    "noMatchHint": "Change or clear the filters."
+  },
+  "field": {
+    "photoFailed": "The photo could not be loaded.",
+    "photoLoading": "Loading the photo…",
+    "photoFrom": "Photo from {{name}}",
+    "title": "From the field"
+  },
+  "evidence": {
+    "place": "Place",
+    "need": "Need",
+    "vulnerable": "Vulnerable",
+    "people": "People",
+    "water": "Water"
+  },
+  "reasons": {
+    "critical": {
+      "label": "Critical",
+      "hint": "Critical requests always get a coordinator’s eyes before they go out."
+    },
+    "low_ai_confidence": {
+      "label": "Unsure of the message",
+      "hint": "The AI was not confident it understood, or found no need in the text."
+    },
+    "no_location": {
+      "label": "No location",
+      "hint": "No place could be found. Add a pin to approve."
+    },
+    "low_geocode_confidence": {
+      "label": "Location uncertain",
+      "hint": "A place was found but the match is weak. Check the pin."
+    },
+    "outside_service_area": {
+      "label": "Outside Chennai",
+      "hint": "The pin is far from the city. Check it with the person before sending anyone."
+    },
+    "possible_duplicate": {
+      "label": "Possible duplicate",
+      "hint": "Close to and worded like a report that is already on the board."
+    },
+    "possible_spam": {
+      "label": "Possible spam",
+      "hint": "Looks like a forwarded message or an advert."
+    }
+  },
+  "geocode": {
+    "pin": "Pin placed by the person",
+    "gazetteer": "Matched a known place name",
+    "gazetteer-fuzzy": "Matched a place name, spelled differently",
+    "nominatim": "Found by OpenStreetMap search"
+  },
+  "explain": {
+    "corrected": "Location corrected.",
+    "title": "How the AI read this",
+    "key": "Highlight key",
+    "noQuotes": "The AI did not quote any words for this request.",
+    "understanding": "Understanding of the message",
+    "location": "Location",
+    "noLocation": "No location found",
+    "noSource": "Source not recorded",
+    "fix": "Fix location",
+    "dragPin": "Drag the pin, or click the map where they are.",
+    "save": "Save location",
+    "whyUrgency": "Why this urgency (fixed rules, not the AI)",
+    "whyUrgencyShort": "Why this urgency",
+    "whyWaiting": "Why it is waiting for a person",
+    "whyAsked": "Why a person was asked to check it",
+    "whyReview": "Why it needs review"
+  },
+  "sim": {
+    "steps": {
+      "received": "Received",
+      "extracted": "Read by the AI",
+      "geocoded": "Located",
+      "scored": "Urgency scored",
+      "deduped": "Checked for duplicates",
+      "routed": "Routed"
+    },
+    "reasons": {
+      "critical": "Critical",
+      "low_ai_confidence": "unsure of the message",
+      "no_location": "no location",
+      "low_geocode_confidence": "location uncertain",
+      "outside_service_area": "outside Chennai",
+      "possible_duplicate": "possible duplicate",
+      "possible_spam": "possible spam"
+    },
+    "found": {
+      "received": "Stored and queued",
+      "spam": "Looks like spam",
+      "extracted": "Needs, people and place read ({{provider}})",
+      "located": "Found on the map",
+      "notLocated": "No place found",
+      "scored": "Urgency {{urgency}}, by fixed rules",
+      "newIncident": "A new incident",
+      "duplicate": "Same incident as an earlier report",
+      "duplicateAlike": "Same incident as an earlier report ({{percent}}% alike)",
+      "open": "Open to volunteers",
+      "held": "Held for review",
+      "heldFor": "Held for review: {{reasons}}"
+    },
+    "samples": {
+      "tamil": "Tamil: trapped on a roof",
+      "tanglish": "Tanglish: elderly, no food",
+      "insulin": "English: boat and insulin",
+      "duplicate": "English: a duplicate of the next",
+      "reworded": "English: the same, reworded",
+      "spam": "Spam: a chain message",
+      "injection": "Injection: tries to set urgency"
+    },
+    "title": "SMS simulator",
+    "close": "Close the simulator",
+    "sample": "A sample message",
+    "choose": "Choose one, or type your own",
+    "message": "Message",
+    "from": "From",
+    "fromHint": "Use a made-up number",
+    "sending": "Sending…",
+    "send": "Send",
+    "pipeline": "Pipeline steps",
+    "open": "Open the request"
+  },
+  "cluster": {
+    "report": "Report",
+    "merged_one": "Merged into the primary report.",
+    "merged_other": "Merged {{count}} reports.",
+    "mergeFailed": "Could not merge.",
+    "separated": "Taken out of the cluster.",
+    "title": "Duplicate reports",
+    "heading_one": "{{count}} report about this incident",
+    "heading_other": "{{count}} reports about this incident",
+    "map": "Map of the reports, with a {{metres}} metre circle",
+    "select": "Select the report from {{place}}",
+    "unknownArea": "an unknown area",
+    "primary": "Primary",
+    "duplicate": "Duplicate",
+    "thisOne": "this one",
+    "noSummary": "No summary",
+    "alikeHint": "How alike its summary is to the primary's",
+    "alike": "{{percent}} alike",
+    "notDuplicateOf": "Not a duplicate: the report from {{place}}",
+    "notDuplicate": "Not a duplicate",
+    "mergeSelected": "Merge selected ({{count}})",
+    "mergeAll": "Merge all ({{count}})",
+    "nothingLeft": "Nothing left to merge.",
+    "mergeNote": "Merging keeps the larger head count and every vulnerable group on the primary report."
+  },
+  "stats": {
+    "groups": {
+      "needs_review": "Needs review",
+      "open": "Open",
+      "in_progress": "In progress",
+      "resolved": "Resolved",
+      "unreachable": "Unreachable",
+      "closed": "Rejected or merged"
+    },
+    "chart": "Chart",
+    "table": "Table",
+    "loading": "Loading statistics",
+    "perHour": "Requests per hour",
+    "perHourNote": "Last 24 hours, Chennai time",
+    "hour": "Hour",
+    "requests": "Requests",
+    "byStatus": "Requests by status",
+    "byStatusNote": "All requests",
+    "timeToClaim": "Time to claim",
+    "timeToClaimNote": "How long requests wait for a volunteer",
+    "wait": "Wait",
+    "byArea": "Waiting by area",
+    "byAreaNote": "Needs review or open, the busiest areas",
+    "area": "Area",
+    "waiting": "Waiting",
+    "all": "All",
+    "states": "{{states}} request states, shown in {{groups}} groups."
+  },
+  "drawer": {
+    "none": "none",
+    "wholeNumber": "Enter a whole number",
+    "saved": "Saved.",
+    "label": {
+      "urgency": "Urgency",
+      "need_types": "Needs",
+      "vulnerable": "Vulnerable people",
+      "people_count": "People",
+      "water_level": "Water level",
+      "description": "Description",
+      "summary_en": "Summary",
+      "location_text": "Place described",
+      "area": "Area",
+      "contact_phone": "Phone",
+      "location": "Map position"
+    },
+    "notKnown": "Not known",
+    "positionOnMap": "Position on the map",
+    "saveChanges": "Save changes",
+    "conflict": {
+      "title": "Someone else changed this request",
+      "body": "It was updated while you were editing. Here is what you changed, next to what it says now.",
+      "field": "Field",
+      "yours": "Yours",
+      "now": "Now",
+      "keep": "Keep my changes",
+      "useNow": "Use what is there now"
+    },
+    "history": "History",
+    "system": "System",
+    "action": {
+      "created": "Reported",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "claimed": "Claimed",
+      "released": "Released",
+      "status_changed": "Status changed",
+      "field_note": "Note from the field",
+      "assigned": "Assigned",
+      "edited": "Edited",
+      "merged": "Merged into another report",
+      "absorbed_duplicate": "Absorbed a duplicate",
+      "not_duplicate": "Marked not a duplicate"
+    },
+    "assign": "Send a volunteer",
+    "nearestFirst": "Nearest first",
+    "assigned": "Volunteer assigned.",
+    "loadingVolunteers": "Loading volunteers…",
+    "chooseVolunteer": "Choose a volunteer",
+    "tasks_one": "{{count}} task",
+    "tasks_other": "{{count}} tasks",
+    "title": "Request details",
+    "close": "Close details",
+    "edit": "Edit",
+    "place": "Place",
+    "notGiven": "not given",
+    "notOnMap": "not on the map",
+    "reported": "Reported",
+    "volunteer": "Volunteer"
+  },
+  "guard": {
+    "signingIn": "Signing you in",
+    "notForYou": "This page is not for your account",
+    "goHome": "Go to your page",
+    "noPage": "No such page",
+    "goStart": "Go to the start"
+  }
+}

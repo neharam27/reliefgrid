@@ -1,6 +1,7 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Search } from 'lucide-react'
 import { useMemo, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { EmptyState } from '@/components/feedback'
 import { Input, Select } from '@/components/ui/field'
@@ -36,6 +37,7 @@ export function useFilters(): [BoardFilters, (change: Partial<BoardFilters>) => 
 }
 
 export function RequestsTab({ board }: { board: HelpRequest[] }) {
+  const { t } = useTranslation()
   const [filters, change] = useFilters()
   const { selectedId, select, hover } = useDashboard()
   const rows = useMemo(() => applyFilters(board, filters), [board, filters])
@@ -53,8 +55,8 @@ export function RequestsTab({ board }: { board: HelpRequest[] }) {
         <div className="relative">
           <Search aria-hidden className="absolute top-3 left-3 size-4 text-dim" />
           <Input
-            aria-label="Search requests"
-            placeholder="Search area, text, phone or id"
+            aria-label={t('requests.search')}
+            placeholder={t('requests.searchHint')}
             className="pl-9"
             value={filters.q}
             onChange={(e) => change({ q: e.target.value })}
@@ -62,12 +64,12 @@ export function RequestsTab({ board }: { board: HelpRequest[] }) {
         </div>
         <div className="grid grid-cols-3 gap-2">
           <Select
-            aria-label="Status"
+            aria-label={t('requests.status')}
             value={filters.status}
             onChange={(e) => change({ status: e.target.value })}
           >
-            <option value="">Active</option>
-            <option value="all">Everything</option>
+            <option value="">{t('requests.active')}</option>
+            <option value="all">{t('requests.everything')}</option>
             {Object.entries(STATUS_LABEL).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -75,11 +77,11 @@ export function RequestsTab({ board }: { board: HelpRequest[] }) {
             ))}
           </Select>
           <Select
-            aria-label="Urgency"
+            aria-label={t('requests.urgency')}
             value={filters.urgency}
             onChange={(e) => change({ urgency: e.target.value })}
           >
-            <option value="">Any urgency</option>
+            <option value="">{t('requests.anyUrgency')}</option>
             {Object.entries(URGENCY).map(([value, { label }]) => (
               <option key={value} value={value}>
                 {label}
@@ -87,11 +89,11 @@ export function RequestsTab({ board }: { board: HelpRequest[] }) {
             ))}
           </Select>
           <Select
-            aria-label="Need"
+            aria-label={t('requests.need')}
             value={filters.need}
             onChange={(e) => change({ need: e.target.value })}
           >
-            <option value="">Any need</option>
+            <option value="">{t('requests.anyNeed')}</option>
             {Object.entries(NEEDS).map(([value, { label }]) => (
               <option key={value} value={value}>
                 {label}
@@ -100,13 +102,13 @@ export function RequestsTab({ board }: { board: HelpRequest[] }) {
           </Select>
         </div>
         <p className="num text-xs text-dim" aria-live="polite">
-          {rows.length} request{rows.length === 1 ? '' : 's'}
+          {t('requests.count', { count: rows.length })}
         </p>
       </div>
 
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto" data-testid="request-list">
         {rows.length === 0 ? (
-          <EmptyState title="Nothing matches">Change or clear the filters.</EmptyState>
+          <EmptyState title={t('requests.noMatch')}>{t('requests.noMatchHint')}</EmptyState>
         ) : (
           <div style={{ height: virtual.getTotalSize(), position: 'relative' }}>
             {virtual.getVirtualItems().map((item) => {

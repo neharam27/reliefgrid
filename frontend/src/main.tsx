@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router/dom'
+import '@/lib/i18n'
 import { Providers } from '@/app/providers'
 import { createRouter } from '@/app/router'
 import '@fontsource/inter/400.css'

@@ -1,6 +1,7 @@
 import * as Primitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
 import { Button } from './button'
 
@@ -18,6 +19,7 @@ export function Dialog({
   side?: 'right'
   children: ReactNode
 }) {
+  const { t } = useTranslation()
   return (
     <Primitive.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Primitive.Portal>
@@ -34,7 +36,7 @@ export function Dialog({
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
             <Primitive.Title className="font-semibold">{title}</Primitive.Title>
             <Primitive.Close asChild>
-              <Button variant="ghost" size="icon" aria-label="Close">
+              <Button variant="ghost" size="icon" aria-label={t('common.close')}>
                 <X aria-hidden className="size-4" />
               </Button>
             </Primitive.Close>

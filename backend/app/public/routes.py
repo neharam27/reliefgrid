@@ -2,11 +2,12 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 from pydantic import BaseModel
 
 from ai.geocoding.gazetteer import search_places
-from app.dependencies import ResourcesDep
+from app.dependencies import ResourcesDep, SessionDep
+from app.public.status import PublicStatus, public_status
 
 router = APIRouter(prefix="/public", tags=["public"])
 
@@ -60,3 +61,10 @@ async def places(
         PlaceOut(name=place.name, lat=place.lat, lng=place.lng, type=place.type)
         for place in search_places(q)
     ]
+
+
+@router.get("/status", summary="Open requests by area and where camps have space")
+async def status(session: SessionDep, response: Response) -> PublicStatus:
+    """For the public status page. Counts only: no names, phones, messages or request ids."""
+    response.headers["Cache-Control"] = "public, max-age=10"
+    return await public_status(session)

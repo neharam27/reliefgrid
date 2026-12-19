@@ -8,9 +8,11 @@
 import { ApiError } from '@/lib/api/errors'
 import type { HelpRequest, TaskUpdate, UpdateResult } from '@/lib/api/types'
 import { db, readMeta, writeMeta, type OutboxItem } from '@/lib/db'
-import type { Status } from '@/lib/domain'
 import type { Transport } from '@/lib/transport'
 import { uuid } from '@/lib/uuid'
+
+// Not from `domain`, which reads the page's language: the service worker has no page.
+type Status = HelpRequest['status']
 
 export const BATCH = 50
 /** The server accepts this many ids of tasks the phone already has. */
