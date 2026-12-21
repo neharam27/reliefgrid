@@ -108,3 +108,19 @@ async def put_inventory(
     )
     await _announce(resources, request, CampOut.model_validate(detail.model_dump()))
     return detail
+
+
+@router.delete("/{camp_id}/inventory", summary="Take an item off the stock list")
+async def remove_item(
+    camp_id: uuid.UUID,
+    item: Annotated[str, Query(min_length=1, max_length=100)],
+    user: Manager,
+    request: Request,
+    session: SessionDep,
+    resources: ResourcesDep,
+) -> CampDetail:
+    detail = await service.remove_item(
+        session, camp_id, item, user, getattr(request.state, "trace_id", None)
+    )
+    await _announce(resources, request, CampOut.model_validate(detail.model_dump()))
+    return detail

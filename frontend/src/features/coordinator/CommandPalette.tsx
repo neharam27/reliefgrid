@@ -5,6 +5,8 @@ import type { HelpRequest } from '@/lib/api/types'
 import { URGENCY } from '@/lib/domain'
 import { LAYERS, useDashboard, type Tab } from './state'
 
+const TABS = ['requests', 'review', 'camps', 'stats'] as const
+
 const MAX_REQUESTS = 120
 
 interface Props {
@@ -71,7 +73,7 @@ export function CommandPalette({
           heading={t('palette.goTo')}
           className="text-xs text-dim [&_[cmdk-item]]:text-ink"
         >
-          {(['requests', 'review', 'camps', 'stats'] as const).map((tab) => (
+          {TABS.map((tab) => (
             <Item key={tab} onSelect={run(() => setTab(tab))}>
               {t(`palette.tab.${tab}`)}
             </Item>

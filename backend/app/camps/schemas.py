@@ -1,13 +1,27 @@
-import re
+import unicodedata
 import uuid
 from datetime import datetime
 from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-# An item key is a plain word such as `water_litres`, so the screen can show it and a typo
-# cannot create an item nobody can read.
-_ITEM_KEY = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
+# An item key is what somebody typed, made plain: `Rice (25 kg)` becomes `rice_(25_kg)`. It may be
+# in any script. Tamil vowel signs are combining marks, so letters alone would not be enough.
+ITEM_KEY_LENGTH = 40
+_ITEM_PUNCTUATION = frozenset("_-().&'/%+,")
+
+
+def item_key(value: str) -> str:
+    """The stored form of an item's name. Does not check it: see `_readable`."""
+    text = unicodedata.normalize("NFC", value).replace("\u200c", "").replace("\u200d", "")
+    text = text.replace("\u2019", "'")  # phones type a curly apostrophe
+    return "_".join(text.lower().split())
+
+
+def _readable(key: str) -> bool:
+    if not key or len(key) > ITEM_KEY_LENGTH or unicodedata.category(key[0])[0] not in "LN":
+        return False
+    return all(unicodedata.category(c)[0] in "LMN" or c in _ITEM_PUNCTUATION for c in key)
 
 
 class CampOut(BaseModel):
@@ -74,9 +88,11 @@ class InventoryUpdate(BaseModel):
     @field_validator("item")
     @classmethod
     def _plain_key(cls, value: str) -> str:
-        key = value.strip().lower().replace(" ", "_")
-        if not _ITEM_KEY.match(key):
-            raise ValueError("use letters, digits and underscores, such as water_litres")
+        key = item_key(value)
+        if not _readable(key):
+            raise ValueError(
+                f"use up to {ITEM_KEY_LENGTH} letters and numbers, starting with one of them"
+            )
         return key
 
 

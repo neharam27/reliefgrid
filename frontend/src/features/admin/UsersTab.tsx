@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { UserPlus } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Field, Input, Select } from '@/components/ui/field'
 import { useAuth } from '@/features/auth/store'
+import { ApiError } from '@/lib/api/errors'
 import type { AdminUser, Role } from '@/lib/api/types'
 import { cn } from '@/lib/cn'
 import {
@@ -37,7 +38,6 @@ export function UsersTab() {
   const me = useAuth((s) => s.user)
   const [filters, setFilters] = useState<UserFilters>({ q: '', role: '', active: '' })
   const users = useUsers(filters)
-  const { update } = useUserActions()
   const [adding, setAdding] = useState(false)
   const [resetting, setResetting] = useState<AdminUser | null>(null)
 
@@ -93,12 +93,6 @@ export function UsersTab() {
         </Button>
       </div>
 
-      {update.isError && (
-        <p role="alert" className="text-sm text-danger-ink">
-          {update.error.message}
-        </p>
-      )}
-
       {users.isPending ? (
         <Loading />
       ) : users.isError ? (
@@ -106,7 +100,9 @@ export function UsersTab() {
       ) : users.data.length === 0 ? (
         <EmptyState title={t('admin.noUsers')} />
       ) : (
-        <div className="overflow-x-auto">
+        // `relative` keeps the screen-reader-only heading inside the scrolling box; without it
+        // that one-pixel span widens the whole page on a phone.
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-[56rem] text-sm">
             <thead>
               <tr className="text-left text-xs text-dim">
@@ -146,13 +142,33 @@ export function UsersTab() {
   )
 }
 
+type Draft = Partial<Pick<AdminUser, 'role' | 'camp_id' | 'organization_id' | 'is_active'>>
+
+/** What the draft would really change. */
+function changesTo(user: AdminUser, draft: Draft): Draft {
+  const changes = Object.fromEntries(
+    Object.entries(draft).filter(([key, value]) => user[key as keyof Draft] !== value),
+  ) as Draft
+  // The camp list only shows for a camp manager; a choice made before changing role is dropped.
+  if ((changes.role ?? user.role) !== 'camp_manager') delete changes.camp_id
+  return changes
+}
+
+/**
+ * Choosing in a row changes nothing until it is saved and confirmed: a list that saved as it
+ * changed would make someone an admin on one press of an arrow key.
+ */
 function UserRow({ user, self, onReset }: { user: AdminUser; self: boolean; onReset: () => void }) {
   const { t } = useTranslation()
-  const { update } = useUserActions()
   const orgs = useOrganizations()
   const camps = useAllCamps()
-  const change = (body: Parameters<typeof update.mutate>[0]['body']) =>
-    update.mutate({ id: user.id, body })
+  const [draft, setDraft] = useState<Draft>({})
+  const [confirming, setConfirming] = useState(false)
+  const roleList = useRef<HTMLSelectElement>(null)
+  const changes = changesTo(user, draft)
+  const changed = Object.keys(changes).length > 0
+  const shown = { ...user, ...draft }
+  const change = (patch: Draft) => setDraft((current) => ({ ...current, ...patch }))
 
   return (
     <tr className={cn('border-t border-line align-top', !user.is_active && 'opacity-60')}>
@@ -163,8 +179,9 @@ function UserRow({ user, self, onReset }: { user: AdminUser; self: boolean; onRe
       </th>
       <td className="px-2 py-2">
         <Select
+          ref={roleList}
           aria-label={t('admin.roleOf', { name: user.name })}
-          value={user.role}
+          value={shown.role}
           disabled={self}
           title={self ? t('admin.notYourself') : undefined}
           onChange={(e) => change({ role: e.target.value as Role })}
@@ -177,10 +194,10 @@ function UserRow({ user, self, onReset }: { user: AdminUser; self: boolean; onRe
         </Select>
       </td>
       <td className="px-2 py-2">
-        {user.role === 'camp_manager' ? (
+        {shown.role === 'camp_manager' ? (
           <Select
             aria-label={t('admin.campOf', { name: user.name })}
-            value={user.camp_id ?? ''}
+            value={shown.camp_id ?? ''}
             onChange={(e) => change({ camp_id: e.target.value || null })}
           >
             <option value="">{t('admin.noCamp')}</option>
@@ -197,7 +214,7 @@ function UserRow({ user, self, onReset }: { user: AdminUser; self: boolean; onRe
       <td className="px-2 py-2">
         <Select
           aria-label={t('admin.organizationOf', { name: user.name })}
-          value={user.organization_id ?? ''}
+          value={shown.organization_id ?? ''}
           onChange={(e) => change({ organization_id: e.target.value || null })}
         >
           <option value="">{t('common.none')}</option>
@@ -213,21 +230,159 @@ function UserRow({ user, self, onReset }: { user: AdminUser; self: boolean; onRe
           <input
             type="checkbox"
             className="size-4"
-            checked={user.is_active}
+            checked={shown.is_active}
             disabled={self}
             title={self ? t('admin.notYourself') : undefined}
             onChange={(e) => change({ is_active: e.target.checked })}
           />
-          {user.is_active ? t('admin.active') : t('admin.inactive')}
+          {shown.is_active ? t('admin.active') : t('admin.inactive')}
         </label>
       </td>
-      <td className="px-2 py-2 text-right">
-        <Button variant="outline" size="sm" onClick={onReset}>
-          {t('admin.resetPassword')}
-        </Button>
+      <td className="px-2 py-2">
+        <div className="flex flex-wrap justify-end gap-2">
+          {changed && (
+            <>
+              <Button size="sm" onClick={() => setConfirming(true)}>
+                {t('common.save')}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setDraft({})}>
+                {t('admin.undo')}
+              </Button>
+            </>
+          )}
+          <Button variant="outline" size="sm" onClick={onReset}>
+            {t('admin.resetPassword')}
+          </Button>
+        </div>
+        <ConfirmChange
+          open={confirming}
+          user={user}
+          changes={changes}
+          fallbackFocus={roleList}
+          onClose={() => setConfirming(false)}
+          onSaved={() => {
+            setDraft({})
+            setConfirming(false)
+          }}
+        />
       </td>
     </tr>
   )
+}
+
+function ConfirmChange({
+  open,
+  user,
+  changes,
+  fallbackFocus,
+  onClose,
+  onSaved,
+}: {
+  open: boolean
+  user: AdminUser
+  changes: Draft
+  fallbackFocus: RefObject<HTMLElement>
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const { t } = useTranslation()
+  const { update } = useUserActions()
+  const orgs = useOrganizations()
+  const camps = useAllCamps()
+  const takenFrom = managerOf(update.error)
+  const campName = (id: string | null) =>
+    camps.data?.find((camp) => camp.id === id)?.name ?? t('admin.noCamp')
+  const orgName = (id: string | null) =>
+    orgs.data?.find((org) => org.id === id)?.name ?? t('common.none')
+  const state = (active: boolean) => (active ? t('admin.active') : t('admin.inactive'))
+
+  const lines: [string, string, string][] = []
+  if (changes.role) {
+    lines.push([t('common.role'), t(`role.${user.role}`), t(`role.${changes.role}`)])
+  }
+  if (changes.camp_id !== undefined) {
+    lines.push([t('admin.camp'), campName(user.camp_id), campName(changes.camp_id)])
+  }
+  if (changes.organization_id !== undefined) {
+    lines.push([
+      t('admin.organization'),
+      orgName(user.organization_id),
+      orgName(changes.organization_id),
+    ])
+  }
+  if (changes.is_active !== undefined) {
+    lines.push([t('admin.state'), state(user.is_active), state(changes.is_active)])
+  }
+  const leavesCamp = Boolean(changes.role && changes.role !== 'camp_manager' && user.camp)
+
+  const close = () => {
+    update.reset()
+    onClose()
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onClose={close}
+      title={t('admin.confirmTitle', { name: user.name })}
+      fallbackFocus={fallbackFocus}
+    >
+      <div className="space-y-3 text-sm">
+        <dl className="space-y-1">
+          {lines.map(([label, from, to]) => (
+            <div key={label} className="flex flex-wrap gap-x-2">
+              <dt className="text-dim">{label}</dt>
+              <dd>
+                {from} → <strong>{to}</strong>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        {changes.role === 'admin' && <p>{t('admin.confirmAdmin')}</p>}
+        {changes.is_active === false && <p>{t('admin.confirmOff')}</p>}
+        {leavesCamp && <p>{t('admin.confirmLeaves', { camp: user.camp })}</p>}
+        {takenFrom ? (
+          <p role="alert" className="text-danger-ink">
+            {t('admin.campHasManager', { name: takenFrom })}
+          </p>
+        ) : (
+          update.isError && (
+            <p role="alert" className="text-danger-ink">
+              {update.error.message}
+            </p>
+          )
+        )}
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="ghost" onClick={close}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            disabled={update.isPending}
+            onClick={() =>
+              update.mutate(
+                { id: user.id, body: { ...changes, replace_manager: Boolean(takenFrom) } },
+                {
+                  onSuccess: () => {
+                    update.reset()
+                    onSaved()
+                  },
+                },
+              )
+            }
+          >
+            {takenFrom ? t('admin.replaceAndSave') : t('common.save')}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  )
+}
+
+/** The name in a "this camp already has a manager" refusal, or nothing for any other error. */
+function managerOf(error: Error | null): string | null {
+  return error instanceof ApiError && error.slug === 'camp-has-manager'
+    ? String(error.data.manager_name)
+    : null
 }
 
 function AddUser({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -250,6 +405,16 @@ function AddUser({ open, onClose }: { open: boolean; onClose: () => void }) {
   const role = form.watch('role')
   const { errors } = form.formState
   const message = (key?: string) => (key ? t(key) : undefined)
+  // The warning holds only for the camp it was raised for. Choosing another asks again.
+  const campId = form.watch('camp_id')
+  const takenFrom =
+    create.variables?.camp_id === (campId || null) && role === 'camp_manager'
+      ? managerOf(create.error)
+      : null
+  const close = () => {
+    create.reset()
+    onClose()
+  }
 
   const submit = form.handleSubmit((values) =>
     create.mutate(
@@ -261,18 +426,19 @@ function AddUser({ open, onClose }: { open: boolean; onClose: () => void }) {
         role: values.role,
         organization_id: values.organization_id || null,
         camp_id: values.role === 'camp_manager' && values.camp_id ? values.camp_id : null,
+        replace_manager: Boolean(takenFrom),
       },
       {
         onSuccess: () => {
           form.reset()
-          onClose()
+          close()
         },
       },
     ),
   )
 
   return (
-    <Dialog open={open} onClose={onClose} title={t('admin.addUser')}>
+    <Dialog open={open} onClose={close} title={t('admin.addUser')}>
       <form onSubmit={submit} noValidate className="space-y-3 overflow-y-auto p-4">
         <Field label={t('common.name')} error={message(errors.name?.message)}>
           {(a11y) => <Input {...a11y} autoComplete="off" {...form.register('name')} />}
@@ -338,17 +504,24 @@ function AddUser({ open, onClose }: { open: boolean; onClose: () => void }) {
             )}
           </Field>
         )}
-        {create.isError && (
+        {takenFrom ? (
           <p role="alert" className="text-sm text-danger-ink">
-            {create.error.message}
+            {t('admin.campHasManager', { name: takenFrom })}
           </p>
+        ) : (
+          create.isError &&
+          !managerOf(create.error) && (
+            <p role="alert" className="text-sm text-danger-ink">
+              {create.error.message}
+            </p>
+          )
         )}
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={close}>
             {t('common.cancel')}
           </Button>
           <Button type="submit" disabled={create.isPending}>
-            {t('admin.create')}
+            {takenFrom ? t('admin.replaceAndCreate') : t('admin.create')}
           </Button>
         </div>
       </form>
@@ -376,7 +549,7 @@ function ResetPassword({ user, onClose }: { user: AdminUser | null; onClose: () 
           event.preventDefault()
           if (!user || !valid) return
           update.mutate(
-            { id: user.id, body: { password } },
+            { id: user.id, body: { password, replace_manager: false } },
             {
               onSuccess: () => {
                 setPassword('')

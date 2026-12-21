@@ -149,11 +149,14 @@ export function CoordinatorPage() {
 
   return (
     <div className="flex h-dvh flex-col bg-bg text-ink">
-      <header className="flex items-center gap-3 border-b border-line px-3 py-2">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-3 py-2">
         <h1 className="shrink-0 text-lg font-semibold">ReliefGrid</h1>
-        <div className="min-w-0 flex-1">
+        {/* All eight figures do not fit beside the buttons until the screen is very wide, so
+            until then they have a row of their own rather than hiding some off to the side. */}
+        <div className="order-last w-full min-w-0 min-[1680px]:order-none min-[1680px]:w-auto min-[1680px]:flex-1">
           <KpiStrip />
         </div>
+        <span className="ml-auto min-[1680px]:hidden" />
         <LiveDot state={connection} />
         {config.data?.demo_mode && (
           <Button

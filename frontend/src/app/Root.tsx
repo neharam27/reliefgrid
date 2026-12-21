@@ -26,8 +26,8 @@ export function Root() {
   return (
     <>
       <SkipLink />
-      {/* The volunteer app has its own banner, which counts what is waiting. */}
-      {!pathname.startsWith('/volunteer') && <OfflineBanner />}
+      {/* The volunteer app and the camp screen say more in banners of their own. */}
+      {!/^\/(volunteer|camp)/.test(pathname) && <OfflineBanner />}
       <Outlet />
     </>
   )

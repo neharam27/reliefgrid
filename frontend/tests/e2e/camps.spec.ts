@@ -97,3 +97,105 @@ test('the public status page shows the counts and no personal detail, in Tamil o
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('lang', 'ta')
 })
+
+test('choosing a role changes nothing until it is saved and confirmed', async ({ browser }) => {
+  const admin = await newVisitor(browser)
+  await signInAs(admin.page, 'Admin', /\/admin/)
+  const suffix = Math.floor(Math.random() * 9000 + 1000)
+  const name = `E2E Helper ${suffix}`
+
+  await admin.page.getByRole('button', { name: 'Add user' }).click()
+  const dialog = admin.page.getByRole('dialog')
+  await dialog.getByLabel('Name', { exact: true }).fill(name)
+  await dialog.getByLabel('Phone', { exact: true }).fill(`+91 90000 0${suffix}`)
+  await dialog.getByLabel('Starting password').fill(`e2e-password-${suffix}`)
+  await dialog.getByLabel('Role').selectOption('volunteer')
+  await dialog.getByRole('button', { name: 'Create account' }).click()
+  await expect(dialog).toBeHidden()
+  // Focus goes back to the button that opened the dialog, not to the top of the page.
+  await expect(admin.page.getByRole('button', { name: 'Add user' })).toBeFocused()
+
+  await admin.page.getByPlaceholder('Name, phone or email').fill(name)
+  const row = admin.page.getByRole('row').filter({ hasText: name })
+  const role = row.getByRole('combobox', { name: `Role of ${name}` })
+  let writes = 0
+  admin.page.on('request', (request) => {
+    if (request.method() === 'PATCH') writes += 1
+  })
+
+  await role.focus()
+  await admin.page.keyboard.press('ArrowDown')
+  await expect(role).toHaveValue('admin')
+  await row.getByRole('button', { name: 'Undo' }).click()
+  await expect(role).toHaveValue('volunteer')
+  expect(writes).toBe(0)
+
+  await role.selectOption('coordinator')
+  await row.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(dialog).toContainText('Volunteer → Coordinator')
+  expect(writes).toBe(0)
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(role).toHaveValue('coordinator')
+  await expect(role).toBeFocused()
+  await expect(row.getByRole('button', { name: 'Save', exact: true })).toBeHidden()
+  expect(writes).toBe(1)
+  await admin.context.close()
+})
+
+test('giving a camp a second manager warns first', async ({ browser }) => {
+  const admin = await newVisitor(browser)
+  await signInAs(admin.page, 'Admin', /\/admin/)
+  const suffix = Math.floor(Math.random() * 9000 + 1000)
+
+  await admin.page.getByRole('button', { name: 'Add user' }).click()
+  const dialog = admin.page.getByRole('dialog')
+  await dialog.getByLabel('Name', { exact: true }).fill(`E2E Second ${suffix}`)
+  await dialog.getByLabel('Phone', { exact: true }).fill(`+91 90000 0${suffix}`)
+  await dialog.getByLabel('Starting password').fill(`e2e-password-${suffix}`)
+  await dialog.getByLabel('Role').selectOption('camp_manager')
+  // The demo camp manager's camp: the one the other tests rely on, so it is not taken.
+  await dialog.getByLabel('Camp', { exact: true }).selectOption({
+    label: 'Velachery Corporation School',
+  })
+  await dialog.getByRole('button', { name: 'Create account' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('Demo Camp Manager manages this camp now')
+  await expect(dialog.getByRole('button', { name: 'Replace and create' })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toBeHidden()
+  await admin.context.close()
+})
+
+test('a camp keeps supplies named in Tamil, and can take one off the list', async ({ browser }) => {
+  const manager = await newVisitor(browser)
+  await signInAs(manager.page, 'Camp manager', /\/camp/)
+  const page = manager.page
+  const item = `பாய் ${Date.now() % 100000}`
+  const row = page.getByTestId(`stock-${item.replace(' ', '_')}`)
+
+  await page.getByLabel('Item name').fill('<b>')
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('starting with one of them')
+
+  await page.getByLabel('Item name').fill(item)
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.getByRole('button', { name: 'Save 1 change' }).click()
+  await expect(page.getByRole('button', { name: 'Nothing to save' })).toBeVisible()
+  await page.reload()
+  await expect(row).toBeVisible()
+
+  await row.getByRole('button', { name: `Remove ${item}` }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true }).click()
+  await expect(row).toBeHidden()
+  await page.reload()
+  await expect(page.getByTestId('occupancy')).toBeVisible()
+  await expect(row).toHaveCount(0)
+
+  // Offline nothing can be saved, so nothing is offered, and it is said once.
+  await manager.context.setOffline(true)
+  await expect(page.getByRole('button', { name: 'Add one person' })).toBeDisabled()
+  await expect(page.getByText(/You are offline/)).toHaveCount(1)
+  await manager.context.setOffline(false)
+  await expect(page.getByRole('button', { name: 'Add one person' })).toBeEnabled()
+  await manager.context.close()
+})

@@ -1,12 +1,13 @@
 /** The camp manager's screen: who is here, whether the camp is open, and what is in stock. */
 import { useQueryClient } from '@tanstack/react-query'
-import { Minus, PackagePlus, Plus, TriangleAlert } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import { Minus, PackagePlus, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/app/theme'
-import { EmptyState, ErrorState, Loading, OfflineBanner } from '@/components/feedback'
+import { EmptyState, ErrorState, Loading, OfflineBanner, useOnline } from '@/components/feedback'
 import { LanguageToggle } from '@/components/LanguageToggle'
 import { Button } from '@/components/ui/button'
+import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/field'
 import { signOut } from '@/features/auth/session'
 import { useAuth } from '@/features/auth/store'
@@ -16,7 +17,7 @@ import { cn } from '@/lib/cn'
 import { formatNumber } from '@/lib/format'
 import { HoldButton } from './HoldButton'
 import { campKeys, useCampChanges, useMyCamp } from './queries'
-import { supplyName } from './supplies'
+import { itemKey, supplyName, validItemKey } from './supplies'
 import { useOccupancy } from './useOccupancy'
 
 export function Component() {
@@ -67,6 +68,15 @@ function CampBody({ camp, onBusy }: { camp: CampDetail; onBusy: (busy: boolean) 
   })
   const working = occupancy.busy || patch.isPending
   useEffect(() => onBusy(working), [working, onBusy])
+  // Offline, nothing can be saved, so nothing is offered. A change already on its way when the
+  // connection dropped is kept in memory only: warn before the page is closed on it.
+  const online = useOnline()
+  useEffect(() => {
+    if (!working) return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [working])
 
   const share = camp.capacity ? Math.round((occupancy.shown / camp.capacity) * 100) : 0
   const over = occupancy.shown > camp.capacity
@@ -89,7 +99,7 @@ function CampBody({ camp, onBusy }: { camp: CampDetail; onBusy: (busy: boolean) 
         <div className="mt-2 flex items-center justify-between gap-3">
           <HoldButton
             label={t('camp.remove')}
-            disabled={occupancy.shown <= 0}
+            disabled={!online || occupancy.shown <= 0}
             onStep={() => occupancy.step(-1)}
           >
             <Minus aria-hidden className="size-10" />
@@ -109,7 +119,7 @@ function CampBody({ camp, onBusy }: { camp: CampDetail; onBusy: (busy: boolean) 
           </div>
           <HoldButton
             label={t('camp.add')}
-            disabled={occupancy.shown >= camp.max_occupancy}
+            disabled={!online || occupancy.shown >= camp.max_occupancy}
             onStep={() => occupancy.step(1)}
           >
             <Plus aria-hidden className="size-10" />
@@ -162,6 +172,7 @@ function CampBody({ camp, onBusy }: { camp: CampDetail; onBusy: (busy: boolean) 
 function OpenSwitch({ camp }: { camp: CampDetail }) {
   const { t } = useTranslation()
   const { patch } = useCampChanges(camp.id)
+  const online = useOnline()
   const label = useId()
   return (
     <section className="flex items-center justify-between gap-3 rounded-panel border border-line p-4">
@@ -176,7 +187,7 @@ function OpenSwitch({ camp }: { camp: CampDetail }) {
         role="switch"
         aria-checked={camp.is_open}
         aria-labelledby={label}
-        disabled={patch.isPending}
+        disabled={!online || patch.isPending}
         onClick={() => patch.mutate({ is_open: !camp.is_open })}
         className={cn(
           'relative h-9 w-16 shrink-0 rounded-full border-2 transition-colors disabled:opacity-60',
@@ -203,6 +214,7 @@ function OpenSwitch({ camp }: { camp: CampDetail }) {
 function Beds({ camp }: { camp: CampDetail }) {
   const { t } = useTranslation()
   const { patch } = useCampChanges(camp.id)
+  const online = useOnline()
   const [value, setValue] = useState(String(camp.capacity))
   const id = useId()
   const next = Number(value)
@@ -223,7 +235,7 @@ function Beds({ camp }: { camp: CampDetail }) {
         />
         <Button
           variant="outline"
-          disabled={!valid || next === camp.capacity || patch.isPending}
+          disabled={!online || !valid || next === camp.capacity || patch.isPending}
           onClick={() => patch.mutate({ capacity: next })}
         >
           {t('common.save')}
@@ -256,9 +268,18 @@ const toRows = (camp: CampDetail): Row[] =>
 function Stock({ camp }: { camp: CampDetail }) {
   const { t } = useTranslation()
   const client = useQueryClient()
-  const { stock } = useCampChanges(camp.id)
+  const { stock, remove } = useCampChanges(camp.id)
+  const online = useOnline()
   const [rows, setRows] = useState<Row[]>(() => toRows(camp))
   const [fresh, setFresh] = useState({ item: '', quantity: '', threshold: '' })
+  const [refused, setRefused] = useState<'itemNameInvalid' | 'itemExists' | null>(null)
+  const [removing, setRemoving] = useState<string | null>(null)
+  const nameInput = useRef<HTMLInputElement>(null)
+  const drop = (item: string) => setRows((all) => all.filter((r) => r.item !== item))
+  const closeRemove = () => {
+    remove.reset()
+    setRemoving(null)
+  }
 
   const saved = new Map(camp.inventory.map((i) => [i.item, i]))
   const changed = rows.filter((row) => {
@@ -295,8 +316,11 @@ function Stock({ camp }: { camp: CampDetail }) {
     )
 
   const addItem = () => {
-    const key = fresh.item.trim().toLowerCase().replace(/\s+/g, '_')
-    if (!key || rows.some((r) => r.item === key)) return
+    const key = itemKey(fresh.item)
+    if (!key) return
+    if (!validItemKey(key)) return setRefused('itemNameInvalid')
+    if (rows.some((r) => r.item === key)) return setRefused('itemExists')
+    setRefused(null)
     setRows((all) => [
       ...all,
       {
@@ -330,15 +354,25 @@ function Stock({ camp }: { camp: CampDetail }) {
                 low ? 'border-high bg-high/10' : 'border-line',
               )}
             >
-              <p className="flex items-center justify-between gap-2 font-medium">
-                <span>{supplyName(row.item)}</span>
+              <div className="flex items-center gap-2 font-medium">
+                <p className="min-w-0 flex-1 break-words">{supplyName(row.item)}</p>
                 {low && (
                   <span className="inline-flex items-center gap-1 text-sm text-high-ink">
                     <TriangleAlert aria-hidden className="size-4" />
                     {t('camp.low')}
                   </span>
                 )}
-              </p>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t('camp.removeItem', { name: supplyName(row.item) })}
+                  disabled={!row.isNew && !online}
+                  // A row not yet saved is only on this phone, so it just goes.
+                  onClick={() => (row.isNew ? drop(row.item) : setRemoving(row.item))}
+                >
+                  <Trash2 aria-hidden className="size-4" />
+                </Button>
+              </div>
               <div className="mt-2 grid grid-cols-2 gap-3">
                 <label className="text-xs text-dim">
                   {t('camp.inStock')}
@@ -368,10 +402,15 @@ function Stock({ camp }: { camp: CampDetail }) {
         <p className="text-sm font-medium">{t('camp.addItem')}</p>
         <div className="grid grid-cols-[1fr_5rem_5rem] gap-2">
           <Input
+            ref={nameInput}
             aria-label={t('camp.itemName')}
+            aria-invalid={refused !== null}
             placeholder={t('camp.itemPlaceholder')}
             value={fresh.item}
-            onChange={(e) => setFresh({ ...fresh, item: e.target.value })}
+            onChange={(e) => {
+              setRefused(null)
+              setFresh({ ...fresh, item: e.target.value })
+            }}
           />
           <Input
             aria-label={t('camp.inStock')}
@@ -392,6 +431,11 @@ function Stock({ camp }: { camp: CampDetail }) {
           <PackagePlus aria-hidden className="size-4" />
           {t('common.add')}
         </Button>
+        {refused && (
+          <p role="alert" className="text-sm text-danger-ink">
+            {t(`camp.${refused}`)}
+          </p>
+        )}
       </div>
 
       {stock.isError && (
@@ -402,11 +446,44 @@ function Stock({ camp }: { camp: CampDetail }) {
       <Button
         size="lg"
         className="w-full"
-        disabled={changed.length === 0 || !valid || stock.isPending}
+        disabled={!online || changed.length === 0 || !valid || stock.isPending}
         onClick={save}
       >
         {stock.isPending ? t('camp.saving') : t('camp.saveStock', { count: changed.length })}
       </Button>
+
+      <Dialog
+        open={removing !== null}
+        onClose={closeRemove}
+        title={t('camp.removeTitle', { name: supplyName(removing ?? '') })}
+        fallbackFocus={nameInput}
+      >
+        <p className="text-sm">{t('camp.removeBody')}</p>
+        {remove.isError && (
+          <p role="alert" className="mt-2 text-sm text-danger-ink">
+            {remove.error.message}
+          </p>
+        )}
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="ghost" onClick={closeRemove}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            disabled={!online || remove.isPending}
+            onClick={() => {
+              if (removing === null) return
+              remove.mutate(removing, {
+                onSuccess: () => {
+                  drop(removing)
+                  closeRemove()
+                },
+              })
+            }}
+          >
+            {t('camp.removeConfirm')}
+          </Button>
+        </div>
+      </Dialog>
     </section>
   )
 }

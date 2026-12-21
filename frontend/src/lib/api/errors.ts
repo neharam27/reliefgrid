@@ -7,6 +7,8 @@ export class ApiError extends Error {
     readonly slug: string,
     message: string,
     readonly fields: { loc: (string | number)[]; msg: string }[] = [],
+    /** Anything else the problem carried, such as who already manages a camp. */
+    readonly data: Record<string, unknown> = {},
   ) {
     super(message)
     this.name = 'ApiError'
@@ -27,6 +29,7 @@ export function problemError(status: number, body: unknown): ApiError {
     problem.type?.split('/').pop() ?? 'error',
     problem.detail ?? problem.title ?? 'Something went wrong.',
     problem.errors ?? [],
+    problem as Record<string, unknown>,
   )
 }
 

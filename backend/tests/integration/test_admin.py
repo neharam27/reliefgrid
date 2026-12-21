@@ -137,6 +137,90 @@ async def test_a_camp_manager_is_given_a_camp_and_it_moves_with_them(
     assert no_camp.status_code == 422
 
 
+async def test_taking_a_camp_from_its_manager_has_to_be_asked_for(
+    client: httpx.AsyncClient, db: AsyncSession, admin: tuple[User, dict[str, str]]
+) -> None:
+    camp = await factories.make_camp(db, name="Held")
+    await db.commit()
+    headers = admin[1]
+    first = (
+        await client.post(
+            "/api/v1/admin/users",
+            json=_new(name="First Manager", role="camp_manager", camp_id=str(camp.id)),
+            headers=headers,
+        )
+    ).json()
+    second = _new(role="camp_manager", phone="+919000000124", email=None, camp_id=str(camp.id))
+
+    refused = await client.post("/api/v1/admin/users", json=second, headers=headers)
+    assert refused.status_code == 409
+    assert refused.json()["type"] == "camp-has-manager"
+    assert refused.json()["manager_name"] == "First Manager"
+    # Nothing was half done: no second account, and the camp is where it was.
+    users = (await client.get("/api/v1/admin/users", headers=headers)).json()
+    assert [u["camp"] for u in users if u["role"] == "camp_manager"] == ["Held"]
+
+    agreed = await client.post(
+        "/api/v1/admin/users", json=second | {"replace_manager": True}, headers=headers
+    )
+    assert agreed.status_code == 201, agreed.text
+    assert agreed.json()["camp"] == "Held"
+    history = (
+        await client.get("/api/v1/admin/audit", params={"entity_id": first["id"]}, headers=headers)
+    ).json()
+    assert history[0]["action"] == "replaced_as_manager"
+
+    # The same rule when an existing account is changed.
+    back = await client.patch(
+        f"/api/v1/admin/users/{first['id']}", json={"camp_id": str(camp.id)}, headers=headers
+    )
+    assert back.status_code == 409
+    taken = await client.patch(
+        f"/api/v1/admin/users/{first['id']}",
+        json={"camp_id": str(camp.id), "replace_manager": True},
+        headers=headers,
+    )
+    assert taken.json()["camp"] == "Held"
+    # Saving the camp a manager already has takes it from nobody.
+    again = await client.patch(
+        f"/api/v1/admin/users/{first['id']}", json={"camp_id": str(camp.id)}, headers=headers
+    )
+    assert again.status_code == 200
+
+
+async def test_names_are_trimmed_and_organisations_are_not_doubled(
+    client: httpx.AsyncClient, admin: tuple[User, dict[str, str]]
+) -> None:
+    headers = admin[1]
+    for blank in ("    ", " a "):
+        user = await client.post("/api/v1/admin/users", json=_new(name=blank), headers=headers)
+        org = await client.post(
+            "/api/v1/admin/organizations", json={"name": blank}, headers=headers
+        )
+        assert (user.status_code, org.status_code) == (422, 422)
+
+    made = await client.post(
+        "/api/v1/admin/organizations", json={"name": "  Red Cross  "}, headers=headers
+    )
+    assert made.json()["name"] == "Red Cross"
+    twice = await client.post(
+        "/api/v1/admin/organizations", json={"name": "red cross"}, headers=headers
+    )
+    assert twice.status_code == 409
+    assert twice.json()["type"] == "organization-exists"
+    # Renaming one to itself, in another case, is not a duplicate.
+    renamed = await client.patch(
+        f"/api/v1/admin/organizations/{made.json()['id']}",
+        json={"name": "RED CROSS"},
+        headers=headers,
+    )
+    assert renamed.status_code == 200
+    only_replace = await client.patch(
+        f"/api/v1/admin/users/{admin[0].id}", json={"replace_manager": True}, headers=headers
+    )
+    assert only_replace.status_code == 422
+
+
 async def test_switching_an_account_off_ends_its_sessions(
     client: httpx.AsyncClient, db: AsyncSession, admin: tuple[User, dict[str, str]]
 ) -> None:

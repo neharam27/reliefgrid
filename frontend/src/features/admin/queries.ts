@@ -49,10 +49,12 @@ export const useAllCamps = () =>
 
 export function useUserActions() {
   const client = useQueryClient()
-  const refresh = () => {
-    void client.invalidateQueries({ queryKey: adminKeys.users })
-    void client.invalidateQueries({ queryKey: adminKeys.orgs })
-  }
+  // Returned, so a caller's own onSuccess runs once the list shows the new values.
+  const refresh = () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: adminKeys.users }),
+      client.invalidateQueries({ queryKey: adminKeys.orgs }),
+    ])
   const create = useMutation({
     mutationFn: (body: UserCreate) => unwrap(api.POST('/api/v1/admin/users', { body })),
     onSuccess: refresh,

@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn'
 import { EVIDENCE_FIELD, geocodeSource, highlightSegments, reviewReason } from './evidence'
 import { useDecision } from './queries'
 import { notify } from './toast'
+import { urgencyReason } from '@/lib/serverText'
 
 /** What the AI made of the message, and why it asked for a person to look. */
 export function ExplainPanel({ request }: { request: RequestDetail }) {
@@ -121,7 +122,7 @@ export function ExplainPanel({ request }: { request: RequestDetail }) {
           <ul className="flex flex-wrap gap-1.5" aria-label={t('explain.whyUrgencyShort')}>
             {request.urgency_reasons.map((reason) => (
               <li key={reason} className="rounded-full border border-line px-2 py-0.5 text-xs">
-                {reason}
+                {urgencyReason(reason)}
               </li>
             ))}
           </ul>

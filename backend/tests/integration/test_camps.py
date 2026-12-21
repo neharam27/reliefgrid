@@ -183,9 +183,68 @@ async def test_stock_is_added_updated_and_flagged_when_low(
     assert "water_litres" in edge.json()["low_items"]
 
 
+async def test_items_can_be_named_in_tamil_and_with_punctuation(
+    client: httpx.AsyncClient, managed: tuple[ReliefCamp, dict[str, str]]
+) -> None:
+    camp, headers = managed
+    names = ["பாய்", "Rice (25 kg)", "First-aid kits", "Children's clothes", "2.5L water/ORS"]
+    saved = await client.put(
+        f"/api/v1/camps/{camp.id}/inventory",
+        json={"items": [{"item": name, "quantity": 5} for name in names]},
+        headers=headers,
+    )
+    assert saved.status_code == 200, saved.text
+    assert {row["item"] for row in saved.json()["inventory"]} == {
+        "பாய்",
+        "rice_(25_kg)",
+        "first-aid_kits",
+        "children's_clothes",
+        "2.5l_water/ors",
+    }
+
+
+async def test_an_item_can_be_taken_off_the_list(
+    client: httpx.AsyncClient,
+    db: AsyncSession,
+    as_role: RoleHeaders,
+    managed: tuple[ReliefCamp, dict[str, str]],
+) -> None:
+    camp, headers = managed
+    url = f"/api/v1/camps/{camp.id}/inventory"
+    await client.put(
+        url,
+        json={"items": [{"item": "பாய்", "quantity": 0}, {"item": "soap", "quantity": 9}]},
+        headers=headers,
+    )
+    other = await factories.make_camp(db)
+    await db.commit()
+    elsewhere = await client.delete(
+        f"/api/v1/camps/{other.id}/inventory", params={"item": "soap"}, headers=headers
+    )
+    volunteer = await client.delete(
+        url, params={"item": "soap"}, headers=await as_role(UserRole.VOLUNTEER)
+    )
+    assert (elsewhere.status_code, volunteer.status_code) == (403, 403)
+
+    removed = await client.delete(url, params={"item": "பாய்"}, headers=headers)
+    assert removed.status_code == 200, removed.text
+    assert [row["item"] for row in removed.json()["inventory"]] == ["soap"]
+    assert removed.json()["low_items"] == []
+    again = await client.delete(url, params={"item": "பாய்"}, headers=headers)
+    assert again.status_code == 404
+    actions = (
+        await db.scalars(select(AuditEvent.action).where(AuditEvent.entity_id == camp.id))
+    ).all()
+    assert "inventory_removed" in actions
+
+
 @pytest.mark.parametrize(
     "items",
     [
+        [{"item": "<img src=x>", "quantity": 1}],
+        [{"item": "   ", "quantity": 1}],
+        [{"item": "x" * 41, "quantity": 1}],
+        [{"item": "a\u0000b", "quantity": 1}],
         [{"item": "water litres!", "quantity": 1}],
         [{"item": "../etc", "quantity": 1}],
         [{"item": "water", "quantity": -1}],

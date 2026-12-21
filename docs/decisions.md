@@ -277,8 +277,9 @@ recorded here.
     language without every caller passing it.
   - A lint rule forbids literal text in screens; a test checks `ta.json` against `en.json` for
     missing keys, placeholders and plurals.
-  - The API stays in English. A few common refusals are translated on the client; in English the
-    server's own sentence is always shown, because it names the specific thing that was wrong.
+  - The API stays in English. The sentences people meet often (urgency reasons, refused phone
+    changes, common errors) are translated on the client; in English the server's own sentence is
+    always shown, because it names the specific thing that was wrong.
   - The service worker never imports language code.
 - **Consequences:** the Tamil needs a Tamil speaker's review ([i18n.md](i18n.md)). Server sentences
   for rarer errors are English in Tamil mode until the API itself is translated.
@@ -311,3 +312,17 @@ recorded here.
   pattern, and a second test proves the walker catches each kind of leak. A neighbourhood with one
   request still shows a count of one, which is a small disclosure; the page does not hide small
   numbers.
+
+## ADR-023: changes an administrator cannot take back by accident
+
+- **Context:** the user list saved a change the moment a control changed. One press of an arrow key
+  on a focused role list made a volunteer an administrator, and giving a camp to a new manager
+  removed the old one without a word.
+- **Decision:**
+  - A row holds its changes until Save, then lists them (and what follows from them) to be
+    confirmed.
+  - The API refuses to take a camp from its manager unless the request says `replace_manager`; the
+    refusal names them. The manager who loses a camp gets their own audit entry.
+  - The same applies to a new account created with that camp.
+- **Consequences:** two clicks for every change on a screen used rarely. A script that moves camps
+  between managers must say that it means to.

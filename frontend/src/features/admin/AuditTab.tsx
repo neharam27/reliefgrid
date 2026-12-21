@@ -68,6 +68,7 @@ export function AuditTab() {
           {t('admin.action')}
           <Input
             className="mt-1 w-40"
+            // eslint-disable-next-line i18next/no-literal-string -- the value as stored
             placeholder="updated"
             value={filters.action}
             onChange={(e) => setFilters({ ...filters, action: e.target.value })}

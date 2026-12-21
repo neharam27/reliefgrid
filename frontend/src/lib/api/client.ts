@@ -59,10 +59,13 @@ const TRANSLATED = new Set([
   'invalid-transition',
   'location-required',
   'validation-error',
+  'organization-exists',
 ])
 
 function inLanguage(error: ApiError): ApiError {
-  if (TRANSLATED.has(error.slug) && !i18n.language.startsWith('en'))
-    error.message = i18n.t(`errors.${error.slug}`)
+  if (i18n.language.startsWith('en')) return error
+  if (TRANSLATED.has(error.slug)) error.message = i18n.t(`errors.${error.slug}`)
+  // An answer that was not one of the API's own, such as a proxy's error page.
+  else if (error.slug === 'error') error.message = i18n.t('errors.generic')
   return error
 }

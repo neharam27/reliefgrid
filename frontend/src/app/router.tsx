@@ -4,12 +4,10 @@ import { EmptyState, ErrorState, Loading } from '@/components/feedback'
 import { RequireRole } from './guards'
 import { Root } from './Root'
 
-const Crashed = () => (
-  <ErrorState
-    message="This page failed to load. Check your connection and reload."
-    onRetry={() => window.location.reload()}
-  />
-)
+function Crashed() {
+  const { t } = useTranslation()
+  return <ErrorState message={t('guard.loadFailed')} onRetry={() => window.location.reload()} />
+}
 
 export const routes: RouteObject[] = [
   {

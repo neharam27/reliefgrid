@@ -21,7 +21,9 @@
     "role": "Role",
     "skipToContent": "Skip to content",
     "dismiss": "Dismiss",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "lightTheme": "Use the light theme",
+    "darkTheme": "Use the dark theme"
   },
   "urgency": {
     "critical": "Critical",
@@ -106,7 +108,8 @@
     "invalid-transition": "That is not possible in the current status.",
     "location-required": "Share your location first.",
     "validation-error": "Some of what you entered is not valid.",
-    "generic": "Something went wrong."
+    "generic": "Something went wrong.",
+    "organization-exists": "An organisation with that name already exists."
   },
   "login": {
     "title": "Sign in",
@@ -159,7 +162,13 @@
     "saveStock_one": "Save {{count}} change",
     "saveStock_other": "Save {{count}} changes",
     "nearest": "Nearest camp with space",
-    "noneOpen": "No open camp has space. Ask your coordinator."
+    "noneOpen": "No open camp has space. Ask your coordinator.",
+    "removeItem": "Remove {{name}}",
+    "removeTitle": "Remove {{name}} from the list?",
+    "removeBody": "Its count is deleted. You can add it again later.",
+    "removeConfirm": "Remove",
+    "itemNameInvalid": "Use up to 40 letters and numbers, starting with one of them.",
+    "itemExists": "That item is already on the list."
   },
   "supply": {
     "food_packets": "Food packets",
@@ -324,7 +333,15 @@
     "what": "What",
     "changes": "Changes",
     "system": "System",
-    "onlyThis": "Show only this one"
+    "onlyThis": "Show only this one",
+    "undo": "Undo",
+    "confirmTitle": "Change {{name}}?",
+    "confirmAdmin": "They will be able to manage every account, including yours.",
+    "confirmOff": "They will be signed out everywhere and cannot sign in again.",
+    "confirmLeaves": "{{camp}} will be left without a manager.",
+    "campHasManager": "{{name}} manages this camp now. If you continue, they will no longer manage it.",
+    "replaceAndSave": "Replace and save",
+    "replaceAndCreate": "Replace and create"
   },
   "report": {
     "steps": {
@@ -520,7 +537,10 @@
       "camps": "Camps",
       "stats": "Stats"
     },
-    "loadingRequests": "Loading requests"
+    "loadingRequests": "Loading requests",
+    "volunteerTasks_one": "{{count}} task",
+    "volunteerTasks_other": "{{count}} tasks",
+    "volunteerFree": "free"
   },
   "layers": {
     "title": "Map layers",
@@ -875,6 +895,31 @@
     "notForYou": "This page is not for your account",
     "goHome": "Go to your page",
     "noPage": "No such page",
-    "goStart": "Go to the start"
+    "goStart": "Go to the start",
+    "loadFailed": "This page failed to load. Check your connection and reload."
+  },
+  "urgencyRules": {
+    "coordinator": "Set by coordinator",
+    "R1": "medical need + {{who}} present",
+    "R2": "water at chest level or above",
+    "R3": "rescue need + {{who}} present",
+    "R4": "rescue needed",
+    "R5": "medical need",
+    "R6": "water at waist level",
+    "R7": "large group ({{n}} people)",
+    "R8": "basic needs + {{who}} present",
+    "R9": "basic needs only",
+    "R10": "no urgent signals"
+  },
+  "refused": {
+    "noTask": "There is no such task.",
+    "idTaken": "That update id is already taken.",
+    "reassigned": "This task was reassigned to {{name}}.",
+    "merged": "This task was merged into another report.",
+    "closed": "A coordinator closed this task.",
+    "released": "This task was released and you no longer hold it.",
+    "already": "This task is already {{status}}.",
+    "keptChanging": "The task kept changing. Try again.",
+    "notAccepted": "The server did not accept this change."
   }
 }

@@ -4,7 +4,7 @@ import uuid
 from typing import Any
 
 from geoalchemy2 import Geography, Geometry
-from sqlalchemy import cast, func, select, update
+from sqlalchemy import cast, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,6 +16,7 @@ from app.camps.schemas import (
     InventoryItem,
     InventoryPut,
     NearbyCamp,
+    item_key,
 )
 from app.db.geo import make_point
 from app.db.models import CampInventory, ReliefCamp, User, UserRole
@@ -257,6 +258,42 @@ async def put_inventory(
             after={item: _stock_values(values) for item, values in changes.items()},
             trace_id=trace_id,
         )
+    await session.commit()
+    await session.refresh(camp)
+    return await camp_detail(session, camp)
+
+
+async def remove_item(
+    session: AsyncSession,
+    camp_id: uuid.UUID,
+    item: str,
+    actor: User,
+    trace_id: str | None,
+) -> CampDetail:
+    """Takes an item off the list: a typo, or something the camp no longer keeps."""
+    camp = await get_camp(session, camp_id, lock=True)
+    ensure_may_edit(actor, camp)
+    row = await session.get(CampInventory, (camp.id, item_key(item)))
+    if row is None:
+        raise NotFoundError("This camp does not list that item.")
+    audit.record(
+        session,
+        entity_type="camp",
+        entity_id=camp.id,
+        action="inventory_removed",
+        actor_id=actor.id,
+        before={row.item: _stock(row)},
+        after={row.item: None},
+        trace_id=trace_id,
+    )
+    await session.execute(
+        delete(CampInventory).where(
+            CampInventory.camp_id == camp.id, CampInventory.item == row.item
+        )
+    )
+    await session.execute(
+        update(ReliefCamp).where(ReliefCamp.id == camp.id).values(updated_at=func.now())
+    )
     await session.commit()
     await session.refresh(camp)
     return await camp_detail(session, camp)

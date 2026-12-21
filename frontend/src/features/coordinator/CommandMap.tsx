@@ -6,6 +6,7 @@ import { MapMarker as Marker } from '@/components/map/MapMarker'
 import type { Theme } from '@/app/theme'
 import { MapView } from '@/components/map/MapView'
 import { ErrorState } from '@/components/feedback'
+import i18n from '@/lib/i18n'
 import type { Camp, HelpRequest, Volunteer } from '@/lib/api/types'
 import { URGENCY, type Urgency } from '@/lib/domain'
 import { isActive } from './board'
@@ -122,9 +123,12 @@ function VolunteerDot({ volunteer }: { volunteer: Volunteer }) {
   const kind = volunteer.capabilities.find((c) => c in VEHICLE_ICON) as
     keyof typeof VEHICLE_ICON | undefined
   const Icon = kind ? VEHICLE_ICON[kind] : User
+  const load = volunteer.active_tasks
+    ? i18n.t('coord.volunteerTasks', { count: volunteer.active_tasks })
+    : i18n.t('coord.volunteerFree')
   return (
     <div
-      title={`${volunteer.name}${volunteer.active_tasks ? ` · ${volunteer.active_tasks} task(s)` : ' · free'}`}
+      title={`${volunteer.name} · ${load}`}
       className={`grid size-6 place-items-center rounded-md border border-accent ${
         volunteer.active_tasks ? 'bg-accent text-accent-ink' : 'bg-elev text-accent'
       }`}

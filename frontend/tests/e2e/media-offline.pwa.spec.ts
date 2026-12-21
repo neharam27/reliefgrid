@@ -63,7 +63,7 @@ test('record the offline demonstration', async ({ page, context }) => {
   await shot('Claim a task while there is signal')
 
   await context.setOffline(true)
-  await expect(page.getByRole('status').filter({ hasText: 'offline' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: /You.re offline/ })).toBeVisible()
   await shot('The signal drops')
   await slide('Slide to mark En route')
   await slide('Slide to mark On site')

@@ -290,7 +290,8 @@ export interface paths {
         /** Add or update stock items */
         put: operations["put_inventory_api_v1_camps__camp_id__inventory_put"];
         post?: never;
-        delete?: never;
+        /** Take an item off the stock list */
+        delete: operations["remove_item_api_v1_camps__camp_id__inventory_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2006,6 +2007,12 @@ export interface components {
              * @example +91 90000 00077
              */
             phone: string;
+            /**
+             * Replace Manager
+             * @description Take the camp over from whoever manages it now
+             * @default false
+             */
+            replace_manager: boolean;
             role: components["schemas"]["UserRole"];
         };
         /** UserOut */
@@ -2045,6 +2052,12 @@ export interface components {
             organization_id?: string | null;
             /** Password */
             password?: string | null;
+            /**
+             * Replace Manager
+             * @description Take the camp over from whoever manages it now
+             * @default false
+             */
+            replace_manager: boolean;
             role?: components["schemas"]["UserRole"] | null;
         };
         /** ValidationError */
@@ -2706,6 +2719,39 @@ export interface operations {
                 "application/json": components["schemas"]["InventoryPut"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_item_api_v1_camps__camp_id__inventory_delete: {
+        parameters: {
+            query: {
+                item: string;
+            };
+            header?: never;
+            path: {
+                camp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

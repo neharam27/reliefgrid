@@ -28,7 +28,13 @@ from app.db.models import (
     VolunteerProfile,
 )
 from app.db.models import Organization as OrganizationRow
-from app.errors import ConflictError, NotFoundError, UnprocessableError
+from app.errors import (
+    CampHasManagerError,
+    ConflictError,
+    NotFoundError,
+    OrganizationExistsError,
+    UnprocessableError,
+)
 
 _CAMP_ROLE = UserRole.CAMP_MANAGER
 
@@ -91,22 +97,53 @@ async def _check_organization(session: AsyncSession, organization_id: uuid.UUID 
         raise UnprocessableError("No such organisation.")
 
 
-async def _assign_camp(session: AsyncSession, user: User, camp_id: uuid.UUID | None) -> None:
-    """A manager looks after one camp. Giving them a new one frees the old."""
+async def _assign_camp(
+    session: AsyncSession,
+    user: User,
+    camp_id: uuid.UUID | None,
+    *,
+    replace: bool,
+    actor: User,
+    trace_id: str | None,
+) -> None:
+    """A manager looks after one camp. Giving them a new one frees the old.
+
+    A camp has one manager, so taking it from somebody else has to be asked for.
+    """
     if camp_id is not None and user.role is not _CAMP_ROLE:
         raise UnprocessableError("Only a camp manager can be given a camp.")
     await session.execute(
         update(ReliefCamp).where(ReliefCamp.manager_id == user.id).values(manager_id=None)
     )
-    if camp_id is not None:
-        taken = await session.execute(
-            update(ReliefCamp)
-            .where(ReliefCamp.id == camp_id)
-            .values(manager_id=user.id)
-            .returning(ReliefCamp.id)
+    if camp_id is None:
+        return
+    camp = await session.scalar(
+        select(ReliefCamp)
+        .where(ReliefCamp.id == camp_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if camp is None:
+        raise UnprocessableError("No such camp.")
+    previous = camp.manager_id
+    if previous is not None and previous != user.id:
+        name = await session.scalar(select(User.name).where(User.id == previous))
+        if not replace:
+            raise CampHasManagerError(
+                f"{name} manages this camp. Confirm that they should be replaced.",
+                extra={"manager_name": name},
+            )
+        audit.record(
+            session,
+            entity_type="user",
+            entity_id=previous,
+            action="replaced_as_manager",
+            actor_id=actor.id,
+            before={"camp_id": camp.id},
+            after={"camp_id": None},
+            trace_id=trace_id,
         )
-        if taken.one_or_none() is None:
-            raise UnprocessableError("No such camp.")
+    camp.manager_id = user.id
 
 
 def _snapshot(user: User, camp_id: uuid.UUID | None = None) -> dict[str, Any]:
@@ -143,7 +180,14 @@ async def create_user(
         raise ConflictError("That phone number or email is already in use.") from error
     if body.role is UserRole.VOLUNTEER:
         session.add(VolunteerProfile(user_id=user.id, capabilities=[]))
-    await _assign_camp(session, user, body.camp_id)
+    await _assign_camp(
+        session,
+        user,
+        body.camp_id,
+        replace=body.replace_manager,
+        actor=actor,
+        trace_id=trace_id,
+    )
     audit.record(
         session,
         entity_type="user",
@@ -200,10 +244,16 @@ async def update_user(
     if body.password is not None:
         user.password_hash = await passwords.hash_password(body.password, settings.bcrypt_rounds)
 
-    if "camp_id" in fields:
-        await _assign_camp(session, user, body.camp_id)
-    elif user.role is not _CAMP_ROLE:
-        await _assign_camp(session, user, None)  # they no longer manage anything
+    # Somebody who stops being a camp manager no longer manages anything.
+    if "camp_id" in fields or user.role is not _CAMP_ROLE:
+        await _assign_camp(
+            session,
+            user,
+            body.camp_id,
+            replace=body.replace_manager,
+            actor=actor,
+            trace_id=trace_id,
+        )
 
     # Signing someone out of everything when they are switched off or their password changes.
     if body.is_active is False or body.password is not None:
@@ -241,6 +291,18 @@ async def list_organizations(session: AsyncSession) -> list[Organization]:
     ]
 
 
+async def _refuse_duplicate_name(
+    session: AsyncSession, name: str, organization_id: uuid.UUID | None
+) -> None:
+    # Held until commit, so two requests cannot both find the name free.
+    await session.execute(select(func.pg_advisory_xact_lock(func.hashtext(name.lower()))))
+    query = select(OrganizationRow.id).where(func.lower(OrganizationRow.name) == name.lower())
+    if organization_id is not None:
+        query = query.where(OrganizationRow.id != organization_id)
+    if await session.scalar(query.limit(1)) is not None:
+        raise OrganizationExistsError("An organisation with that name already exists.")
+
+
 async def save_organization(
     session: AsyncSession,
     body: OrganizationIn,
@@ -248,8 +310,9 @@ async def save_organization(
     trace_id: str | None,
     organization_id: uuid.UUID | None = None,
 ) -> Organization:
+    await _refuse_duplicate_name(session, body.name, organization_id)
     if organization_id is None:
-        organization = OrganizationRow(name=body.name.strip())
+        organization = OrganizationRow(name=body.name)
         session.add(organization)
         await session.flush()
         before: dict[str, Any] = {}
@@ -260,7 +323,7 @@ async def save_organization(
             raise NotFoundError("No such organisation.")
         organization = found
         before = {"name": organization.name}
-        organization.name = body.name.strip()
+        organization.name = body.name
         action = "renamed"
     audit.record(
         session,

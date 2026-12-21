@@ -1,5 +1,6 @@
 import { Moon, Sun } from 'lucide-react'
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { create } from 'zustand'
 import { Button } from '@/components/ui/button'
 
@@ -31,6 +32,7 @@ export function useTheme(area: Area): Theme {
 }
 
 export function ThemeToggle({ area }: { area: Area }) {
+  const { t } = useTranslation()
   const theme = useTheme(area)
   const choose = useThemeStore((s) => s.choose)
   const next = theme === 'command' ? 'field' : 'command'
@@ -40,7 +42,7 @@ export function ThemeToggle({ area }: { area: Area }) {
       variant="ghost"
       size="icon"
       onClick={() => choose(area, next)}
-      aria-label={theme === 'command' ? 'Use the light theme' : 'Use the dark theme'}
+      aria-label={theme === 'command' ? t('common.lightTheme') : t('common.darkTheme')}
     >
       <Icon aria-hidden className="size-4" />
     </Button>

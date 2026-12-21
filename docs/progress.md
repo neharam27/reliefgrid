@@ -261,7 +261,33 @@ Not done:
 - The Tamil was written by the AI assistant. No Tamil speaker has read it.
 - Accessibility is machine-checked only: no keyboard-only or screen-reader walkthrough, axe ran in
   English except the landing page, and the light theme of the control room was not checked.
-- Server error sentences stay English in Tamil mode except for eleven common ones.
+- Rarer server error sentences stay English in Tamil mode.
 - Tried only in Edge (imitating a Pixel 7 for the phone views); not on a real phone, Safari or
   Firefox. Lighthouse scores have not been measured.
 - The public map shows circles, not area shapes, because the project has no area polygons.
+
+### Phase 6, checked again (2026-12-21)
+
+A second check on a fresh stack, with hostile input and by keyboard, found problems that the tests
+above had passed. Task 6.5 had been ticked while some text was still English. All are fixed, each
+with a test:
+
+- One arrow key on the admin role list saved a new role, making a volunteer an administrator.
+  Changes now wait for Save and a confirmation (ADR-023).
+- A camp could not list an item named in Tamil, or with a hyphen or brackets; the refused row then
+  blocked every other stock save, and no item could ever be removed. Any script is accepted and
+  items can be removed (`DELETE /camps/{id}/inventory`).
+- A new manager silently took a camp from its old one. Now refused unless asked for.
+- English was left in the theme button, the page-load error, the volunteer markers' "task(s)", the
+  urgency reasons and the refusals on a volunteer's phone. The lint rule had only looked at text,
+  not attributes.
+- Blank and duplicate names were accepted.
+- Closing a dialog dropped keyboard focus to the top of the page.
+- The admin user list widened the whole page on a phone, and the control room header hid figures
+  off to the side below about 1680 pixels.
+- Offline, the camp screen still took presses it could not save, and showed two banners.
+- One offline browser test could fail by timing, because two elements matched its banner.
+
+Checked: 716 backend tests, 165 frontend unit tests, lint and types, 22 desktop and mobile browser
+tests and 3 offline ones. The offline tests claim real tasks, so running them again and again on
+one database uses up the open ones; they pass on freshly seeded data, as CI gives them.

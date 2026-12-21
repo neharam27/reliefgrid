@@ -27,12 +27,39 @@ export default tseslint.config(
         'error',
         // The product's name is the same in every language.
         {
-          mode: 'jsx-text-only',
+          // Text, and the attributes people hear or see. `jsx-text-only` let an English
+          // `aria-label` through.
+          mode: 'jsx-only',
+          'jsx-attributes': {
+            include: [
+              'aria-label',
+              'aria-valuetext',
+              'title',
+              'placeholder',
+              'alt',
+              'label',
+              'message',
+            ],
+          },
+          // `form.register('name')` names a field; it is not something anyone reads.
+          callees: {
+            exclude: [
+              'i18n(ext)?',
+              't',
+              'form\\.register',
+              'require',
+              'includes',
+              'startsWith',
+              'useState',
+            ],
+          },
           words: {
             exclude: [
               '^[\\s←·]*ReliefGrid[\\s←·]*$',
               // Punctuation and numbers alone say nothing in any language.
               '^[\\s\\d.,:;·•—–()“”"\'←→/|…%+-]*$',
+              // A translation key, such as `admin.when`.
+              '^[a-z][A-Za-z_]*(\\.[A-Za-z0-9_-]+)+$',
             ],
           },
         },

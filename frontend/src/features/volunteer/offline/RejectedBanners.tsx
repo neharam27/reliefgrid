@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { db, type OutboxItem } from '@/lib/db'
 import { STATUS_LABEL } from '@/lib/domain'
+import { syncReason } from '@/lib/serverText'
 import { useOutbox } from './useLive'
 
 /** One red banner per task whose changes the server refused, until it is dismissed. */
@@ -34,7 +35,7 @@ export function RejectedBanners() {
           <Link className="underline" to={`/volunteer/tasks/${requestId}`}>
             {last.label}
           </Link>
-          . {t('sync.serverSays')} {last.reason}
+          . {t('sync.serverSays')} {syncReason(last.reason ?? '')}
         </p>
         <button
           type="button"

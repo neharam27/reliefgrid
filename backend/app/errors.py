@@ -83,6 +83,16 @@ class InvalidTransitionError(ConflictError):
     title = "Not possible in the current status"
 
 
+class CampHasManagerError(ConflictError):
+    slug = "camp-has-manager"
+    title = "This camp already has a manager"
+
+
+class OrganizationExistsError(ConflictError):
+    slug = "organization-exists"
+    title = "That organisation already exists"
+
+
 class UnprocessableError(AppError):
     """The request was understood, but this value is not allowed right now."""
 

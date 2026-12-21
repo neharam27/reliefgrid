@@ -33,5 +33,14 @@ export function useCampChanges(campId: string) {
       ),
     onSuccess: keep,
   })
-  return { patch, stock }
+  const remove = useMutation({
+    mutationFn: (item: string) =>
+      unwrap(
+        api.DELETE('/api/v1/camps/{camp_id}/inventory', {
+          params: { path: { camp_id: campId }, query: { item } },
+        }),
+      ),
+    onSuccess: keep,
+  })
+  return { patch, stock, remove }
 }

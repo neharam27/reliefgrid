@@ -1,6 +1,6 @@
 import * as Primitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
 import { Button } from './button'
@@ -11,21 +11,40 @@ export function Dialog({
   onClose,
   title,
   side,
+  fallbackFocus,
   children,
 }: {
   open: boolean
   onClose: () => void
   title: string
   side?: 'right'
+  /** Where focus goes on closing if the button that opened the dialog is no longer there. */
+  fallbackFocus?: RefObject<HTMLElement>
   children: ReactNode
 }) {
   const { t } = useTranslation()
+  // These dialogs are opened by state, not by a Radix trigger, so Radix does not know where
+  // focus came from and would leave a keyboard user at the top of the page.
+  const opener = useRef<Element | null>(null)
   return (
     <Primitive.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Primitive.Portal>
         <Primitive.Overlay className="fixed inset-0 z-40 bg-black/50" />
         <Primitive.Content
           aria-describedby={undefined}
+          onOpenAutoFocus={() => {
+            opener.current = document.activeElement
+          }}
+          onCloseAutoFocus={(event) => {
+            const before = opener.current
+            const target =
+              before instanceof HTMLElement && before !== document.body && before.isConnected
+                ? before
+                : fallbackFocus?.current
+            if (!target) return
+            event.preventDefault()
+            target.focus()
+          }}
           className={cn(
             'fixed z-50 flex flex-col overflow-hidden border border-line bg-elev text-ink shadow-2xl',
             side === 'right'

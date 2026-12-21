@@ -3374,6 +3374,12 @@
             "title": "Phone",
             "type": "string"
           },
+          "replace_manager": {
+            "default": false,
+            "description": "Take the camp over from whoever manages it now",
+            "title": "Replace Manager",
+            "type": "boolean"
+          },
           "role": {
             "$ref": "#/components/schemas/UserRole"
           }
@@ -3514,6 +3520,12 @@
               }
             ],
             "title": "Password"
+          },
+          "replace_manager": {
+            "default": false,
+            "description": "Take the camp over from whoever manages it now",
+            "title": "Replace Manager",
+            "type": "boolean"
           },
           "role": {
             "anyOf": [
@@ -4726,6 +4738,63 @@
       }
     },
     "/api/v1/camps/{camp_id}/inventory": {
+      "delete": {
+        "operationId": "remove_item_api_v1_camps__camp_id__inventory_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "camp_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Camp Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "item",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Item",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Take an item off the stock list",
+        "tags": [
+          "camps"
+        ]
+      },
       "put": {
         "operationId": "put_inventory_api_v1_camps__camp_id__inventory_put",
         "parameters": [
