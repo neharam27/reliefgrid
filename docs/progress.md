@@ -396,6 +396,17 @@ in CI, with no credentials.
   3.60 USD a day, and 110 USD a month if forgotten, which is four times the 25 USD budget. These are
   estimates from list prices, not measurements. Five interface endpoints cost about as much as a NAT
   gateway, so "no NAT" is a security choice here, not a saving; the plan assumed it saves money.
+- **Found by reading the code against AWS, not by any tool:** the app's default queue address is the
+  local one, so on AWS every service would have looked for a queue on `localhost`; the cloud now
+  sets it empty and empty means the real SQS (a test keeps every variable Terraform sets in step
+  with the app's settings). A CloudWatch alarm would have fired on every idle queue, because an idle
+  queue sends no data; it now treats a gap as zero. Two others were fixed the same way: the
+  `uploads` Terraform module was being ignored by git (CI caught it), and the settings
+  listed in `.env.example` must include the new ones (a test caught it).
+- **Run read-only, as ECS runs it:** a throwaway compose stack with the API, worker and sweeper on a
+  read-only root filesystem took a simulated flood of 60 messages, all processed, with no
+  permission errors, and `python -m worker.sweeper --once` ran and exited 0 in about a tenth of a
+  second. The stack was removed afterwards.
 - **Not done, on purpose:** `terraform apply`, a real deployment, the end-to-end run through
   CloudFront and its screenshots (all wait for approval), and a WAF, access logs and automatic
   secret rotation (skipped with reasons).
