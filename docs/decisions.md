@@ -372,3 +372,27 @@ recorded here.
 - **Consequences:** a GIF of about fifteen seconds showing the whole night. Anyone with ffmpeg can
   still record a video with `video: 'on'`; nothing else depends on this choice. The committed file
   keeps 22 of the 31 recorded frames, shown longer, to stay under the repository's 1000 KB limit.
+
+## ADR-027: reports that name only a neighbourhood must be more alike to match
+
+- **Context:** the flood replay showed the duplicate detector (ADR-016) flagging many unrelated
+  SMS and WhatsApp reports. A report that names "Velachery" is placed at the neighbourhood's centre,
+  so every such report is "within 500 m" of every other, and only the words are left to tell two
+  households apart. In a replay, 42 of 113 reports without a pin were flagged against unrelated
+  ones, but 9 of 388 pinned ones. The evaluation already said the same: every message in its set is
+  area-only, and at 0.85 its duplicate precision was 0.49.
+- **Decision:**
+  - Two map pins keep the 0.85 cut-off, and so do one caller's own repeats (same phone number).
+    When either report only names a neighbourhood, the cut-off is `dedup_area_similarity`, 0.90.
+  - 0.90 was chosen from a sweep over three seeded replay nights (591 reports each, fake embedder).
+    Wrongly flagged area-only reports fell from 21 to 26 % at 0.85 to 4 to 9 % at 0.90, while the
+    true repeats caught fell from 90 to 94 % to 70 to 82 %. Above 0.92 too many true repeats are lost.
+  - The evaluation scores duplicates at this cut-off, because all its messages are area-only. Its
+    duplicate pair F1 rose from 0.64 to 0.77, and the CI baseline was rewritten.
+  - The fake extractor also learned two phrasings it missed (nothing to eat, "not eaten",
+    "starving"; the Tamil word for ambulance), with tests that "already eaten" and "no ambulance
+    needed" are still not requests.
+- **Consequences:** fewer false "possible duplicate" flags in the review queue, and some true area-only
+  repeats are no longer caught; a coordinator can still merge them by hand (ADR-017). The numbers
+  come from the fake embedder, which separates close incidents poorly; a real embedding may want a
+  different value, which is why it is a setting. No real embedding has been scored yet.

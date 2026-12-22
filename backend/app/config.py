@@ -66,6 +66,8 @@ class Settings(BaseSettings):
     geocoder: Literal["gazetteer", "nominatim"] = "gazetteer"
     nominatim_url: str = "https://nominatim.openstreetmap.org"
     dedup_similarity: float = 0.85
+    # Stricter, for when either report only names a neighbourhood. See ai/dedup.py.
+    dedup_area_similarity: float = 0.90
     dedup_radius_m: int = 500
     dedup_window_hours: int = 6
     # Volunteers' photos. Relative paths are from the working directory.

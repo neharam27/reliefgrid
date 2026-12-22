@@ -3,8 +3,8 @@
   "failures": 0,
   "need_types": {
     "precision": 1.0,
-    "recall": 0.8654,
-    "f1": 0.9278,
+    "recall": 0.9038,
+    "f1": 0.9495,
     "support": 52
   },
   "need_types_by_type": {
@@ -16,14 +16,14 @@
     },
     "food": {
       "precision": 1.0,
-      "recall": 0.9231,
-      "f1": 0.96,
+      "recall": 1.0,
+      "f1": 1.0,
       "support": 13
     },
     "medical": {
       "precision": 1.0,
-      "recall": 0.9091,
-      "f1": 0.9524,
+      "recall": 1.0,
+      "f1": 1.0,
       "support": 11
     },
     "rescue": {
@@ -60,9 +60,9 @@
     "f1": 1.0,
     "support": 7
   },
-  "urgency_accuracy": 0.9,
-  "urgency_under_triage_rate": 0.1163,
-  "critical_recall": 0.8,
+  "urgency_accuracy": 0.94,
+  "urgency_under_triage_rate": 0.0698,
+  "critical_recall": 0.85,
   "urgency_confusion": [
     [
       8,
@@ -77,16 +77,16 @@
       0
     ],
     [
-      1,
       0,
-      18,
+      0,
+      19,
       0
     ],
     [
-      2,
       1,
       1,
-      16
+      1,
+      17
     ]
   ],
   "duplicates": {
@@ -94,7 +94,7 @@
     "recall": 1.0,
     "f1": 1.0,
     "support": 1,
-    "threshold": 0.85,
+    "threshold": 0.9,
     "gold_pairs": 1
   },
   "duplicate_sweep": [
@@ -114,9 +114,9 @@
     },
     {
       "threshold": 0.7,
-      "precision": 0.0667,
+      "precision": 0.0714,
       "recall": 1.0,
-      "f1": 0.125,
+      "f1": 0.1333,
       "support": 1
     },
     {
@@ -150,15 +150,15 @@
     {
       "threshold": 0.95,
       "precision": 1.0,
-      "recall": 0.0,
-      "f1": 0.0,
+      "recall": 1.0,
+      "f1": 1.0,
       "support": 1
     },
     {
       "threshold": 0.98,
       "precision": 1.0,
-      "recall": 0.0,
-      "f1": 0.0,
+      "recall": 1.0,
+      "f1": 1.0,
       "support": 1
     }
   ],
@@ -171,27 +171,27 @@
       1.0001
     ],
     "count": [
-      4,
+      2,
       0,
-      34,
-      5
+      35,
+      6
     ],
     "correct": [
       0.0,
       0.0,
-      0.9118,
+      0.9143,
       1.0
     ]
   },
   "by_language": {
     "en": {
       "messages": 15,
-      "need_types_f1": 0.8667,
+      "need_types_f1": 0.9032,
       "location_accuracy": 1.0
     },
     "ta": {
       "messages": 10,
-      "need_types_f1": 0.96,
+      "need_types_f1": 1.0,
       "location_accuracy": 1.0
     },
     "tanglish": {
@@ -200,8 +200,8 @@
       "location_accuracy": 1.0
     }
   },
-  "median_seconds": 0.0058,
-  "p95_seconds": 0.0114,
+  "median_seconds": 0.0084,
+  "p95_seconds": 0.0161,
   "language_counts": {
     "tanglish": 20,
     "en": 18,

@@ -188,6 +188,32 @@ async def test_being_caught_somewhere_is_a_rescue(message: str) -> None:
 
 
 @pytest.mark.parametrize(
+    ("message", "need"),
+    [
+        ("We have nothing to eat since yesterday, Velachery", "food"),
+        ("There is nothing left to eat here, Tambaram", "food"),
+        ("Children have not eaten since morning, Saidapet", "food"),
+        ("We are starving, Mudichur", "food"),
+        ("ஆம்புலன்ஸ் வேண்டும், வேளச்சேரி", "medical"),
+    ],
+)
+async def test_phrasings_that_are_a_need_without_the_usual_word(message: str, need: str) -> None:
+    assert need in (await FakeProvider().extract(message)).need_types
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "We have already eaten, thank you, Adyar",
+        "No ambulance needed, we are fine, Adyar",
+    ],
+)
+async def test_being_fed_or_needing_no_ambulance_is_not_a_request(message: str) -> None:
+    needs = (await FakeProvider().extract(message)).need_types
+    assert "food" not in needs and "medical" not in needs
+
+
+@pytest.mark.parametrize(
     ("message", "level"),
     [
         ("Guindy bus stand kitta maarbu alavu thanni", "chest"),

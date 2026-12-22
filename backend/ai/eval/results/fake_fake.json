@@ -3,8 +3,8 @@
   "failures": 0,
   "need_types": {
     "precision": 1.0,
-    "recall": 0.8397,
-    "f1": 0.9129,
+    "recall": 0.8668,
+    "f1": 0.9287,
     "support": 368
   },
   "need_types_by_type": {
@@ -16,14 +16,14 @@
     },
     "food": {
       "precision": 1.0,
-      "recall": 0.8904,
-      "f1": 0.942,
+      "recall": 0.9726,
+      "f1": 0.9861,
       "support": 73
     },
     "medical": {
       "precision": 1.0,
-      "recall": 0.9219,
-      "f1": 0.9593,
+      "recall": 0.9844,
+      "f1": 0.9921,
       "support": 64
     },
     "rescue": {
@@ -60,9 +60,9 @@
     "f1": 1.0,
     "support": 36
   },
-  "urgency_accuracy": 0.8879,
-  "urgency_under_triage_rate": 0.119,
-  "critical_recall": 0.8475,
+  "urgency_accuracy": 0.9091,
+  "urgency_under_triage_rate": 0.0952,
+  "critical_recall": 0.8644,
   "urgency_confusion": [
     [
       59,
@@ -71,94 +71,94 @@
       0
     ],
     [
-      4,
-      35,
+      1,
+      38,
       1,
       0
     ],
     [
-      7,
       6,
-      99,
+      5,
+      101,
       0
     ],
     [
-      8,
-      3,
       7,
-      100
+      3,
+      6,
+      102
     ]
   ],
   "duplicates": {
-    "precision": 0.4913,
-    "recall": 0.9239,
-    "f1": 0.6415,
+    "precision": 0.75,
+    "recall": 0.7826,
+    "f1": 0.766,
     "support": 92,
-    "threshold": 0.85,
+    "threshold": 0.9,
     "gold_pairs": 92
   },
   "duplicate_sweep": [
     {
       "threshold": 0.5,
-      "precision": 0.0561,
+      "precision": 0.0562,
       "recall": 1.0,
-      "f1": 0.1062,
+      "f1": 0.1064,
       "support": 92
     },
     {
       "threshold": 0.6,
-      "precision": 0.0704,
+      "precision": 0.0701,
       "recall": 1.0,
-      "f1": 0.1315,
+      "f1": 0.1311,
       "support": 92
     },
     {
       "threshold": 0.7,
-      "precision": 0.123,
+      "precision": 0.1237,
       "recall": 1.0,
-      "f1": 0.219,
+      "f1": 0.2201,
       "support": 92
     },
     {
       "threshold": 0.75,
-      "precision": 0.1897,
+      "precision": 0.1901,
       "recall": 1.0,
-      "f1": 0.3189,
+      "f1": 0.3194,
       "support": 92
     },
     {
       "threshold": 0.8,
-      "precision": 0.3172,
+      "precision": 0.3151,
       "recall": 1.0,
-      "f1": 0.4817,
+      "f1": 0.4792,
       "support": 92
     },
     {
       "threshold": 0.85,
-      "precision": 0.4913,
+      "precision": 0.4885,
       "recall": 0.9239,
-      "f1": 0.6415,
+      "f1": 0.6391,
       "support": 92
     },
     {
       "threshold": 0.9,
-      "precision": 0.7447,
-      "recall": 0.7609,
-      "f1": 0.7527,
+      "precision": 0.75,
+      "recall": 0.7826,
+      "f1": 0.766,
       "support": 92
     },
     {
       "threshold": 0.95,
-      "precision": 0.9661,
-      "recall": 0.6196,
-      "f1": 0.755,
+      "precision": 0.9688,
+      "recall": 0.6739,
+      "f1": 0.7949,
       "support": 92
     },
     {
       "threshold": 0.98,
-      "precision": 0.9818,
-      "recall": 0.587,
-      "f1": 0.7347,
+      "precision": 0.9833,
+      "recall": 0.6413,
+      "f1": 0.7763,
       "support": 92
     }
   ],
@@ -171,27 +171,27 @@
       1.0001
     ],
     "count": [
-      43,
+      35,
       1,
-      176,
-      74
+      182,
+      76
     ],
     "correct": [
-      0.1628,
+      0.2,
       1.0,
-      0.9205,
-      0.8919
+      0.9231,
+      0.9211
     ]
   },
   "by_language": {
     "en": {
       "messages": 119,
-      "need_types_f1": 0.8779,
+      "need_types_f1": 0.903,
       "location_accuracy": 0.9832
     },
     "ta": {
       "messages": 72,
-      "need_types_f1": 0.9721,
+      "need_types_f1": 0.9945,
       "location_accuracy": 1.0
     },
     "tanglish": {
@@ -200,8 +200,8 @@
       "location_accuracy": 1.0
     }
   },
-  "median_seconds": 0.0054,
-  "p95_seconds": 0.0101,
+  "median_seconds": 0.0088,
+  "p95_seconds": 0.0181,
   "language_counts": {
     "tanglish": 114,
     "ta": 82,

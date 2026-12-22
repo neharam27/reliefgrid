@@ -343,15 +343,28 @@ none refused.
 
 ### Known limits
 
-- **The duplicate detector over-groups reports that give only a neighbourhood.** In a full replay of
-  an earlier version of the scenario, 42 of the 113 SMS and WhatsApp reports (which have no pin)
-  were flagged as repeats of unrelated reports from the same area, against 9 of 388 pinned form
-  reports. They are not lost: they go to the review queue. On the final scenario, measured offline
-  over every report, 7.6 to 10.8 % are wrongly flagged and 81 to 84 of the 90 true repeats are
-  caught. A fix would raise the similarity needed when the place is only an area, and needs the
-  evaluation in [ai-eval.md](ai-eval.md) to be rerun, so it is not part of this phase.
-- **The fake extractor misses two phrasings**: "we have nothing to eat" is not read as food, and
-  the Tamil "ஆம்புலன்ஸ் வேண்டும்" is not read as medical. The real model is not affected; fixing the
-  fake one changes the evaluation numbers, so it waits for a decision.
+- The two limits found here are fixed below (Phase 7, before Phase 8).
 - **The recording takes about five minutes**, not three, because each screenshot takes time on top
   of the replay. The film plays for about ten seconds.
+
+## Before Phase 8: duplicates, extractor gaps, replay commands (2026-12-22)
+
+- **Area-only duplicates** (ADR-027): a report that names only a neighbourhood must now be at
+  least 0.90 alike (was 0.85) to be flagged against another. Map pins and one caller's own repeats
+  keep 0.85. Measured over three replay nights, wrongly flagged area-only reports fell from 21 to 26 %
+  to 4 to 9 %, and true repeats caught from 90 to 94 % to 70 to 82 %. Tests cover each case: two
+  neighbourhoods apart, word for word, same caller, two pins, and a pin against a neighbourhood.
+- **Extractor**: "nothing to eat", "not eaten", "starving" and the Tamil word for ambulance are
+  now read as food and medical. The evaluation was rerun: needs F1 0.91 to 0.93, urgency 0.89 to 0.91,
+  critical recall 0.85 to 0.86, duplicate pair F1 0.64 to 0.77, nothing lower. Note that the fake
+  provider's rules are written while looking at this dataset, so these are regression guards (ai-eval.md).
+- **Replay commands, tested on a stack with default ports** (5173, 8010, 3001, 9091; a separate
+  compose project, so nothing of the developer's own stack was touched): `.\scripts\dev.ps1 up`,
+  `seed` and `replay` all exit 0, and the replay finished with 600 of 600 sent, none refused and no
+  warnings; Grafana's dashboard and Prometheus's counts (600) answered on their default ports. In
+  that replay 13 of 98 area-only reports were flagged as possible duplicates (some are real repeats),
+  where an earlier run of an earlier version of the scenario flagged 42 of 113. `make` is not
+  installed on the Windows machine this was built on, so `make replay` was not run; it runs the same
+  `docker compose exec` command.
+- Checked after these changes: 742 backend tests, 174 frontend unit tests, and on a freshly seeded
+  default-port stack `.\scripts\dev.ps1 e2e` passed (22 desktop and mobile, 2 replay, 3 offline).

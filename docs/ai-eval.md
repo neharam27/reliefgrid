@@ -13,15 +13,15 @@ Latest run shown in the charts: **fake + fake embeddings**, 330 messages.
 
 | Score | fake + fake embeddings |
 | --- | --- |
-| Needs found | 0.913 |
+| Needs found | 0.929 |
 | Vulnerable people | 0.938 |
 | Spam | 1.000 |
 | People count | 0.949 |
 | Water level | 0.925 |
 | Location | 0.993 |
-| Urgency | 0.888 |
-| Critical recall | 0.848 |
-| Duplicates (pair F1) | 0.641 |
+| Urgency | 0.909 |
+| Critical recall | 0.864 |
+| Duplicates (pair F1) | 0.766 |
 
 ![Scores by field](media/ai-eval-fields.png)
 
@@ -30,7 +30,7 @@ Latest run shown in the charts: **fake + fake embeddings**, 330 messages.
 Urgency is never the model's decision. It comes from ten fixed rules (`ai/urgency_rules.py`) applied
 to what was extracted, so a missed need or vulnerable person is what lowers it.
 Under-triage (the pipeline said less urgent than it should be) happened in
-**11.9%** of real requests.
+**9.5%** of real requests.
 
 ![Urgency confusion](media/ai-eval-urgency.png)
 
@@ -39,8 +39,8 @@ Under-triage (the pipeline said less urgent than it should be) happened in
 | Need | Precision | Recall | F1 | Labelled |
 | --- | --- | --- | --- | --- |
 | evacuation | 1.00 | 0.58 | 0.73 | 52 |
-| food | 1.00 | 0.89 | 0.94 | 73 |
-| medical | 1.00 | 0.92 | 0.96 | 64 |
+| food | 1.00 | 0.97 | 0.99 | 73 |
+| medical | 1.00 | 0.98 | 0.99 | 64 |
 | rescue | 1.00 | 0.76 | 0.86 | 71 |
 | shelter | 1.00 | 1.00 | 1.00 | 59 |
 | water | 1.00 | 0.86 | 0.92 | 49 |
@@ -49,8 +49,8 @@ Under-triage (the pipeline said less urgent than it should be) happened in
 
 | Language | Messages | Needs F1 | Location accuracy |
 | --- | --- | --- | --- |
-| en | 119 | 0.88 | 0.98 |
-| ta | 72 | 0.97 | 1.00 |
+| en | 119 | 0.90 | 0.98 |
+| ta | 72 | 0.99 | 1.00 |
 | tanglish | 103 | 0.91 | 1.00 |
 
 ### Confidence
@@ -60,7 +60,11 @@ Under-triage (the pipeline said less urgent than it should be) happened in
 ### Duplicates
 
 Two reports count as one incident when they are within 500 m and their summaries are at least as
-similar as the cut-off. Scored on every pair of generated messages
+similar as the cut-off. Every message in this set names a neighbourhood and has no map pin, and a
+neighbourhood puts every report at one point, so the cut-off scored is the stricter one the
+pipeline applies to such reports (0.90). Two map pins need only
+0.85, and one caller's own repeats too; this set has neither, so those are not measured here.
+Scored on every pair of generated messages
 (92 pairs really are the same incident).
 
 ![Duplicate cut-off](media/ai-eval-dedup.png)
@@ -69,7 +73,7 @@ similar as the cut-off. Scored on every pair of generated messages
 
 | Run | Median per message | 95th percentile | Cost per 1,000 messages |
 | --- | --- | --- | --- |
-| fake + fake embeddings | 5 ms | 10 ms | free |
+| fake + fake embeddings | 9 ms | 18 ms | free |
 
 Time is for extract, locate, embed and score, without the queue or database. The cost is an
 estimate from the prompt's length (4 characters a token, 200 tokens an answer) at the prices passed

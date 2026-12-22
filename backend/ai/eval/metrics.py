@@ -8,10 +8,14 @@ from typing import Any
 
 import numpy as np
 
+from app.config import Settings
+
 LEVELS = ("low", "medium", "high", "critical")
 LOCATION_TOLERANCE_M = 1500.0
 DUPLICATE_RADIUS_M = 500.0
-DEFAULT_THRESHOLD = 0.85
+# Every message in the set names a neighbourhood and has no map pin, so the cut-off the pipeline
+# applies to such reports is the one that counts here.
+DEFAULT_THRESHOLD = float(Settings.model_fields["dedup_area_similarity"].default)
 
 
 @dataclass

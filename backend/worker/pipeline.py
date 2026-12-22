@@ -9,7 +9,7 @@ import structlog
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
-from ai.dedup import DEDUP_LOCK, find_match, join_cluster
+from ai.dedup import DEDUP_LOCK, PRECISE_SOURCES, find_match, join_cluster
 from ai.geocoding.gazetteer import in_service_area
 from ai.routing import route
 from app.audit import service as audit
@@ -110,7 +110,9 @@ async def _create_request(resources: Resources, message: RawMessage) -> Outcome:
                 lat=analysis.lat,
                 lng=analysis.lng,
                 phone=fields.get("contact_phone"),
+                pinned=fields.get("geocode_source") in PRECISE_SOURCES,
                 threshold=settings.dedup_similarity,
+                area_threshold=settings.dedup_area_similarity,
                 radius_m=settings.dedup_radius_m,
                 window_hours=settings.dedup_window_hours,
             )

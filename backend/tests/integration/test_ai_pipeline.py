@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ai.geocoding.gazetteer import find_mention
 from app.db.models import (
     HelpRequest,
     IntakeChannel,
@@ -319,3 +320,78 @@ async def test_a_pin_far_from_chennai_is_not_trusted(
     assert request.status is RequestStatus.NEEDS_REVIEW
     assert "outside_service_area" in request.review_reasons
     assert request.geocode_confidence == pytest.approx(0.3)
+
+
+# Two different households in one neighbourhood: the fake embedder rates these 0.88 alike, which
+# is above the 0.85 that pinned reports need and below the 0.90 that area-only ones need.
+HOUSEHOLD_A = "Velachery 2 people stuck, need food, water waist level"
+HOUSEHOLD_B = "Velachery 4 people stuck, need food, water above head"
+
+
+def _centre_of_velachery() -> dict[str, float]:
+    found = find_mention("Velachery")
+    assert found is not None
+    return {"lat": found[0].lat, "lng": found[0].lng}
+
+
+async def test_two_reports_naming_only_a_neighbourhood_must_be_very_alike(
+    resources: Resources, db: AsyncSession
+) -> None:
+    """Every report that names Velachery sits at one point, so nearness proves nothing."""
+    first = await _process(resources, db, body=HOUSEHOLD_A, sender_phone="+919000000701")
+    second = await _process(resources, db, body=HOUSEHOLD_B, sender_phone="+919000000702")
+    assert first.geocode_source == "gazetteer" and second.geocode_source == "gazetteer"
+    assert second.cluster_id is None and "possible_duplicate" not in second.review_reasons
+
+
+async def test_word_for_word_repeats_of_an_area_report_are_still_matched(
+    resources: Resources, db: AsyncSession
+) -> None:
+    first = await _process(resources, db, body=HOUSEHOLD_A, sender_phone="+919000000711")
+    second = await _process(resources, db, body=HOUSEHOLD_A, sender_phone="+919000000712")
+    await db.refresh(first)
+    assert second.cluster_id is not None and second.cluster_id == first.cluster_id
+
+
+async def test_the_same_caller_is_matched_at_the_ordinary_cut_off(
+    resources: Resources, db: AsyncSession
+) -> None:
+    first = await _process(resources, db, body=HOUSEHOLD_A, sender_phone="+919000000721")
+    second = await _process(resources, db, body=HOUSEHOLD_B, sender_phone="+919000000721")
+    await db.refresh(first)
+    assert second.cluster_id is not None and second.cluster_id == first.cluster_id
+
+
+async def test_two_pins_are_matched_at_the_ordinary_cut_off(
+    resources: Resources, db: AsyncSession
+) -> None:
+    pin = _centre_of_velachery()
+    made = [
+        await _process(
+            resources,
+            db,
+            channel=IntakeChannel.WEB_FORM,
+            form_payload={"phone": phone, "description": text, **pin},
+        )
+        for phone, text in (("+919000000731", HOUSEHOLD_A), ("+919000000732", HOUSEHOLD_B))
+    ]
+    await db.refresh(made[0])
+    assert made[1].cluster_id is not None and made[1].cluster_id == made[0].cluster_id
+
+
+async def test_a_pin_and_a_neighbourhood_name_are_not_enough_alike_to_match(
+    resources: Resources, db: AsyncSession
+) -> None:
+    """A pin is exact, but the report it is compared with is not."""
+    first = await _process(resources, db, body=HOUSEHOLD_A, sender_phone="+919000000741")
+    second = await _process(
+        resources,
+        db,
+        channel=IntakeChannel.WEB_FORM,
+        form_payload={
+            "phone": "+919000000742",
+            "description": HOUSEHOLD_B,
+            **_centre_of_velachery(),
+        },
+    )
+    assert first.cluster_id is None and second.cluster_id is None

@@ -259,7 +259,11 @@ Under-triage (the pipeline said less urgent than it should be) happened in
 ### Duplicates
 
 Two reports count as one incident when they are within 500 m and their summaries are at least as
-similar as the cut-off. Scored on every pair of generated messages
+similar as the cut-off. Every message in this set names a neighbourhood and has no map pin, and a
+neighbourhood puts every report at one point, so the cut-off scored is the stricter one the
+pipeline applies to such reports ({main["duplicates"]["threshold"]:.2f}). Two map pins need only
+0.85, and one caller's own repeats too; this set has neither, so those are not measured here.
+Scored on every pair of generated messages
 ({main["duplicates"]["gold_pairs"]} pairs really are the same incident).
 
 ![Duplicate cut-off](media/ai-eval-dedup.png)
