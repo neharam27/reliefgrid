@@ -155,6 +155,9 @@ resource "aws_ecs_cluster" "this" {
   }
 }
 
+# ECS creates its service-linked role itself when the first cluster is made, but it can take a
+# moment to become usable, so on the very first apply of a new account this can fail once with
+# "Unable to assume the service linked role". Applying again fixes it.
 resource "aws_ecs_cluster_capacity_providers" "this" {
   cluster_name       = aws_ecs_cluster.this.name
   capacity_providers = ["FARGATE", "FARGATE_SPOT"]
@@ -375,7 +378,7 @@ resource "aws_security_group" "alb" {
 
 resource "aws_vpc_security_group_ingress_rule" "alb_from_cloudfront" {
   security_group_id = aws_security_group.alb.id
-  description       = "CloudFront's origin-facing addresses"
+  description       = "CloudFront origin-facing addresses"
   prefix_list_id    = data.aws_ec2_managed_prefix_list.cloudfront.id
   ip_protocol       = "tcp"
   from_port         = local.https ? 443 : 80
