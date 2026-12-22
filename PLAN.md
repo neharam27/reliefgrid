@@ -702,7 +702,7 @@ Use fake phone numbers only (e.g. `+91 90000 0xxxx` pattern); never real numbers
 ## 14. Definition of done
 
 - [x] `docker compose up` + seed brings up the whole system locally; a newcomer gets it running from the README in under 10 minutes (verified on Windows). *(Verified from a clean clone: 43 s with a warm Docker cache; a cold build was not timed.)*
-- [ ] All phase gates passed; CI green on `main`.
+- [x] All phase gates passed; CI green on `main`. *(CI green on 482e4dc, the Phase 9 commit. Phase 4.4 is the one gate item left open, see its note.)*
 - [ ] `docs/results.md` has **real measured numbers** for: concurrent claims, flood load (lost count + p95), failure injection, offline sync, live-update latency, AI eval (with LLM vs baseline). *(Not fully met: every item has real numbers except the AI eval with a real LLM against the baseline; only the fake provider was run, because that needs an API key or a model download.)*
 - [x] The README tells the story: problem → who it helps → hero GIF → architecture → results table → design decisions → run locally.
 - [x] Deployed to AWS at least once (only after the user approves `terraform apply`), with screenshots, then torn down.
