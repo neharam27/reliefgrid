@@ -134,6 +134,19 @@ Every push to `main` starts the Deploy workflow, and it waits for the reviewer. 
 The sweeper runs once a minute from an EventBridge schedule that uses the newest revision of its
 family, so registering the revision is all it needs.
 
+**Deploying from your own machine** (no GitHub variables, no `jq`): sign in, put the short-lived
+credentials in the environment, and run the same six steps with
+
+```powershell
+python infra/scripts/deploy_local.py --seed
+```
+
+`--seed` also loads the demo data and is only for a fresh database. The script needs Docker, `pnpm`
+and the Terraform outputs of `infra/envs/dev`. Two things learned on the first real run: Terraform's
+AWS provider cannot read an `aws login` session directly, so export it with `aws configure
+export-credentials --format process` first; and Docker's Windows credential store rejects ECR's
+long token, so the script writes it to a temporary Docker config instead of using `docker login`.
+
 Two things Terraform deliberately leaves alone after creating the services: the task definition a
 service runs (CD owns that) and the desired count (the autoscaler owns that). If you change a task's
 settings in Terraform (an environment variable, a size), `terraform apply` registers a new revision

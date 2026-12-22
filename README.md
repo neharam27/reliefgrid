@@ -8,9 +8,11 @@ got no help. ReliefGrid aims to take every request into one durable intake, turn
 English and mixed text into structured tasks, and give coordinators, volunteers and relief camps
 one live picture.
 
-> **Status: Phase 8 of 9 (cloud deployment) is written and checked in CI, and not applied.** The
-> Terraform, deploy workflow and runbook exist; nothing has been created in AWS yet, because
-> that costs money and waits for the owner's go-ahead. Load tests and final polish come next. The plan is in
+> **Status: Phase 8 of 9 (cloud deployment) is done.** The Terraform stack was applied once to a real
+> AWS account, the app was deployed to it and a report went through the whole pipeline
+> (CloudFront, API, queue, worker). The dev stack costs about 0.15 USD an hour, so it is destroyed
+> after use (see the runbook). Load tests and
+> final polish come next. The plan is in
 > [PLAN.md](PLAN.md), the running log in [docs/progress.md](docs/progress.md) and the cloud
 > manual in [docs/runbook.md](docs/runbook.md).
 

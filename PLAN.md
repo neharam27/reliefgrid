@@ -540,7 +540,7 @@ Deterministic keyword/regex extractor (English + Tanglish + a few Tamil-script k
 - [x] 7.5 Record the **hero GIF**: Playwright script (`frontend/tests/e2e/record-demo.spec.ts`, video on) that starts the replay and pans the coordinator map; convert to GIF/MP4 with ffmpeg; save to `docs/media/hero.gif`. *(Built from screenshots with `gifenc`, no MP4: ADR-026.)*
 - **Gate:** replay runs end to end locally and looks great; Grafana dashboard populates during replay.
 
-### Phase 8 — Cloud deployment (4–5 days) — **ask before any apply**
+### Phase 8 — Cloud deployment (4–5 days) — **applied once to dev; ask before any apply**
 - [x] 8.1 `infra/modules/budget`: AWS Budgets monthly limit (default $25) with email alerts at 50/80/100% (email from a variable, never hard-coded). **Applied first**, separately.
 - [x] 8.2 `bootstrap`: S3 state bucket (versioned, encrypted, public access blocked) + DynamoDB lock table.
 - [x] 8.3 `network`: VPC, 2 AZs, public + private subnets; **no NAT gateway by default** to save cost: use VPC endpoints (S3 gateway; SQS, Secrets Manager, ECR api/dkr, CloudWatch Logs interface endpoints) — note interface endpoints also cost money; document the trade-off and provide a `use_nat` toggle.

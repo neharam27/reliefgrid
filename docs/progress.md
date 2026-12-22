@@ -369,10 +369,11 @@ none refused.
 - Checked after these changes: 742 backend tests, 174 frontend unit tests, and on a freshly seeded
   default-port stack `.\scripts\dev.ps1 e2e` passed (22 desktop and mobile, 2 replay, 3 offline).
 
-## Phase 8: cloud deployment, written and not applied (2026-12-22)
+## Phase 8: cloud deployment (2026-12-22)
 
-Nothing was created in AWS and no AWS call was made. Everything below was checked on this machine or
-in CI, with no credentials.
+The first part of this section was written before anything was applied: nothing had been created in
+AWS and no AWS call had been made. What happened when it was applied is under "Applied to a real
+account" at the end.
 
 - **Terraform** (`infra/`): modules `budget`, `bootstrap`, `network`, `database`, `cache`, `queue`,
   `secrets`, `uploads`, `compute`, `frontend`, `monitoring` and `deploy` (the GitHub OIDC role);
@@ -410,3 +411,38 @@ in CI, with no credentials.
 - **Not done, on purpose:** `terraform apply`, a real deployment, the end-to-end run through
   CloudFront and its screenshots (all wait for approval), and a WAF, access logs and automatic
   secret rotation (skipped with reasons).
+
+### Applied to a real account (2026-12-22)
+
+The budget, the state bucket and lock table, and the whole `dev` stack (130 resources, region
+`ap-southeast-2`) were applied to a real AWS account, each after a plan was shown and approved. The first
+deploy was run from a laptop with `infra/scripts/deploy_local.py` (the GitHub Actions route needs
+repository variables that were not set up).
+
+- **What worked:** the migration task ran the three migrations, the seed task loaded the demo data (3
+  organizations, 28 users, 20 camps, 40 requests), the API and worker became stable, and
+  `/readyz` through CloudFront returned `{"database":"ok","redis":"ok","queue":"ok"}`. The public
+  flood-status page showed the seeded numbers. A test report submitted through the public form
+  (fake phone number) got a tracking code, reached the worker through SQS (`worker.request_created` in
+  the worker log) and moved to "With a coordinator" on its tracking page. Afterwards both queues were empty,
+  the dead-letter queue held nothing, all five alarms were OK and the sweeper schedule had run every minute.
+  Screenshots: `docs/media/cloud-status.png`, `docs/media/cloud-home.png`.
+- **What `validate` and Checkov could not see, and the real apply found:**
+  - the budget would never have alerted on an account funded by credits (fixed earlier, and read back);
+  - the account allows only one region, so the default moved from `ap-south-1` to `ap-southeast-2`;
+  - a security group rule description with an apostrophe is rejected by EC2;
+  - the first call to set up the ECS cluster's capacity providers came a moment before ECS had
+    finished creating its own service-linked role and failed once; applying again fixed it (an extra
+    resource I added for it was wrong, because ECS had already created the role, and was removed);
+  - `rds.force_ssl` needs `apply_method = "pending-reboot"` in the code, or Terraform shows a change
+    for ever.
+- **A mistake of mine, recorded:** for part of the first apply, Terraform ran with the account's old
+  `default` access key instead of the new sign-in, because the new profile had no region saved and its
+  login quietly failed to refresh. It is the same account, so nothing landed in the wrong place, and
+  the commands now stop if the new sign-in does not work and cannot reach the old key.
+- **Not verified:** signing in as the demo coordinator, volunteer or camp manager on the cloud site
+  (I did not type the demo password into a CloudFront address), the sign-in-dependent flows, photo
+  upload to the real S3 bucket, the worker autoscaling policy under load (that is Phase 9), and
+  GitHub-run CD. The browser pane reported a service worker registration error on the CloudFront
+  address although `/sw.js` returns 200 with the right type; the cause is not established (it may be
+  the pane), so offline mode on the cloud site is untested.

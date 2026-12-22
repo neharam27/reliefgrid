@@ -99,7 +99,7 @@ sequenceDiagram
   B->>B: patch the cache by id, update map and ticker
 ```
 
-## In AWS (written, not yet applied)
+## In AWS (applied once to a dev account)
 
 ```mermaid
 flowchart LR
