@@ -446,3 +446,8 @@ repository variables that were not set up).
   GitHub-run CD. The browser pane reported a service worker registration error on the CloudFront
   address although `/sw.js` returns 200 with the right type; the cause is not established (it may be
   the pane), so offline mode on the cloud site is untested.
+- **Destroyed the same day:** `terraform destroy` removed all 130 resources (exit 0). A sweep of the
+  account afterwards found no RDS instance, cache, ECS cluster, load balancer, VPC, endpoint, NAT
+  gateway, Elastic IP, queue, repository, CloudFront distribution, secret, log group, IAM role,
+  OIDC provider, alarm or topic left; only the state bucket and the lock table remain (a few cents
+  a month), plus the budget. The dev stack ran for about 25 minutes in total.
