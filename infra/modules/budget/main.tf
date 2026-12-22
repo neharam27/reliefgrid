@@ -38,6 +38,13 @@ resource "aws_budgets_budget" "monthly" {
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
 
+  # By default a budget subtracts credits, so spend that a free-plan credit covers would read as 0
+  # and no alert would ever be sent. Count what is used, before credits and refunds.
+  cost_types {
+    include_credit = false
+    include_refund = false
+  }
+
   dynamic "notification" {
     for_each = var.thresholds_percent
     content {
