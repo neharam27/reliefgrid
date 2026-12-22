@@ -326,3 +326,49 @@ recorded here.
   - The same applies to a new account created with that camp.
 - **Consequences:** two clicks for every change on a screen used rarely. A script that moves camps
   between managers must say that it means to.
+
+## ADR-024: the flood replay goes through the front door
+
+- **Context:** a demo that writes rows straight into the database would prove nothing about the
+  pipeline and would hide any problem in it.
+- **Decision:**
+  - The replay is a seeded generator (`app/demo/replay/scenario.py`) and a driver that sends every
+    message through the real form and signed webhook endpoints, and moves 25 volunteers and the
+    coordinator through the real API with their own tokens. It runs as a background task of the API
+    process, only when `DEMO_MODE=true`, and one at a time (a Redis lock).
+  - A replay sends hundreds of reports from a few addresses in minutes, which the intake limit
+    exists to refuse. A form request carrying a correct webhook signature skips the per-address
+    limit, and only that limit; the signature is the same secret the webhooks already trust, and it is
+    checked only in demo mode.
+  - Starting a replay first deletes the previous replay's reports (found by their idempotency key
+    prefix), taking the same advisory lock the worker takes so that a message still being processed
+    cannot lose its row mid-write. Reports that real people filed are never deleted, even if they
+    joined a replayed cluster; the cluster is repaired instead. The audit log is left alone.
+  - Pins are drawn so that the nearest gazetteer place to a pin is the place named in its text.
+    Without this, a report said to be from Mudichur showed a neighbour's name in the dashboard.
+- **Consequences:** the replay exercises the intake limit, queue, worker, duplicate detector, live
+  feed and claim races as real traffic would. A night is reproducible from its seed, and the unit
+  tests pin its shape (about 15 % repeats, a few spam messages, a peak in the small hours).
+
+## ADR-025: queue depth comes from a small exporter, not from the API
+
+- **Context:** SQS has no metrics endpoint, and the API and worker only know what they have handled.
+  The queue's depth and the dead-letter count are the figures that show a backlog or a poison message.
+- **Decision:** `worker/exporter.py` reads the queue attributes every two seconds and serves them as
+  `sqs_queue_messages{queue,state}`. If SQS cannot be read it removes the figures rather than
+  leaving the last one, so a dashboard shows "no data" instead of a calm lie. Prometheus and
+  Grafana are pinned by digest, bind to this machine only, and Grafana has no sign-in but is
+  read-only and has its update checks, analytics and plugin downloads switched off.
+- **Consequences:** CloudWatch replaces all three in Phase 8; the metric names the dashboard uses
+  stay the same for the API and worker.
+
+## ADR-026: the README animation is made from screenshots
+
+- **Context:** the plan asked for Playwright video converted with ffmpeg. Playwright's own ffmpeg is
+  not installed here and downloading it was not agreed.
+- **Decision:** the recording spec takes a screenshot every couple of seconds of the real
+  three-minute replay and encodes them with the `gifenc` library already used for the offline
+  animation (one shared palette, changed pixels only). There is no MP4.
+- **Consequences:** a GIF of about fifteen seconds showing the whole night. Anyone with ffmpeg can
+  still record a video with `video: 'on'`; nothing else depends on this choice. The committed file
+  keeps 22 of the 31 recorded frames, shown longer, to stay under the repository's 1000 KB limit.

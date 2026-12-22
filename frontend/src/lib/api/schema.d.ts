@@ -317,6 +317,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/demo/replay/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replay a flood night */
+        post: operations["start_api_v1_demo_replay_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/demo/replay/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where the replay has got to */
+        get: operations["get_status_api_v1_demo_replay_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/demo/replay/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop the running replay */
+        post: operations["stop_api_v1_demo_replay_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/intake/form": {
         parameters: {
             query?: never;
@@ -1581,6 +1632,97 @@ export interface components {
              */
             phone: string;
         };
+        /** ReplayStart */
+        ReplayStart: {
+            /**
+             * Count
+             * @description Messages in the night
+             * @default 600
+             */
+            count: number;
+            /**
+             * Seed
+             * @description Omit for a new night
+             */
+            seed?: number | null;
+            /**
+             * Speed
+             * @description Simulated seconds per second
+             * @default 120
+             */
+            speed: number;
+        };
+        /** ReplayStatus */
+        ReplayStatus: {
+            /**
+             * Approved
+             * @default 0
+             */
+            approved: number;
+            /**
+             * Claimed
+             * @default 0
+             */
+            claimed: number;
+            /**
+             * Count
+             * @default 0
+             */
+            count: number;
+            /**
+             * Curve
+             * @description Planned messages per bucket
+             */
+            curve?: number[];
+            /**
+             * Duration Seconds
+             * @default 0
+             */
+            duration_seconds: number;
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
+            /**
+             * Rain
+             * @description Rain in mm/h per bucket
+             */
+            rain?: number[];
+            /**
+             * Resolved
+             * @default 0
+             */
+            resolved: number;
+            /** Run Id */
+            run_id?: string | null;
+            /** Seed */
+            seed?: number | null;
+            /**
+             * Sent
+             * @default 0
+             */
+            sent: number;
+            /**
+             * Sim Seconds
+             * @description Simulated seconds after midnight
+             * @default 0
+             */
+            sim_seconds: number;
+            /**
+             * Speed
+             * @default 0
+             */
+            speed: number;
+            /** Started At */
+            started_at?: string | null;
+            /**
+             * State
+             * @default idle
+             * @enum {string}
+             */
+            state: "idle" | "running" | "finished" | "stopped" | "failed";
+        };
         /** RequestDetail */
         RequestDetail: {
             /** Ai Confidence */
@@ -2802,6 +2944,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_api_v1_demo_replay_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReplayStart"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplayStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_status_api_v1_demo_replay_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplayStatus"];
+                };
+            };
+        };
+    };
+    stop_api_v1_demo_replay_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplayStatus"];
                 };
             };
         };

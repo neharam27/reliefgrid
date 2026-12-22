@@ -51,7 +51,6 @@ export function Ticker() {
           {items.map((item) => (
             <motion.li
               key={item.key}
-              layout={!still}
               initial={still ? false : { opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               transition={{ duration: 0.2, ease: 'easeOut' }}

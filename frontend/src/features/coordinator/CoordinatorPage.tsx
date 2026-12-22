@@ -27,6 +27,9 @@ import { ShortcutHelp } from './ShortcutHelp'
 import { SmsSimulator } from './SmsSimulator'
 import { StatsTab } from './StatsTab'
 import { useKeys, type Key } from './shortcuts'
+import { useReplay, useReplayControls } from './replay/queries'
+import { ReplayBar } from './replay/ReplayBar'
+import { takeReplayRequest } from './replay/request'
 import { useDashboard, type Tab } from './state'
 import { Ticker } from './Ticker'
 import { Toasts, notify } from './toast'
@@ -52,6 +55,17 @@ export function CoordinatorPage() {
   })
   const toggleTheme = () =>
     document.querySelector<HTMLButtonElement>('[data-theme-toggle] button')?.click()
+
+  const demo = Boolean(config.data?.demo_mode)
+  const replay = useReplay(demo)
+  const replayControls = useReplayControls()
+  const replaying = replay.data?.state === 'running'
+  const startReplay = replayControls.start
+
+  // The landing page's replay button leads here, by way of signing in.
+  useEffect(() => {
+    if (demo && takeReplayRequest()) startReplay()
+  }, [demo, startReplay])
 
   useLiveFeed()
   const board = useBoard()
@@ -213,8 +227,19 @@ export function CoordinatorPage() {
                 </div>
               )}
             </div>
-            <div className="pointer-events-auto">
-              <Ticker />
+            <div className="pointer-events-auto flex min-h-0 flex-col gap-2">
+              {/* A small map has no room for both, and the replay is the thing to watch. */}
+              <div className={cn(replaying && 'max-lg:hidden')}>
+                <Ticker />
+              </div>
+              {demo && (
+                <ReplayBar
+                  status={replay.data}
+                  onStop={replayControls.stop}
+                  onAgain={replayControls.start}
+                  starting={replayControls.starting}
+                />
+              )}
             </div>
           </div>
         </main>
@@ -284,6 +309,11 @@ export function CoordinatorPage() {
         setFilter={setFilter}
         toggleTheme={toggleTheme}
         showHelp={() => setHelp(true)}
+        replay={
+          demo
+            ? { running: replaying, start: replayControls.start, stop: replayControls.stop }
+            : undefined
+        }
       />
       <ShortcutHelp open={help} onClose={() => setHelp(false)} />
       <Toasts />

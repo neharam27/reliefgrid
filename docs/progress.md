@@ -291,3 +291,67 @@ with a test:
 Checked: 716 backend tests, 165 frontend unit tests, lint and types, 22 desktop and mobile browser
 tests and 3 offline ones. The offline tests claim real tasks, so running them again and again on
 one database uses up the open ones; they pass on freshly seeded data, as CI gives them.
+
+## Phase 7: flood replay and monitoring (2026-12-22)
+
+Done: 7.1 to 7.5 (tasks ticked in PLAN.md). Decisions are ADR-024 to ADR-026.
+
+- **Simulator** (`backend/scripts/simulate_flood.py`, `app/demo/replay/`): a seeded night of 600
+  reports over six simulated hours, in English, Tanglish and Tamil, from 23 areas with the nine
+  worst-hit ones weighted three times, with 15 % repeats (from another phone, in other words), 1.5 %
+  spam, and a rate that peaks near 3 a.m. It sends through the real form and signed webhook
+  endpoints and moves 25 volunteers and the coordinator through the real API. `--speed`, `--count`
+  and `--seed` work as specified.
+- **Demo API and UI**: `/demo/replay/start|stop|status` exist only with `DEMO_MODE=true`, for
+  coordinators and admins, one night at a time. The dashboard has a timeline under the ticker
+  (request-rate curve, progress head, a read-out you can move with the arrow keys) and a start
+  action in the command palette and on the landing page. Volunteers glide on the map as they move.
+- **Monitoring**: Prometheus and Grafana in compose (digest-pinned, bound to this machine,
+  Grafana read-only with telemetry off), a queue exporter, and a provisioned dashboard
+  ([screenshot](media/grafana.png)). I ran every panel's query against Prometheus: all return
+  data during a replay.
+- **Trace id**: one test follows a report from the intake response header, through the queue
+  message's attribute, the API's and worker's log lines and the audit entry, to the WebSocket event.
+- **Hero animation**: `docs/media/hero.gif`, recorded by `record-demo.spec.ts` from a real
+  replay. It is built from screenshots, not video (ADR-026).
+
+### Problems found and fixed while building it
+
+- Starting a second night while the worker was still on the first made the clean-up fail on a
+  foreign key. The clean-up now takes the worker's lock and locks the old messages first; a test
+  reproduces the race.
+- Reports said to be from one neighbourhood were pinned inside another, so the dashboard named the
+  wrong place. Pins are now drawn so the nearest gazetteer place is the one named.
+- The replay's intake would have been refused by the per-address limit. A correctly signed form
+  request now skips that one limit, in demo mode only (ADR-024).
+- The replay kept using access tokens after the computer had slept, because their age was measured
+  by a clock that stops during sleep. Found when a recording was interrupted by one; now measured
+  by the wall clock, with a test.
+- The frontend image took 18 minutes to build because it changed ownership of every file in
+  `node_modules`. It now changes only what Vite writes to.
+- Ticker rows overlapped while animating, the hourly figure stayed at 0 for the whole night, and
+  the timeline covered the map credit.
+- Recording against the development server gave 8 to 15 frames a second and screenshots that took
+  15 seconds; the recording now uses a production build.
+
+### Checked
+
+729 backend tests, plus 43 replay, WebSocket and token tests rerun after the last change; 174
+frontend unit tests; lint and types; on a freshly created stack, 22 desktop and mobile browser tests,
+2 replay tests and 3 offline tests. A full replay on a fresh stack sent 600 of 600 reports with
+none refused.
+
+### Known limits
+
+- **The duplicate detector over-groups reports that give only a neighbourhood.** In a full replay of
+  an earlier version of the scenario, 42 of the 113 SMS and WhatsApp reports (which have no pin)
+  were flagged as repeats of unrelated reports from the same area, against 9 of 388 pinned form
+  reports. They are not lost: they go to the review queue. On the final scenario, measured offline
+  over every report, 7.6 to 10.8 % are wrongly flagged and 81 to 84 of the 90 true repeats are
+  caught. A fix would raise the similarity needed when the place is only an area, and needs the
+  evaluation in [ai-eval.md](ai-eval.md) to be rerun, so it is not part of this phase.
+- **The fake extractor misses two phrasings**: "we have nothing to eat" is not read as food, and
+  the Tamil "ஆம்புலன்ஸ் வேண்டும்" is not read as medical. The real model is not affected; fixing the
+  fake one changes the evaluation numbers, so it waits for a decision.
+- **The recording takes about five minutes**, not three, because each screenshot takes time on top
+  of the replay. The film plays for about ten seconds.

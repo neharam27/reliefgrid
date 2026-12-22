@@ -20,11 +20,13 @@ from websockets.exceptions import ConnectionClosed
 
 from app.auth.jwt import create_access_token
 from app.config import Settings
-from app.db.models import RawMessage, RequestStatus, User, UserRole
+from app.db.models import AuditEvent, RawMessage, RequestStatus, User, UserRole
+from app.logging import TRACE_HEADER
 from app.realtime import ws
 from app.realtime.pubsub import Event, publish, request_event
 from app.resources import Resources
 from tests import factories
+from worker.main import Worker
 from worker.pipeline import process_message
 
 S = RequestStatus
@@ -262,6 +264,46 @@ async def test_coordinator_gets_counters_periodically(
     await db.commit()
     listener = await listen(coordinator)
     assert (await listener.until("stats.tick"))[-1]["data"]["open"] == 1
+
+
+async def test_one_trace_id_follows_a_message_all_the_way(
+    client: httpx.AsyncClient, db: AsyncSession, resources: Resources, listen: Any
+) -> None:
+    """Intake, the queue's attribute, the worker's logs, the audit log and the live event."""
+    coordinator = await factories.make_user(db, UserRole.COORDINATOR)
+    await db.commit()
+    listener = await listen(coordinator)
+    configured = logging.getLogger().handlers[0].formatter
+    assert configured is not None
+    formatter: logging.Formatter = configured
+    lines: list[dict[str, Any]] = []
+
+    class Collect(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            lines.append(json.loads(formatter.format(record)))
+
+    handler = Collect()
+    logging.getLogger().addHandler(handler)
+    try:
+        report = {"phone": "+919000000008", "description": "Need food", "lat": LAT, "lng": LNG}
+        accepted = await client.post("/api/v1/intake/form", json=report)
+        trace_id = accepted.headers[TRACE_HEADER]
+
+        (queued,) = await resources.queue.receive(10, 5)
+        assert queued.trace_id == trace_id
+        await Worker(resources).handle(queued)
+    finally:
+        logging.getLogger().removeHandler(handler)
+
+    message = await db.scalar(select(RawMessage))
+    assert message is not None and message.trace_id == trace_id
+    logged = {line["event"]: line.get("trace_id") for line in lines}
+    assert logged["request.completed"] == trace_id  # the API's line
+    assert logged["worker.request_created"] == trace_id  # the worker's
+    audited = await db.scalar(select(AuditEvent.trace_id).where(AuditEvent.action == "created"))
+    assert audited == trace_id
+    event = (await listener.until("request.created"))[-1]
+    assert event["trace_id"] == trace_id
 
 
 async def test_the_token_never_reaches_the_logs(

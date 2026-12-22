@@ -29,7 +29,7 @@ flowchart LR
 
 The diagram shows the target system. `docs/progress.md` says which parts exist today.
 
-## What runs today (Phase 6)
+## What runs today (Phase 7)
 
 - **Intake** writes the raw message to Postgres in one transaction, then enqueues its id. If the
   queue is down the report is still accepted.
@@ -57,6 +57,15 @@ The diagram shows the target system. `docs/progress.md` says which parts exist t
   (ADR-021), and every change is published as `camp.updated` to coordinators and volunteers.
 - **Admin** (`/admin`): users, organisations, failed messages and the audit log, admin only.
 - **Languages**: English and Tamil are bundled with the page; the API speaks English (ADR-020).
+- **Flood replay** (`/api/v1/demo/replay/*`, demo mode only): a seeded night of about 600 reports
+  is sent through the real intake endpoints at a chosen speed while 25 volunteers claim, travel to
+  and resolve tasks, camps fill and the coordinator approves what needs review (ADR-024). Progress
+  is published as `replay.progress`, and the dashboard draws it as a timeline under the ticker;
+  volunteers' positions arrive as `volunteer.moved`.
+- **Monitoring** (compose): Prometheus scrapes the API, worker, sweeper and a small queue exporter
+  (ADR-025) every two seconds; Grafana opens on a provisioned ReliefGrid dashboard. One `trace_id`
+  is carried from intake to the queue's message attribute, the worker's log lines, the audit entry
+  and the WebSocket event, and a test follows it (`test_one_trace_id_follows_a_message_all_the_way`).
 - **Volunteer app** (`/volunteer`): reads and writes its own database on the phone (IndexedDB); an
   outbox sends changes to `/sync/updates` and then fetches `/sync/tasks`. A service worker keeps the
   app and the map available offline (ADR-018, ADR-019). Photos go to a local folder through

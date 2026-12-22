@@ -8,14 +8,26 @@ got no help. ReliefGrid aims to take every request into one durable intake, turn
 English and mixed text into structured tasks, and give coordinators, volunteers and relief camps
 one live picture.
 
-> **Status: Phase 6 of 9 (camps, public status, Tamil, admin) is complete.** Replay, deployment
-> and polish come in later phases. The plan is in
+> **Status: Phase 7 of 9 (flood replay and monitoring) is complete.** Cloud deployment and polish
+> come in later phases. The plan is in
 > [PLAN.md](PLAN.md) and the running log in [docs/progress.md](docs/progress.md).
+
+![A simulated flood night, replayed over three minutes on the coordinator map](docs/media/hero.gif)
+
+*A made-up night of about 600 reports across Chennai, replayed in three minutes through the real
+pipeline. Everything in it is invented.*
 
 ![A volunteer updating a task with no signal, then syncing](docs/media/volunteer-offline.gif)
 
 ## What works today
 
+- **Flood replay**: one click replays a simulated Cyclone-Michaung-style night through the real
+  intake, worker, duplicate detector, claim logic and live feed, with a timeline of the request
+  rate under the map and 25 volunteers moving to tasks ([how](docs/decisions.md))
+- **Monitoring**: Prometheus and Grafana come up with the stack, with a ReliefGrid dashboard of
+  intake rate, latency, queue depth, dead letters, claims and live connections
+  ([screenshot](docs/media/grafana.png)). One trace id follows a message from intake to the live
+  event, and a test proves it
 - Camp managers keep their camp's count and stock on a phone at `/camp`; coordinators see it change
   live and are warned when a camp fills or runs low. A public page at `/status` shows the counts by
   area with no personal detail, and an admin screen at `/admin` manages users and the audit log
@@ -138,6 +150,20 @@ These exist only when `DEMO_MODE=true`, and every one uses the password in `DEMO
 | `van@demo`   | Volunteer with a van |
 | `walk@demo`  | Volunteer on foot    |
 
+### Watch the flood replay
+
+Open <http://localhost:5173>, press **Watch the flood replay**, or sign in as a coordinator and
+press Ctrl+K, then "flood replay". It takes about three minutes and replaces any earlier replay's
+data. Or from a terminal, with the stack running:
+
+```powershell
+.\scripts\dev.ps1 replay
+```
+
+Open <http://localhost:3001> to watch Grafana while it runs; it needs no sign-in and listens on this
+machine only. `--speed`, `--count` and `--seed` change the night, for example
+`docker compose exec api python -m scripts.simulate_flood --speed 600 --count 100`.
+
 ### Try offline mode
 
 The address above runs the development server, which has no service worker. With the stack running,
@@ -166,6 +192,7 @@ throwaway containers.
 | Format               | `.\scripts\dev.ps1 fmt`          | `make fmt`          |
 | Frontend unit tests  | `.\scripts\dev.ps1 test-frontend` | `make test-frontend` |
 | Browser tests        | `.\scripts\dev.ps1 e2e`          | `make e2e`          |
+| Replay a flood night | `.\scripts\dev.ps1 replay`       | `make replay`       |
 
 The same without either wrapper:
 

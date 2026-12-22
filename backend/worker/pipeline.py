@@ -9,7 +9,7 @@ import structlog
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
-from ai.dedup import find_match, join_cluster
+from ai.dedup import DEDUP_LOCK, find_match, join_cluster
 from ai.geocoding.gazetteer import in_service_area
 from ai.routing import route
 from app.audit import service as audit
@@ -72,9 +72,6 @@ async def _claim(resources: Resources, message_id: uuid.UUID) -> RawMessage | No
         message = claimed.one_or_none()
         await session.commit()
         return message
-
-
-DEDUP_LOCK = 7_341_001  # any number, as long as every worker uses the same one
 
 
 async def _why_not_claimed(resources: Resources, message_id: uuid.UUID) -> Outcome:

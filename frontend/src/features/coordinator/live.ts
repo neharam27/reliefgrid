@@ -4,15 +4,41 @@ import { useEffect } from 'react'
 import { refreshSession } from '@/features/auth/session'
 import { useAuth } from '@/features/auth/store'
 import i18n from '@/lib/i18n'
-import type { Camp, Counters, HelpRequest, Stats } from '@/lib/api/types'
+import type { Camp, Counters, HelpRequest, ReplayStatus, Stats, Volunteer } from '@/lib/api/types'
 import { LiveSocket, type LiveEvent } from '@/lib/ws'
 import { remember, upsert } from './board'
 import { campAlerts, newlyLow } from './campAlerts'
 import { supplyName } from '@/features/camps/supplies'
 import { notify } from './toast'
 import { keys } from './queries'
+import { applyProgress } from './replay/queries'
 import { useSimulator } from './simulator'
 import { useDashboard } from './state'
+
+interface Moved {
+  id: string
+  lat: number | null
+  lng: number | null
+  is_available: boolean
+}
+
+function moveVolunteer(client: QueryClient, moved: Moved): void {
+  const known = client.getQueryData<Volunteer[]>(keys.volunteers)
+  if (!known?.some((v) => v.id === moved.id)) {
+    // Someone has just come on duty: fetch their name and skills.
+    if (moved.is_available) void client.invalidateQueries({ queryKey: keys.volunteers })
+    return
+  }
+  client.setQueryData<Volunteer[]>(keys.volunteers, (all) =>
+    moved.is_available
+      ? all?.map((v) =>
+          v.id === moved.id && moved.lat !== null && moved.lng !== null
+            ? { ...v, lat: moved.lat, lng: moved.lng }
+            : v,
+        )
+      : all?.filter((v) => v.id !== moved.id),
+  )
+}
 
 export function applyEvent(client: QueryClient, event: LiveEvent): void {
   if (event.type === 'stats.tick') {
@@ -20,6 +46,10 @@ export function applyEvent(client: QueryClient, event: LiveEvent): void {
       keys.stats,
       (stats) => stats && { ...stats, counters: event.data as Counters },
     )
+  } else if (event.type === 'replay.progress') {
+    applyProgress(client, event.data as ReplayStatus)
+  } else if (event.type === 'volunteer.moved') {
+    moveVolunteer(client, event.data as Moved)
   } else if (event.type === 'pipeline.step') {
     useSimulator.getState().recordStep(event)
   } else if (event.type === 'camp.updated') {

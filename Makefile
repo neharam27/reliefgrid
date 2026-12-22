@@ -1,7 +1,7 @@
 # Convenience wrapper. Every target is mirrored in scripts/dev.ps1 for Windows.
 COMPOSE := docker compose
 
-.PHONY: up down logs migrate seed test-backend test-frontend pwa e2e eval fmt lint
+.PHONY: up down logs migrate seed replay test-backend test-frontend pwa e2e eval fmt lint
 
 up:
 	$(COMPOSE) up -d --build --wait
@@ -17,6 +17,10 @@ migrate:
 
 seed:
 	$(COMPOSE) run --rm api python -m scripts.seed
+
+# A simulated flood night against the running stack, three minutes long. Watch /coord.
+replay:
+	$(COMPOSE) exec api python -m scripts.simulate_flood
 
 test-backend:
 	cd backend && uv run pytest

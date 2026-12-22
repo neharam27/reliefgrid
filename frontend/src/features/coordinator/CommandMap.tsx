@@ -1,6 +1,7 @@
 import type { Map as MapLibre, MapGeoJSONFeature } from 'maplibre-gl'
 import { Home, Footprints, Ship, Truck, Waves, Cross, User } from 'lucide-react'
-import { useEffect, useMemo, useRef } from 'react'
+import { useReducedMotion } from 'framer-motion'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Layer, Source, type MapLayerMouseEvent, type MapRef } from 'react-map-gl/maplibre'
 import { MapMarker as Marker } from '@/components/map/MapMarker'
 import type { Theme } from '@/app/theme'
@@ -116,6 +117,36 @@ export function CampRing({ camp, onClick }: { camp: Camp; onClick: () => void })
       </svg>
       <Home aria-hidden className="col-start-1 row-start-1 size-3.5 text-ink" />
     </button>
+  )
+}
+
+const GLIDE_MS = 3000
+
+/** A position that slides to where it is next reported, rather than jumping there. */
+function useGlide(lat: number, lng: number): [number, number] {
+  const still = useReducedMotion()
+  const [at, setAt] = useState<[number, number]>([lat, lng])
+  const shown = useRef(at)
+  useEffect(() => {
+    const [fromLat, fromLng] = shown.current
+    const began = performance.now()
+    let frame = requestAnimationFrame(function step(now) {
+      const t = still ? 1 : Math.min(1, (now - began) / GLIDE_MS)
+      shown.current = [fromLat + (lat - fromLat) * t, fromLng + (lng - fromLng) * t]
+      setAt(shown.current)
+      if (t < 1) frame = requestAnimationFrame(step)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [lat, lng, still])
+  return at
+}
+
+function VolunteerMarker({ volunteer }: { volunteer: Volunteer }) {
+  const [lat, lng] = useGlide(volunteer.lat, volunteer.lng)
+  return (
+    <Marker latitude={lat} longitude={lng}>
+      <VolunteerDot volunteer={volunteer} />
+    </Marker>
   )
 }
 
@@ -374,12 +405,7 @@ export function CommandMap({ theme, requests, camps, volunteers, onSelectCamp }:
           </Marker>
         ))}
 
-      {layers.volunteers &&
-        volunteers.map((v) => (
-          <Marker key={v.id} latitude={v.lat} longitude={v.lng}>
-            <VolunteerDot volunteer={v} />
-          </Marker>
-        ))}
+      {layers.volunteers && volunteers.map((v) => <VolunteerMarker key={v.id} volunteer={v} />)}
     </MapView>
   )
 }

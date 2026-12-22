@@ -1,5 +1,6 @@
 """Application factory: `uvicorn --factory app.main:create_app`."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -11,6 +12,7 @@ from app.auth import routes as auth_routes
 from app.camps import routes as camp_routes
 from app.config import Settings, get_settings
 from app.demo import routes as demo_routes
+from app.demo.replay import routes as replay_routes
 from app.errors import register_error_handlers
 from app.intake import admin_routes
 from app.intake import routes as intake_routes
@@ -32,6 +34,9 @@ API_PREFIX = "/api/v1"
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
+    for replay in app.state.replays:
+        replay.cancel()
+    await asyncio.gather(*app.state.replays, return_exceptions=True)
     await app.state.hub.stop()
     await app.state.resources.close()
 
@@ -48,6 +53,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.resources = Resources.create(settings)
     app.state.hub = Hub(app.state.resources)
+    app.state.replays = set()
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
 
@@ -65,6 +71,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(stats_routes.router)
     api.include_router(public_routes.router)
     api.include_router(demo_routes.router)
+    if settings.demo_mode:
+        api.include_router(replay_routes.router)
     api.include_router(ws.router)
     app.include_router(health.router)
     app.include_router(api)

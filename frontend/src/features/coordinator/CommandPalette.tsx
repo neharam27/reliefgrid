@@ -17,6 +17,8 @@ interface Props {
   setFilter: (patch: { status?: string; urgency?: string; need?: string; q?: string }) => void
   toggleTheme: () => void
   showHelp: () => void
+  /** Only in demo mode. */
+  replay?: { running: boolean; start: () => void; stop: () => void }
 }
 
 /**
@@ -38,6 +40,7 @@ export function CommandPalette({
   setFilter,
   toggleTheme,
   showHelp,
+  replay,
 }: Props) {
   const { t } = useTranslation()
   const { select, toggleLayer } = useDashboard()
@@ -114,6 +117,11 @@ export function CommandPalette({
           heading={t('palette.other')}
           className="text-xs text-dim [&_[cmdk-item]]:text-ink"
         >
+          {replay && (
+            <Item onSelect={run(replay.running ? replay.stop : replay.start)}>
+              {replay.running ? t('replay.paletteStop') : t('replay.paletteStart')}
+            </Item>
+          )}
           <Item onSelect={run(toggleTheme)}>{t('palette.theme')}</Item>
           <Item onSelect={run(showHelp)}>{t('shortcuts.title')}</Item>
         </Command.Group>

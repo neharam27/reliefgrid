@@ -11,6 +11,7 @@ from redis.exceptions import RedisError
 from app.config import Settings
 from app.dependencies import ResourcesDep
 from app.errors import RateLimitedError
+from app.intake import signing
 
 log = structlog.get_logger(__name__)
 
@@ -49,6 +50,15 @@ def client_address(request: Request) -> str:
 
 
 async def limit_form_by_ip(request: Request, resources: ResourcesDep) -> None:
+    settings = resources.settings
+    # The flood replay sends hundreds of reports from one address. In demo mode, a report
+    # signed with the webhook secret comes from a trusted relay, not a stranger.
+    if settings.demo_mode and signing.verify(
+        await request.body(),
+        request.headers.get(signing.SIGNATURE_HEADER),
+        settings.webhook_secret.get_secret_value(),
+    ):
+        return
     await enforce(
         resources.redis,
         f"form:{client_address(request)}",

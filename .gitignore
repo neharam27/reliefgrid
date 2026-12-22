@@ -18,6 +18,7 @@ coverage.xml
 # Node
 node_modules/
 dist/
+dist-media/
 dev-dist/
 playwright-report/
 test-results/

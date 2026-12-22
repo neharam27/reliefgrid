@@ -2018,6 +2018,156 @@
         "title": "RegisterRequest",
         "type": "object"
       },
+      "ReplayStart": {
+        "properties": {
+          "count": {
+            "default": 600,
+            "description": "Messages in the night",
+            "maximum": 2000.0,
+            "minimum": 10.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "maximum": 2147483648.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Omit for a new night",
+            "title": "Seed"
+          },
+          "speed": {
+            "default": 120,
+            "description": "Simulated seconds per second",
+            "maximum": 600.0,
+            "minimum": 10.0,
+            "title": "Speed",
+            "type": "number"
+          }
+        },
+        "title": "ReplayStart",
+        "type": "object"
+      },
+      "ReplayStatus": {
+        "properties": {
+          "approved": {
+            "default": 0,
+            "title": "Approved",
+            "type": "integer"
+          },
+          "claimed": {
+            "default": 0,
+            "title": "Claimed",
+            "type": "integer"
+          },
+          "count": {
+            "default": 0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "curve": {
+            "description": "Planned messages per bucket",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Curve",
+            "type": "array"
+          },
+          "duration_seconds": {
+            "default": 0,
+            "title": "Duration Seconds",
+            "type": "integer"
+          },
+          "failed": {
+            "default": 0,
+            "title": "Failed",
+            "type": "integer"
+          },
+          "rain": {
+            "description": "Rain in mm/h per bucket",
+            "items": {
+              "type": "number"
+            },
+            "title": "Rain",
+            "type": "array"
+          },
+          "resolved": {
+            "default": 0,
+            "title": "Resolved",
+            "type": "integer"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "sent": {
+            "default": 0,
+            "title": "Sent",
+            "type": "integer"
+          },
+          "sim_seconds": {
+            "default": 0,
+            "description": "Simulated seconds after midnight",
+            "title": "Sim Seconds",
+            "type": "number"
+          },
+          "speed": {
+            "default": 0,
+            "title": "Speed",
+            "type": "number"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "state": {
+            "default": "idle",
+            "enum": [
+              "idle",
+              "running",
+              "finished",
+              "stopped",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "title": "ReplayStatus",
+        "type": "object"
+      },
       "RequestDetail": {
         "properties": {
           "ai_confidence": {
@@ -4894,6 +5044,111 @@
           }
         ],
         "summary": "Send a message as if from a phone",
+        "tags": [
+          "demo"
+        ]
+      }
+    },
+    "/api/v1/demo/replay/start": {
+      "post": {
+        "operationId": "start_api_v1_demo_replay_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ReplayStart"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Options"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Replay a flood night",
+        "tags": [
+          "demo"
+        ]
+      }
+    },
+    "/api/v1/demo/replay/status": {
+      "get": {
+        "operationId": "get_status_api_v1_demo_replay_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Where the replay has got to",
+        "tags": [
+          "demo"
+        ]
+      }
+    },
+    "/api/v1/demo/replay/stop": {
+      "post": {
+        "operationId": "stop_api_v1_demo_replay_stop_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Stop the running replay",
         "tags": [
           "demo"
         ]

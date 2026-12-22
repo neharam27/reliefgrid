@@ -2,7 +2,7 @@
 # Windows equivalent of the Makefile:  .\scripts\dev.ps1 <command>
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('up', 'down', 'logs', 'migrate', 'seed', 'test-backend', 'test-frontend',
+    [ValidateSet('up', 'down', 'logs', 'migrate', 'seed', 'replay', 'test-backend', 'test-frontend',
         'pwa', 'e2e', 'eval', 'fmt', 'lint')]
     [string]$Command
 )
@@ -25,6 +25,8 @@ switch ($Command) {
     'logs' { Invoke-Step '.' docker @('compose', 'logs', '-f') }
     'migrate' { Invoke-Step '.' docker @('compose', 'run', '--rm', 'migrate') }
     'seed' { Invoke-Step '.' docker @('compose', 'run', '--rm', 'api', 'python', '-m', 'scripts.seed') }
+    # A simulated flood night against the running stack, three minutes long. Watch /coord.
+    'replay' { Invoke-Step '.' docker @('compose', 'exec', 'api', 'python', '-m', 'scripts.simulate_flood') }
     'test-backend' { Invoke-Step 'backend' uv @('run', 'pytest') }
     'test-frontend' { Invoke-Step 'frontend' pnpm @('test') }
     # The built app with its service worker, to try offline mode: http://localhost:4173

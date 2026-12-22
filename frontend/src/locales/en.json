@@ -921,5 +921,27 @@
     "already": "This task is already {{status}}.",
     "keptChanging": "The task kept changing. Try again.",
     "notAccepted": "The server did not accept this change."
+  },
+  "replay": {
+    "title": "Flood replay",
+    "watch": "Watch the flood replay",
+    "paletteStart": "Start the flood replay demo",
+    "paletteStop": "Stop the flood replay demo",
+    "started": "Flood replay started. Requests from the last replay were cleared.",
+    "cannotStart": "The replay cannot start: one is already running, or the demo data is not loaded.",
+    "stop": "Stop",
+    "again": "Run again",
+    "dismiss": "Close the replay timeline",
+    "sent": "{{sent}} of {{total}} messages",
+    "outcomes": "{{claimed}} claimed · {{resolved}} resolved",
+    "bucket": "{{time}} · {{messages}} messages in 5 minutes · rain {{rain}} mm/h",
+    "curveLabel": "Messages every 5 minutes through the night. Busiest at {{time}}, with {{messages}}. Use the arrow keys to read the chart.",
+    "state": {
+      "finished": "Replay finished",
+      "stopped": "Replay stopped",
+      "failed": "Replay failed",
+      "idle": "Flood replay",
+      "running": "Flood replay"
+    }
   }
 }

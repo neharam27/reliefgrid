@@ -98,6 +98,23 @@ class SQSQueue:
             VisibilityTimeout=seconds,
         )
 
+    async def depth(self, *, dead_letters: bool = False) -> tuple[int, int]:
+        """Messages waiting, and messages a consumer is working on. Both are approximate."""
+        client = await self._connected()
+        name = self._settings.dlq_name if dead_letters else self._settings.queue_name
+        response = await client.get_queue_attributes(
+            QueueUrl=await self._url(name),
+            AttributeNames=[
+                "ApproximateNumberOfMessages",
+                "ApproximateNumberOfMessagesNotVisible",
+            ],
+        )
+        attributes = response["Attributes"]
+        return (
+            int(attributes["ApproximateNumberOfMessages"]),
+            int(attributes["ApproximateNumberOfMessagesNotVisible"]),
+        )
+
     async def purge(self, *, dead_letters: bool = False) -> None:
         """Deletes everything in a queue. Used by tests and demo resets."""
         client = await self._connected()

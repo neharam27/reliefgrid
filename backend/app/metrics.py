@@ -1,4 +1,4 @@
-"""Prometheus metrics shared by the API (and later the worker)."""
+"""Prometheus metrics. Each process exposes the ones it changes."""
 
 from prometheus_client import Counter, Gauge, Histogram
 
@@ -9,6 +9,10 @@ WORKER_SECONDS = Histogram("worker_processing_seconds", "Time to process one mes
 SWEEPER_REQUEUED = Counter("sweeper_requeued_total", "Messages the sweeper put back on the queue")
 CLAIMS = Counter("claims_total", "Claim attempts", ["result"])
 WS_CONNECTIONS = Gauge("websocket_connections", "Open WebSocket connections")
+# Set only by the queue exporter, which reads them from SQS.
+QUEUE_MESSAGES = Gauge(
+    "sqs_queue_messages", "Messages in a queue, as SQS reports them", ["queue", "state"]
+)
 
 HTTP_REQUESTS = Counter(
     "http_requests_total", "HTTP requests handled", ["method", "route", "status"]

@@ -12,7 +12,7 @@
     "build": "tsc --noEmit && tsc --noEmit -p tsconfig.sw.json && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "e2e": "playwright test --project=desktop --project=mobile && playwright test -c playwright.offline.config.ts",
+    "e2e": "playwright test --project=desktop --project=mobile && playwright test --project=replay && playwright test -c playwright.offline.config.ts",
     "lint": "eslint . && prettier --check . && tsc --noEmit && tsc --noEmit -p tsconfig.sw.json",
     "fmt": "prettier --write .",
     "gen:api": "openapi-typescript openapi.json -o src/lib/api/schema.d.ts"

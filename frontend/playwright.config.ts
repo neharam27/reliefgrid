@@ -26,20 +26,26 @@ export default defineConfig({
     {
       name: 'desktop',
       use: { ...devices['Desktop Chrome'], channel },
-      testIgnore: /mobile|media|pwa/,
+      testIgnore: /mobile|media|pwa|replay|record-demo/,
     },
     { name: 'mobile', use: { ...devices['Pixel 7'], channel }, testMatch: /mobile/ },
+    // It rebuilds demo data, so `pnpm e2e` runs it after the other two.
+    { name: 'replay', use: { ...devices['Desktop Chrome'], channel }, testMatch: /replay\.spec/ },
     {
       name: 'media',
       use: { ...devices['Desktop Chrome'], channel, viewport: { width: 1600, height: 900 } },
-      testMatch: /media/,
+      testMatch: /media|record-demo/,
     },
   ],
   webServer: {
-    command: `pnpm exec vite --port ${PORT}`,
+    // Recording uses a production build: the development one is several times slower at
+    // redrawing while a replay runs, which would make a choppy film.
+    command: media
+      ? `pnpm exec vite build --outDir dist-media --emptyOutDir && pnpm exec vite preview --outDir dist-media --port ${PORT} --strictPort`
+      : `pnpm exec vite --port ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
-    timeout: 60_000,
+    timeout: media ? 240_000 : 60_000,
     env: {
       VITE_API_TARGET: api,
       VITE_E2E: '1',

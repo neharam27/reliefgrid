@@ -18,6 +18,10 @@ from app.db.models import HelpRequest, RequestCluster, RequestStatus
 # A report that is finished, thrown out or already folded into another cannot gain duplicates.
 EXCLUDED = (RequestStatus.RESOLVED, RequestStatus.REJECTED, RequestStatus.MERGED)
 
+# The advisory lock held while requests are matched and grouped. Any number, as long as every
+# process that does either uses the same one.
+DEDUP_LOCK = 7_341_001
+
 
 @dataclass(frozen=True)
 class Match:

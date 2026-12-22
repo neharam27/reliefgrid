@@ -7,6 +7,7 @@ import {
   HandHelping,
   Inbox,
   ListOrdered,
+  Play,
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -18,6 +19,7 @@ import { KpiCard } from '@/components/metrics'
 import { Button } from '@/components/ui/button'
 import { AreaMap } from '@/features/status/AreaMap'
 import { usePublicStatus } from '@/features/status/queries'
+import { requestReplay } from '@/features/coordinator/replay/request'
 import { api, unwrap } from '@/lib/api/client'
 import { cn } from '@/lib/cn'
 
@@ -110,6 +112,13 @@ export function Component() {
               <Button asChild size="lg" variant="outline">
                 <Link to="/status">{t('landing.seeStatus')}</Link>
               </Button>
+              {config.data?.demo_mode && (
+                <Button asChild size="lg" variant="ghost">
+                  <Link to="/login?as=coord@demo" onClick={requestReplay}>
+                    <Play aria-hidden className="size-4" /> {t('replay.watch')}
+                  </Link>
+                </Button>
+              )}
             </div>
           </div>
           <div
