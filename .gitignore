@@ -52,4 +52,5 @@ backend/ai/eval/results/*_limit*.json
 # Volunteers' photos kept by a local run
 uploads/
 !backend/app/uploads/
+!infra/modules/uploads/
 backend.hcl
