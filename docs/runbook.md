@@ -10,7 +10,8 @@ approval, take screenshots, and destroy it the same day.
 ## What it costs, and what to do about it
 
 The estimates below are worked out from AWS's public on-demand prices as I know them, for the
-Mumbai region (ap-south-1). They are **not measured**: check the AWS Pricing Calculator before relying
+Sydney region (ap-southeast-2), which is the one region this AWS project allows; its prices are a little
+higher than the US ones. They are **not measured**: check the AWS Pricing Calculator before relying
 on them, and let the budget alerts (step 1) be the real guard.
 
 | Part | About, per hour | Notes |

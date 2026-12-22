@@ -1,6 +1,6 @@
 variable "region" {
   type    = string
-  default = "ap-south-1" # Mumbai, the closest to Chennai
+  default = "ap-southeast-2" # Sydney: the only region this AWS project allows
 }
 
 variable "alert_email" {
