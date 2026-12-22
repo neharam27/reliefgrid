@@ -554,14 +554,14 @@ Deterministic keyword/regex extractor (English + Tanglish + a few Tamil-script k
 - [x] 8.11 `docs/runbook.md`: deploy, roll back (previous task definition), `terraform destroy`, rotating secrets, reading the DLQ.
 - **Gate:** CI green including `terraform validate` + Checkov. **Then stop and ask the user** whether to run `terraform apply` for `dev`. After an approved apply: run the E2E happy path against the CloudFront URL, take screenshots, then remind the user to `terraform destroy` when done.
 
-### Phase 9 — Proof and polish (3–4 days)
-- [ ] 9.1 k6 `intake_spike.js`: ramp to 10,000 requests in 10 minutes (with a 2-minute 3× burst), mixed form/SMS/WhatsApp, valid signatures, unique idempotency keys. Thresholds: `http_req_failed < 0.1%`, `p(95) < 300ms` for intake. After the run, a verification script checks **every** sent idempotency key has a `raw_messages` row and eventually a `help_requests` row (wait for the queue to drain) → "0 lost".
-- [ ] 9.2 k6 `claim_storm.js`: many volunteers claiming a small set of tasks → 0 double claims (verified in SQL).
-- [ ] 9.3 Chaos scripts (`loadtest/chaos/`, bash + PowerShell): during the spike, (a) `docker compose kill worker` for 60 s then restart, (b) restart Postgres, (c) stop ElasticMQ for 60 s (intake must still return 202 and the sweeper recovers), (d) kill a worker mid-message (visibility timeout redelivery). Each scenario's verification: 0 lost, 0 duplicated help_requests; record time-to-drain.
-- [ ] 9.4 `docs/results.md`: a table of every proof target (§11) with the real measured numbers, environment description (machine, Docker resources), charts (latency over time, queue depth over time during chaos, throughput) exported from k6 JSON via a small Python script, and honest notes on limits.
-- [ ] 9.5 README (the most-read file): title + one-line pitch + badges; hero GIF; "The problem" (3 short paragraphs, Chennai 2015/2023); "What it does" with screenshots of each role; architecture diagram (Mermaid + a polished PNG); **results table**; key design decisions (durable intake, atomic claims, rules-not-LLM urgency, offline outbox, queue-depth autoscaling) each with a 2-line why; "Run it locally in 5 minutes" (`git clone`, `cp .env.example .env`, `docker compose up`, `seed`, open URLs, demo logins, start the replay); tech stack; testing; project structure; roadmap; credits/licence.
-- [ ] 9.6 Fresh-clone test: in a temp directory, follow the README verbatim on Windows (PowerShell) and confirm it works in under 10 minutes; fix anything that breaks.
-- [ ] 9.7 Final cleanup: remove dead code, TODOs resolved or turned into GitHub issues, all checkboxes in this file ticked.
+### Phase 9 — Proof and polish (3–4 days) — DONE (see the notes on 9.7 and the Definition of Done for what is open)
+- [x] 9.1 k6 `intake_spike.js`: ramp to 10,000 requests in 10 minutes (with a 2-minute 3× burst), mixed form/SMS/WhatsApp, valid signatures, unique idempotency keys. Thresholds: `http_req_failed < 0.1%`, `p(95) < 300ms` for intake. After the run, a verification script checks **every** sent idempotency key has a `raw_messages` row and eventually a `help_requests` row (wait for the queue to drain) → "0 lost". *(Done: 9,999 acknowledged in 10 minutes with the burst, 0 lost, p95 24 ms; the target was met with the fake AI provider on one laptop, see `docs/results.md`.)*
+- [x] 9.2 k6 `claim_storm.js`: many volunteers claiming a small set of tasks → 0 double claims (verified in SQL). *(Done: 50 tasks, 25 volunteers, 1,250 attempts, 0 double claims.)*
+- [x] 9.3 Chaos scripts (`loadtest/chaos/`, bash + PowerShell): during the spike, (a) `docker compose kill worker` for 60 s then restart, (b) restart Postgres, (c) stop ElasticMQ for 60 s (intake must still return 202 and the sweeper recovers), (d) kill a worker mid-message (visibility timeout redelivery). Each scenario's verification: 0 lost, 0 duplicated help_requests; record time-to-drain. *(Done, with two variants of (a): a graceful 60 s stop and a SIGKILL. 0 lost and 0 duplicated in all four; the runs found and fixed a dead-letter defect, ADR-030.)*
+- [x] 9.4 `docs/results.md`: a table of every proof target (§11) with the real measured numbers, environment description (machine, Docker resources), charts (latency over time, queue depth over time during chaos, throughput) exported from k6 JSON via a small Python script, and honest notes on limits. *(Done; the one proof target not met is the real-LLM comparison, marked as such.)*
+- [x] 9.5 README (the most-read file): title + one-line pitch + badges; hero GIF; "The problem" (3 short paragraphs, Chennai 2015/2023); "What it does" with screenshots of each role; architecture diagram (Mermaid + a polished PNG); **results table**; key design decisions (durable intake, atomic claims, rules-not-LLM urgency, offline outbox, queue-depth autoscaling) each with a 2-line why; "Run it locally in 5 minutes" (`git clone`, `cp .env.example .env`, `docker compose up`, `seed`, open URLs, demo logins, start the replay); tech stack; testing; project structure; roadmap; credits/licence. *(Done, except the polished PNG of the diagram: the Mermaid diagram is used, which GitHub renders.)*
+- [x] 9.6 Fresh-clone test: in a temp directory, follow the README verbatim on Windows (PowerShell) and confirm it works in under 10 minutes; fix anything that breaks. *(Done from a clean clone of the final commit, with a separate Compose project name: up and seeded in 43 s with Docker's layer cache warm. A cold-cache build was not timed.)*
+- [x] 9.7 Final cleanup: remove dead code, TODOs resolved or turned into GitHub issues, all checkboxes in this file ticked. *(Done: no TODOs in the code, lint and types clean. Not every box in this file is ticked, because 4.4 and the real-LLM comparison were not done.)*
 - **Gate = Definition of Done (§14).**
 
 ### 10.9 Architecture diagram (for `docs/architecture.md` and README)
@@ -701,12 +701,12 @@ Use fake phone numbers only (e.g. `+91 90000 0xxxx` pattern); never real numbers
 
 ## 14. Definition of done
 
-- [ ] `docker compose up` + seed brings up the whole system locally; a newcomer gets it running from the README in under 10 minutes (verified on Windows).
+- [x] `docker compose up` + seed brings up the whole system locally; a newcomer gets it running from the README in under 10 minutes (verified on Windows). *(Verified from a clean clone: 43 s with a warm Docker cache; a cold build was not timed.)*
 - [ ] All phase gates passed; CI green on `main`.
-- [ ] `docs/results.md` has **real measured numbers** for: concurrent claims, flood load (lost count + p95), failure injection, offline sync, live-update latency, AI eval (with LLM vs baseline).
-- [ ] The README tells the story: problem → who it helps → hero GIF → architecture → results table → design decisions → run locally.
-- [ ] Deployed to AWS at least once (only after the user approves `terraform apply`), with screenshots, then torn down.
-- [ ] Visual bar: the coordinator Command Center, AI Explain panel, flood replay and volunteer offline flow are all screenshot/GIF-ready and included in `docs/media/`.
+- [ ] `docs/results.md` has **real measured numbers** for: concurrent claims, flood load (lost count + p95), failure injection, offline sync, live-update latency, AI eval (with LLM vs baseline). *(Not fully met: every item has real numbers except the AI eval with a real LLM against the baseline; only the fake provider was run, because that needs an API key or a model download.)*
+- [x] The README tells the story: problem → who it helps → hero GIF → architecture → results table → design decisions → run locally.
+- [x] Deployed to AWS at least once (only after the user approves `terraform apply`), with screenshots, then torn down.
+- [x] Visual bar: the coordinator Command Center, AI Explain panel, flood replay and volunteer offline flow are all screenshot/GIF-ready and included in `docs/media/`.
 - [ ] Every checkbox in this file is ticked.
 
 ---
