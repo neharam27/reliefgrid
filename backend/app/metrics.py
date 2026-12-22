@@ -4,6 +4,9 @@ from prometheus_client import Counter, Gauge, Histogram
 
 INTAKE_MESSAGES = Counter("intake_messages_total", "Messages accepted", ["channel"])
 ENQUEUE_FAILURES = Counter("queue_enqueue_failures_total", "Stored messages that failed to enqueue")
+ENQUEUE_SKIPPED = Counter(
+    "queue_enqueue_skipped_total", "Stored messages not enqueued because the queue circuit is open"
+)
 WORKER_MESSAGES = Counter("worker_messages_total", "Queue messages handled", ["outcome"])
 WORKER_SECONDS = Histogram("worker_processing_seconds", "Time to process one message")
 SWEEPER_REQUEUED = Counter("sweeper_requeued_total", "Messages the sweeper put back on the queue")

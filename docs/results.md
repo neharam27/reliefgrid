@@ -87,7 +87,7 @@ new holder, and the volunteer is told.
 
 ## Test coverage (Phase 9)
 
-`uv run pytest --cov=app --cov=worker --cov=ai` on the whole backend suite (784 tests):
+`uv run pytest --cov=app --cov=worker --cov=ai` on the whole backend suite (790 tests; coverage figures from the run before the circuit breaker was added):
 
 | Package | Statements | Covered | Target |
 |---|---|---|---|
@@ -152,7 +152,7 @@ answer tries again, up to five times, with the same key.
 | Worker stopped for 65 s (graceful) | 4,999 | **0** | **0** | 0 | 0 | 23.7 ms | 1,915 | 78 s after it came back |
 | Worker killed (SIGKILL) mid-message | 4,999 | **0** | **0** | 9 | 0 | 21.0 ms | 558 | 334 s after the kill |
 | Postgres restarted | 4,999 | **0** | **0** | 9 | 14 | 23.0 ms | 148 | 342 s after the restart |
-| Queue stopped for 64 s | 4,999 | **0** | **0** | 0 | 0 | **2,021 ms** | 411 | 294 s after it came back |
+| Queue stopped for 66 s (circuit breaker) | 4,999 | **0** | **0** | 0 | 0 | 29.3 ms | 455 | 341 s after it came back |
 
 "Duplicated" cannot happen by construction (`help_requests.raw_message_id` is unique), so it is
 checked, not assumed: every run found exactly one help request for each processed message.
@@ -175,12 +175,9 @@ What each run shows:
   route as in the killed-worker run (a busy row, freed by the sweeper after 5 minutes), which
   explains the same tail. I did not trace why it was nine in both runs.
 - **Queue stopped.** Intake stayed up and answered 202 to every message, because the report is
-  written to Postgres first. But each request first waited for its 2 s connection timeout to the
-  queue, so for the 64 s of the outage every report took about 2 s, which is why the overall p95
-  is 2,021 ms. The queue is in memory and came back empty, so the sweeper had to put every waiting
-  message back. It does so in batches once a minute, which is the stepped pattern in the chart.
-  Nothing was lost. A circuit breaker that skips the enqueue while the queue is known to be down would
-  remove the 2 s wait; it is not built.
+  written to Postgres first. The queue is in memory and came back empty, so the sweeper had to put
+  every waiting message back, in batches once a minute: the stepped pattern in the chart. Nothing was
+  lost. The first version of this run had a flaw, described below, which a circuit breaker fixed.
 
 ![Worker stopped](media/loadtest/worker-stop.svg)
 
@@ -202,6 +199,31 @@ and both scenarios were run again from scratch: the dead-letter queue stayed emp
 0 lost and the same recovery times. The other two scenarios and the baseline never had a busy copy
 (0 redelivered) and were not repeated. The first run's figures are kept in
 `loadtest/results/before-busy-fix.json`.
+
+### A slow path the queue-stop run found
+
+In the first run, intake answered 202 throughout the outage but each request first waited for its
+2 s connection timeout to the queue, so every report took about 2 s and the p95 was **2,021 ms**.
+Under real load that holds requests open until the server has none left. The API now has a circuit
+breaker (`app/queue/breaker.py`, ADR-031): after 3 failed enqueues in a row it skips the enqueue for
+10 s, then lets one trial through. A skipped report is already stored, so the sweeper enqueues it.
+
+Same scenario, from a fresh stack, before and after:
+
+| | Before | After |
+|---|---|---|
+| Intake p50, p95, p99 | 17.3, 2,021, 2,036 ms | 17.0, **29.3**, 56.0 ms |
+| Slowest request | 2,258 ms | 2,042 ms (the first requests, before it opened) |
+| Lost / failed / duplicated | 0 / 0 / 0 | 0 / 0 / 0 |
+| Enqueue attempts that failed, and skipped | all of them waited | 41 tried, 1,883 skipped |
+| Everything processed after the queue came back | 294 s | 341 s |
+
+The last row is a little slower: reports that arrive in the 10 s after the queue returns, before the
+breaker's trial, are left to the sweeper. One run of each, so a difference of that size may be
+noise. Two earlier runs of the new code were thrown away because the laptop stalled partway
+(the sampler that reads the queue every 2 s shows gaps of 148 s and 798 s), which made their drain times
+meaningless; the figures above are from a run without a gap. The old figures are in
+`loadtest/results/before-circuit-breaker.json`.
 
 ## Claim storm (Phase 9)
 

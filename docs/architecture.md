@@ -33,7 +33,7 @@ on ECS (applied once to a dev account, then destroyed). `docs/progress.md` says 
 ## What runs today (Phase 9)
 
 - **Intake** writes the raw message to Postgres in one transaction, then enqueues its id. If the
-  queue is down the report is still accepted.
+  queue is down the report is still accepted, and after three failed attempts in a row intake stops trying for 10 s (a circuit breaker, ADR-031) so that it is not slowed down; the sweeper enqueues what was skipped.
 - **Worker** claims the message with a conditional update, creates the request, and commits both
   together. A redelivered message changes nothing.
 - **AI pipeline** (`ai/pipeline.py`, called by the worker): extract with the chosen provider, find

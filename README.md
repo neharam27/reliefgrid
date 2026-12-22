@@ -248,7 +248,7 @@ pytest with testcontainers, Playwright, Vitest.
 
 ## Testing
 
-- **784 backend tests** against real Postgres, Redis and a real queue in throwaway containers;
+- **790 backend tests** against real Postgres, Redis and a real queue in throwaway containers;
   they include a test that checks every route against every role, and the idempotency, redelivery
   and concurrent-claim tests.
 - **174 frontend unit tests** and **22 browser tests** (desktop and mobile, including offline mode and
@@ -351,10 +351,8 @@ What is not done, in the order I would do it:
 1. Run the AI pipeline with a real language model and embedder and compare it with the keyword
    baseline on the 330 messages. The code is there; it needs an API key and a model download.
 2. Have a native Tamil speaker review the Tamil text in the screens and the message samples.
-3. A circuit breaker on the queue, so that intake does not wait 2 seconds a request while the queue
-   is down.
-4. Load-test the deployed stack, with autoscaling and many connected coordinators.
-5. Real SMS and WhatsApp providers behind the existing signed webhooks.
+3. Load-test the deployed stack, with autoscaling and many connected coordinators.
+4. Real SMS and WhatsApp providers behind the existing signed webhooks.
 
 ## Credits and licence
 

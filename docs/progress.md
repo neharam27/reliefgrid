@@ -473,9 +473,10 @@ repository variables that were not set up).
 - **A real defect** (ADR-030): a busy duplicate message was left on the queue and ended in the
   dead-letter queue after a worker kill or a database restart, although the report was processed.
   Fixed, with a test, and both scenarios re-run: the dead-letter queue stayed empty.
-- **A limitation, not fixed:** while the queue is down, intake still answers 202 but each request
-  waits 2 s for the connection, so p95 intake was 2,021 ms in that run. A circuit breaker would
-  remove it.
+- **A slow path (fixed afterwards, ADR-031):** while the queue was down, intake still answered 202
+  but each request waited 2 s for the connection, so p95 intake was 2,021 ms in that run. A circuit
+  breaker now skips the enqueue while the queue is known to be down; the same run gives a p95 of
+  29 ms and 0 lost.
 - **An existing flaky test:** `test_a_night_runs_through_the_real_routes` failed about half the time
   when the whole replay test file ran (it also failed with the original worker code, so it was not
   caused by the change above). It runs the night 3,000 times faster than real time, and the

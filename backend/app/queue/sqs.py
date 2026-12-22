@@ -9,6 +9,7 @@ import aioboto3
 from botocore.config import Config
 
 from app.config import Settings
+from app.queue.breaker import CircuitBreaker
 
 _TRACE_ATTRIBUTE = "trace_id"
 
@@ -31,6 +32,8 @@ class SQSQueue:
         self._client: Any = None
         self._urls: dict[str, str] = {}
         self._lock = asyncio.Lock()
+        # Used by intake, which can skip the enqueue because the sweeper makes up for it.
+        self.enqueue_breaker = CircuitBreaker()
 
     async def _connected(self) -> Any:
         async with self._lock:

@@ -15,6 +15,7 @@ from app.config import Settings
 from app.db.models import IntakeChannel, ProcessingStatus, RawMessage, RequestStatus
 from app.intake import signing
 from app.main import create_app
+from app.metrics import ENQUEUE_SKIPPED
 from tests import factories
 
 FORM = {
@@ -108,6 +109,36 @@ async def test_form_queue_unreachable_still_accepts_and_stores(
 
     assert response.status_code == 202
     assert await _count(db) == 1
+
+
+async def test_a_dead_queue_is_tried_a_few_times_then_skipped_and_every_report_is_kept(
+    settings: Settings, db: AsyncSession
+) -> None:
+    app = create_app(settings.model_copy(update={"queue_endpoint_url": "http://127.0.0.1:1"}))
+    transport = httpx.ASGITransport(app=app)
+    skipped = ENQUEUE_SKIPPED._value.get()
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as http:
+        for number in range(8):
+            response = await http.post(
+                "/api/v1/intake/form",
+                json=FORM,
+                headers={"Idempotency-Key": f"dead-queue-{number}"},
+            )
+            assert response.status_code == 202
+    breaker = app.state.resources.queue.enqueue_breaker
+    await app.state.resources.close()
+
+    assert breaker.is_open
+    # Three attempts opened it, so the other five never waited for the queue.
+    assert ENQUEUE_SKIPPED._value.get() - skipped == 5
+    assert await _count(db) == 8
+    # Nothing is marked as enqueued that was not: the sweeper will find all eight.
+    pending = await db.scalar(
+        select(func.count())
+        .select_from(RawMessage)
+        .where(RawMessage.processing_status == ProcessingStatus.PENDING)
+    )
+    assert pending == 8
 
 
 @pytest.mark.parametrize("channel", ["sms", "whatsapp"])

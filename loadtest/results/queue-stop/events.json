@@ -1,11 +1,11 @@
 {
-  "run": "queuestop44892",
-  "k6_start": 1797944895.6547382,
-  "k6_end": 1797945197.1369762,
+  "run": "queuestop55581",
+  "k6_start": 1797955588.0889583,
+  "k6_end": 1797955890.03393,
   "k6_exit": 0,
   "chaos": {
     "script": "queue_stop",
-    "start_epoch": 1797945076.82,
-    "end_epoch": 1797945141.11
+    "start_epoch": 1797955769.504,
+    "end_epoch": 1797955835.085
   }
 }

@@ -473,3 +473,22 @@ recorded here.
   message (the conditional update still prevents a double request, but the work is wasted). Both
   scenarios were run again from fresh stacks after the change; see
   [docs/results.md](results.md#a-defect-the-chaos-runs-found).
+
+## ADR-031: a circuit breaker on the intake enqueue
+
+- **Context:** intake stores a report, then enqueues its id. When the queue was down every request
+  still tried, and each waited the 2 s connection timeout before giving up. The reports were safe
+  (the sweeper enqueues what never reached the queue) but p95 intake rose from about 24 ms to
+  2,021 ms in the load test, and under more load the waiting requests would have used up the
+  server's connections.
+- **Decision:** `CircuitBreaker` (`app/queue/breaker.py`), one per API process, held by the queue
+  client. After 3 failed enqueues in a row it opens, and enqueues are skipped at once for 10 s
+  (counted in `queue_enqueue_skipped_total`). Then one request is let through as a trial; success
+  closes it, failure opens it for another 10 s. Only intake uses it. The worker and sweeper read and
+  send as before, so recovery is not held back.
+- **Why skipping is safe:** the message is committed before the enqueue, and a pending message
+  older than 120 s is enqueued by the sweeper. Skipping only moves the enqueue from "now" to
+  "within about 3 minutes", which is what already happened to a message whose enqueue failed.
+- **Consequences:** reports that arrive just after the queue returns may wait for the sweeper
+  instead of going straight in (up to the 10 s cooldown's worth). The thresholds are constants, not
+  settings; nothing needed them to be tunable yet.

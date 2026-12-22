@@ -14,7 +14,7 @@ from app.db.models import HelpRequest, IntakeChannel, ProcessingStatus, RawMessa
 from app.errors import NotFoundError
 from app.intake.schemas import IntakeStatus, PublicStatus
 from app.intake.tracking import new_tracking_code
-from app.metrics import ENQUEUE_FAILURES, INTAKE_MESSAGES
+from app.metrics import ENQUEUE_FAILURES, ENQUEUE_SKIPPED, INTAKE_MESSAGES
 from app.queue.sqs import SQSQueue
 
 log = structlog.get_logger(__name__)
@@ -23,13 +23,23 @@ ENQUEUE_TIMEOUT_SECONDS = 2.0
 
 
 async def enqueue(queue: SQSQueue, message_id: uuid.UUID, trace_id: str | None) -> bool:
-    """Never raises: the message is already safe in Postgres."""
+    """Never raises: the message is already safe in Postgres.
+
+    False means it was not enqueued, and the sweeper will do it. While the queue is known to be
+    down the attempt is skipped, so the report is not held up by the connection timeout.
+    """
+    breaker = queue.enqueue_breaker
+    if not breaker.allow():
+        ENQUEUE_SKIPPED.inc()
+        return False
     try:
         await asyncio.wait_for(queue.send(message_id, trace_id), ENQUEUE_TIMEOUT_SECONDS)
     except Exception:
+        breaker.failed()
         ENQUEUE_FAILURES.inc()
         log.warning("intake.enqueue_failed", raw_message_id=str(message_id), exc_info=True)
         return False
+    breaker.succeeded()
     return True
 
 
