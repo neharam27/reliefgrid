@@ -67,14 +67,16 @@ locals {
   }
 
   common_environment = {
-    ENVIRONMENT   = var.environment
-    AWS_REGION    = local.region
-    QUEUE_NAME    = var.queue_name
-    DLQ_NAME      = var.dlq_name
-    LOG_LEVEL     = "INFO"
-    COOKIE_SECURE = "true"
-    DEMO_MODE     = tostring(var.demo_mode)
-    LLM_PROVIDER  = var.llm_provider
+    ENVIRONMENT = var.environment
+    AWS_REGION  = local.region
+    # The app's default points at the local queue; empty means the real SQS.
+    QUEUE_ENDPOINT_URL = ""
+    QUEUE_NAME         = var.queue_name
+    DLQ_NAME           = var.dlq_name
+    LOG_LEVEL          = "INFO"
+    COOKIE_SECURE      = "true"
+    DEMO_MODE          = tostring(var.demo_mode)
+    LLM_PROVIDER       = var.llm_provider
   }
 
   extra_environment = {
@@ -334,11 +336,10 @@ resource "aws_ecs_task_definition" "this" {
     name = "tmp"
   }
 
-  container_definitions = jsonencode([{
+  container_definitions = jsonencode([merge({
     name      = each.key
     image     = local.image[each.key]
     essential = true
-    command   = each.value.command
 
     readonlyRootFilesystem = true
     mountPoints            = [{ sourceVolume = "tmp", containerPath = "/tmp" }]
@@ -359,7 +360,8 @@ resource "aws_ecs_task_definition" "this" {
         awslogs-stream-prefix = each.key
       }
     }
-  }])
+    }, each.value.command == null ? {} : { command = each.value.command }
+  )])
 }
 
 # --- Load balancer -------------------------------------------------------------------------

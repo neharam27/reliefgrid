@@ -39,7 +39,7 @@ class SQSQueue:
                 secret = settings.aws_secret_access_key
                 self._context = self._session.client(
                     "sqs",
-                    endpoint_url=settings.queue_endpoint_url,
+                    endpoint_url=settings.queue_endpoint_url or None,
                     region_name=settings.aws_region,
                     aws_access_key_id=settings.aws_access_key_id,
                     aws_secret_access_key=secret.get_secret_value() if secret else None,
