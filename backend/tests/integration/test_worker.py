@@ -240,6 +240,34 @@ async def test_sweeper_recovers_a_message_stuck_in_processing(
     assert (await _reload(db, message)).attempts == 2
 
 
+async def test_a_second_copy_of_a_message_being_processed_is_dropped_and_the_sweeper_recovers_it(
+    resources: Resources, db: AsyncSession
+) -> None:
+    # The first worker died: the row says "processing", nobody will finish it, and the queue
+    # still delivers a copy to another worker.
+    message = await factories.make_raw_message(
+        db,
+        received_at=_ago(minutes=8),
+        processing_status=ProcessingStatus.PROCESSING,
+        processing_started_at=_ago(seconds=30),
+        attempts=1,
+    )
+    await db.commit()
+    await resources.queue.send(message.id, None)
+
+    assert await Worker(resources).run_once() == [Outcome.BUSY]
+    # The copy is gone, so it cannot cycle back and end up in the dead-letter queue.
+    assert await resources.queue.depth() == (0, 0)
+    assert await resources.queue.depth(dead_letters=True) == (0, 0)
+
+    # Once the processing timeout passes, the sweeper frees the row and the report goes through.
+    message.processing_started_at = _ago(minutes=6)
+    await db.commit()
+    assert (await sweep(resources)).requeued == 1
+    assert await Worker(resources).run_once() == [Outcome.PROCESSED]
+    assert len(await _requests(db)) == 1
+
+
 async def test_sweeper_gives_up_on_a_message_that_keeps_crashing_workers(
     resources: Resources, db: AsyncSession
 ) -> None:

@@ -41,9 +41,14 @@ class Worker:
             else await process_message(self.resources, message.message_id)
         )
 
-        if outcome in FINISHED:
+        if outcome in FINISHED or outcome is Outcome.BUSY:
+            # A busy message is a second copy of one somebody holds. If that worker is alive it
+            # will finish; if it died, the sweeper frees the row after the processing timeout
+            # and enqueues it again. Left on the queue, the copy came back every minute, and
+            # after five tries went to the dead-letter queue although nothing was wrong (found
+            # by killing a worker under load, docs/results.md).
             await queue.delete(message.receipt_handle)
-        elif outcome is not Outcome.BUSY:
+        else:
             # Not deleted: SQS redelivers, and after enough tries moves it to the DLQ.
             delay = retry_delay(
                 message.receive_count, self.resources.settings.worker_retry_delay_seconds

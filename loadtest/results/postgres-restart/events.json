@@ -1,0 +1,11 @@
+{
+  "run": "postgresrestart46581",
+  "k6_start": 1797946584.7821457,
+  "k6_end": 1797946886.242044,
+  "k6_exit": 0,
+  "chaos": {
+    "script": "postgres_restart",
+    "start_epoch": 1797946765.605,
+    "end_epoch": 1797946767.395
+  }
+}

@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory = $true)]
     [ValidateSet('up', 'down', 'logs', 'migrate', 'seed', 'replay', 'test-backend', 'test-frontend',
-        'pwa', 'e2e', 'eval', 'fmt', 'lint')]
+        'pwa', 'e2e', 'eval', 'loadtest', 'fmt', 'lint')]
     [string]$Command
 )
 
@@ -36,6 +36,8 @@ switch ($Command) {
     }
     'e2e' { Invoke-Step 'frontend' pnpm @('e2e') }
     'eval' { Invoke-Step 'backend' uv @('run', 'python', '-m', 'ai.eval.run_eval', '--provider', 'fake') }
+    # 10 minutes of load against its own stack, then the checks. Other scenarios: loadtest/run.py
+    'loadtest' { Invoke-Step '.' python @('loadtest/run.py', 'baseline') }
     'fmt' {
         Invoke-Step 'backend' uv @('run', 'ruff', 'format', '.')
         Invoke-Step 'backend' uv @('run', 'ruff', 'check', '--fix', '.')

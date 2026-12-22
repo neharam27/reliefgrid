@@ -1,0 +1,11 @@
+{
+  "run": "workerstop43403",
+  "k6_start": 1797943406.9456868,
+  "k6_end": 1797943708.3695114,
+  "k6_exit": 0,
+  "chaos": {
+    "script": "worker_stop",
+    "start_epoch": 1797943588.363,
+    "end_epoch": 1797943653.78
+  }
+}

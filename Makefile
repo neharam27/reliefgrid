@@ -1,7 +1,7 @@
 # Convenience wrapper. Every target is mirrored in scripts/dev.ps1 for Windows.
 COMPOSE := docker compose
 
-.PHONY: up down logs migrate seed replay test-backend test-frontend pwa e2e eval fmt lint
+.PHONY: up down logs migrate seed replay test-backend test-frontend pwa e2e eval loadtest fmt lint
 
 up:
 	$(COMPOSE) up -d --build --wait
@@ -37,6 +37,10 @@ e2e:
 
 eval:
 	cd backend && uv run python -m ai.eval.run_eval --provider fake
+
+# 10 minutes of load against its own stack, then the checks. Other scenarios: loadtest/run.py
+loadtest:
+	python loadtest/run.py baseline
 
 fmt:
 	cd backend && uv run ruff format . && uv run ruff check --fix .

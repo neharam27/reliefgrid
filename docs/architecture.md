@@ -27,9 +27,10 @@ flowchart LR
   P[Public status] --> API
 ```
 
-The diagram shows the target system. `docs/progress.md` says which parts exist today.
+The diagram shows the whole system. Locally it runs under Docker Compose; in AWS the same images run
+on ECS (applied once to a dev account, then destroyed). `docs/progress.md` says what was checked.
 
-## What runs today (Phase 8)
+## What runs today (Phase 9)
 
 - **Intake** writes the raw message to Postgres in one transaction, then enqueues its id. If the
   queue is down the report is still accepted.

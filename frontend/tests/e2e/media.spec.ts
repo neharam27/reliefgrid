@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { devices, expect, test } from '@playwright/test'
 import { idsOnMap, newRequestIds, newVisitor, signInAsCoordinator } from './helpers'
 
 const API = process.env['PLAYWRIGHT_API'] ?? 'http://127.0.0.1:8010'
@@ -54,5 +54,37 @@ test('AI explain screenshot', async ({ browser }) => {
   await expect(page.getByTestId('explain-panel').locator('mark').first()).toBeVisible()
   await page.waitForTimeout(3500) // tiles settle
   await page.screenshot({ path: '../docs/media/ai-explain.png' })
+  await context.close()
+})
+
+test('public status screenshot', async ({ browser }) => {
+  const { page, context } = await newVisitor(browser)
+  await context.unroute(/cartocdn\.com|openstreetmap\.org/)
+  await page.goto('/status')
+  await expect(page.getByRole('heading', { name: /Flood status/ })).toBeVisible()
+  await page.waitForTimeout(4000) // tiles settle
+  await page.screenshot({ path: '../docs/media/status.png' })
+  await context.close()
+})
+
+test('camp manager screenshot', async ({ browser }) => {
+  const { page, context } = await newVisitor(browser)
+  await page.setViewportSize({ width: 430, height: 900 })
+  await page.goto('/login')
+  await page.getByRole('button', { name: 'Camp manager' }).click()
+  await expect(page).toHaveURL(/\/camp/)
+  await page.waitForTimeout(1500)
+  await page.screenshot({ path: '../docs/media/camp-manager.png' })
+  await context.close()
+})
+
+test('volunteer screenshot', async ({ browser }) => {
+  const context = await browser.newContext({ ...devices['Pixel 7'] })
+  const page = await context.newPage()
+  await page.goto('/login')
+  await page.getByRole('button', { name: 'Volunteer with a boat' }).click()
+  await expect(page).toHaveURL(/\/volunteer/)
+  await page.waitForTimeout(4000) // tiles settle
+  await page.screenshot({ path: '../docs/media/volunteer.png' })
   await context.close()
 })

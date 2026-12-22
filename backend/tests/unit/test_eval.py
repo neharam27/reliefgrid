@@ -1,10 +1,11 @@
 import json
 from collections import Counter
+from pathlib import Path
 from typing import Any
 
 import pytest
 
-from ai.eval import metrics, run_eval
+from ai.eval import metrics, report, run_eval
 from ai.eval.generate import DATASET, build
 from ai.eval.metrics import Row
 from ai.eval.run_eval import GATED, check, load
@@ -171,3 +172,94 @@ def test_cost_grows_with_the_price() -> None:
     dear = run_eval.cost_per_thousand("anthropic", ["help"], 2.0, 10.0)
     assert cheap is not None and dear is not None
     assert dear == pytest.approx(2 * cheap, abs=0.001)
+
+
+def _run(monkeypatch: pytest.MonkeyPatch, *args: str) -> int:
+    monkeypatch.setattr("sys.argv", ["run_eval", *args])
+    return run_eval.main()
+
+
+def test_the_runner_scores_a_slice_and_writes_the_result(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    out = tmp_path / "result.json"
+    assert _run(monkeypatch, "--limit", "20", "--out", str(out)) == 0
+    result = json.loads(out.read_text(encoding="utf-8"))
+    assert result["run"]["dataset_messages"] == 20
+    assert result["run"]["provider"] == "fake"
+    assert result["cost_per_1000_usd"] == 0.0
+    assert "20 messages" in capsys.readouterr().out
+
+
+def test_the_runner_refuses_to_spend_money_without_being_told_to(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    out = tmp_path / "result.json"
+    assert _run(monkeypatch, "--provider", "anthropic", "--limit", "5", "--out", str(out)) == 2
+    assert not out.exists()
+    assert "--confirm-paid" in capsys.readouterr().err
+
+
+def test_the_runner_fails_below_the_baseline_and_passes_at_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    out = tmp_path / "result.json"
+    assert _run(monkeypatch, "--limit", "20", "--out", str(out)) == 0
+    result = json.loads(out.read_text(encoding="utf-8"))
+
+    baseline = tmp_path / "baseline.json"
+    monkeypatch.setattr(run_eval, "BASELINE", baseline)
+    baseline.write_text(json.dumps(result), encoding="utf-8")
+    assert _run(monkeypatch, "--limit", "20", "--out", str(out), "--check") == 0
+
+    # A baseline that the run cannot reach is a regression.
+    for path in GATED:
+        node = result
+        for key in path[:-1]:
+            node = node[key]
+        node[path[-1]] = 1.5
+    baseline.write_text(json.dumps(result), encoding="utf-8")
+    assert _run(monkeypatch, "--limit", "20", "--out", str(out), "--check") == 1
+    assert "REGRESSION" in capsys.readouterr().err
+
+
+def test_a_paid_provider_is_priced_per_thousand_messages_only_when_prices_are_given() -> None:
+    texts = ["Water at chest level in Velachery, two elderly people upstairs"] * 3
+    assert run_eval.cost_per_thousand("anthropic", texts, None, None) is None
+    cost = run_eval.cost_per_thousand("anthropic", texts, 3.0, 15.0)
+    assert cost is not None and cost > 0
+    assert run_eval.cost_per_thousand("anthropic", texts, 6.0, 30.0) == pytest.approx(
+        cost * 2, rel=0.01
+    )
+
+
+def test_the_report_turns_results_into_a_document_and_four_charts(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    results = tmp_path / "results"
+    results.mkdir()
+    committed = report.RESULTS
+    for path in committed.glob("*.json"):
+        (results / path.name).write_bytes(path.read_bytes())
+    monkeypatch.setattr(report, "RESULTS", results)
+    monkeypatch.setattr(report, "MEDIA", tmp_path / "media")
+    monkeypatch.setattr(report, "DOC", tmp_path / "ai-eval.md")
+
+    report.main()
+
+    assert sorted(p.name for p in (tmp_path / "media").glob("*.png")) == [
+        "ai-eval-calibration.png",
+        "ai-eval-dedup.png",
+        "ai-eval-fields.png",
+        "ai-eval-urgency.png",
+    ]
+    assert "Needs found" in (tmp_path / "ai-eval.md").read_text(encoding="utf-8")
+
+
+def test_the_report_says_so_when_there_are_no_results(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(report, "RESULTS", tmp_path)
+    monkeypatch.setattr(report, "MEDIA", tmp_path / "media")
+    with pytest.raises(SystemExit, match="No results yet"):
+        report.main()

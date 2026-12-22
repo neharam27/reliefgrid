@@ -61,7 +61,7 @@ async def _coordinator(db: AsyncSession, settings: Settings) -> dict[str, str]:
 async def _play(app: FastAPI, resources: Resources, count: int, seed_: int) -> ReplayStatus:
     """A whole night in a few seconds, through the app's own routes."""
     night, status = control.plan(ReplayStart(count=count, seed=seed_))
-    status.speed = 3000  # faster than the API allows, to keep the test short
+    status.speed = 1500  # faster than the API allows, but slow enough for the worker to keep up
     assert status.run_id is not None
     assert await ReplayStore(resources.redis).acquire(status.run_id)
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)

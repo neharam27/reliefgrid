@@ -454,3 +454,22 @@ recorded here.
 - **Consequences:** the API task role can read and write `photos/*` in one bucket and nothing else.
   `s3:ListBucket` on that prefix is needed too, or a missing photo looks like "forbidden" rather
   than "not there". The sweeper costs one small task a minute, about 9 USD a month if left running.
+
+## ADR-030: a message that is already being processed is dropped, not left on the queue
+
+- **Context:** when a worker takes a message, the database row moves from pending to processing. A
+  second copy of the same message (a redelivery after a slow or killed worker) finds the row
+  "processing" and cannot take it. The worker used to leave that copy on the queue, to be tried
+  again after the visibility timeout. The first full chaos runs showed the result: kill a worker, or
+  restart Postgres, under load, and nine copies came back every minute, were refused each time, and
+  after five deliveries moved to the dead-letter queue. All nine reports were processed correctly in
+  the end, so the "dead-letter queue is not empty" alarm would have fired for nothing.
+- **Decision:** the worker deletes a copy it cannot take. This loses nothing: if the worker holding
+  the row is alive it finishes, and if it died, the sweeper frees the row after
+  `SWEEPER_PROCESSING_TIMEOUT_SECONDS` (300 s) and enqueues the message again.
+- **Consequences:** the dead-letter queue now holds only messages that failed. Recovery after a
+  killed worker is unchanged at about 5 to 6 minutes, set by the processing timeout: a shorter
+  timeout recovers sooner but would treat a slow worker as a dead one and let two process one
+  message (the conditional update still prevents a double request, but the work is wasted). Both
+  scenarios were run again from fresh stacks after the change; see
+  [docs/results.md](results.md#a-defect-the-chaos-runs-found).

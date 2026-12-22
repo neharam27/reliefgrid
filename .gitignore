@@ -33,10 +33,6 @@ crash.log
 *.auto.tfvars
 terraform.tfvars
 
-# Load test output
-loadtest/results/*
-!loadtest/results/.gitkeep
-
 # Editors / OS
 .vscode/
 .idea/
@@ -54,3 +50,9 @@ uploads/
 !backend/app/uploads/
 !infra/modules/uploads/
 backend.hcl
+
+# Raw load-test output: large, and rebuilt by `python loadtest/run.py`. The summaries stay.
+loadtest/results/*/points.json.gz
+loadtest/results/*/k6.log
+loadtest/results/*/k6-output.txt
+loadtest/results/*/tasks.json

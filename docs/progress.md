@@ -451,3 +451,45 @@ repository variables that were not set up).
   gateway, Elastic IP, queue, repository, CloudFront distribution, secret, log group, IAM role,
   OIDC provider, alarm or topic left; only the state bucket and the lock table remain (a few cents
   a month), plus the budget. The dev stack ran for about 25 minutes in total.
+
+## Phase 9: proof and polish (2026-12-22)
+
+### What was built
+
+- **Load tests** (`loadtest/`): k6 scripts for the intake spike and the claim storm, five
+  failure-injection scripts in PowerShell and bash, a runner (`loadtest/run.py`) that gives every
+  scenario a fresh stack of its own (Compose project `reliefgrid-load`, other ports, so it never
+  touches a stack you are using), a checker that reads the database
+  (`backend/scripts/loadtest_verify.py`) and a report script that draws the charts
+  (`loadtest/report.py`, standard library only).
+- **Results**: [results.md](results.md) now has the table of proof targets, the load and chaos runs
+  with charts, the claim storm, the machine and its limits.
+- **README** rewritten (problem, a screenshot per role, diagram, results, decisions, run it, stack,
+  testing, structure, roadmap) and new screenshots of the public page, camp manager and volunteer.
+
+### What the load and chaos runs found
+
+- 0 lost in every scenario, 0 double claims. The numbers are in `results.md`.
+- **A real defect** (ADR-030): a busy duplicate message was left on the queue and ended in the
+  dead-letter queue after a worker kill or a database restart, although the report was processed.
+  Fixed, with a test, and both scenarios re-run: the dead-letter queue stayed empty.
+- **A limitation, not fixed:** while the queue is down, intake still answers 202 but each request
+  waits 2 s for the connection, so p95 intake was 2,021 ms in that run. A circuit breaker would
+  remove it.
+- **An existing flaky test:** `test_a_night_runs_through_the_real_routes` failed about half the time
+  when the whole replay test file ran (it also failed with the original worker code, so it was not
+  caused by the change above). It runs the night 3,000 times faster than real time, and the
+  coordinator approves only what the worker has already processed. At 1,500 times it passed 5 runs
+  of 5.
+
+### Tests added
+
+A worker test for the busy-copy rule, three tests for the queue-depth exporter (it had none), and
+the tooling's own checks (ruff and mypy are clean on the new scripts). Backend coverage is in
+`results.md`.
+
+### Not done, and why
+
+- **4.4 stays unticked:** the real embedding model and a paid language model were never run.
+- Tamil text has not been reviewed by a native speaker; the load tests used the fake AI provider;
+  nothing was load-tested on AWS.

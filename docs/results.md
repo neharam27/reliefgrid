@@ -1,6 +1,29 @@
 # Measured results
 
-Only numbers that were actually measured go here, with how to reproduce them.
+Only numbers that were actually measured go here, with how to reproduce them. Every figure comes
+from one laptop (see [the load-test machine](#the-machine-and-what-it-does-not-show)), not from a
+deployed service.
+
+## The proof targets at a glance
+
+| # | What it proves | Target | Measured | Where |
+|---|---|---|---|---|
+| 1 | Unit and integration tests against real PostGIS and pgvector | 85% or more on the five named packages | 95.7% overall; each of the five packages 88% to 99% | [coverage](#test-coverage-phase-9) |
+| 2 | 100 volunteers claim one task, 20 times | 0 double claims | 0 double claims, 20 of 20 rounds had one winner | [claim](#concurrent-claim-2026-12-13-phase-2) |
+| 3 | The same message processed more than once | 1 help request | 1 (redelivered 3 times; 2 workers at once, 10 times) | `test_worker.py` |
+| 4 | A dropped or stuck message | 100% recovered | recovered in every test, and in every chaos run below | `test_worker.py`, [chaos](#failure-injection-phase-9) |
+| 5 | Every role against every route | all forbidden combinations denied | enumerated from the app's own routes | `tests/security/` |
+| 6 | Report to coordinator's map | under 2 s | 169 to 429 ms | [live update](#live-update-latency-phase-3) |
+| 7 | Report, review, claim, resolve in a browser | passes in CI | passes | `happy-path.spec.ts` |
+| 8 | AI extraction, urgency and dedup | real numbers, LLM against baseline | fake provider only: needs F1 0.93, urgency 0.91, duplicate F1 0.77. No real model was run | [AI](#ai-pipeline-phase-4) |
+| 9 | Work offline, reload, reconnect | 0 lost, 0 duplicated | 0 and 0 | [offline](#offline-sync-2026-12-17-phase-5) |
+| 10 | The public page leaks nothing personal | 0 personal fields | 0 | `test_public_status.py` |
+| 11 | axe on the main screens | 0 serious violations | 0 serious or critical | `a11y.spec.ts` |
+| 12 | 10,000 requests in 10 minutes with a 3x burst | 0 lost, p95 intake under 300 ms | 0 lost of 9,999 acknowledged, p95 24.3 ms | [flood load](#flood-load-phase-9) |
+| 13 | Workers, database and queue failing under load | 0 lost, 0 duplicated, time to drain reported | 0 lost, 0 duplicated in four scenarios; 78 s to 342 s to drain | [chaos](#failure-injection-phase-9) |
+
+Row 8 is the one that is not met: the plan asked for a comparison of a real model with the keyword
+baseline, and no model was run (it needs a paid key or a model download). Everything else was measured.
 
 ## Concurrent claim (2026-12-13, Phase 2)
 
@@ -18,7 +41,8 @@ connection, against a real Postgres. Repeated 20 times.
 
 The times are for one laptop (Windows 11, Docker Desktop) with the requests sent in-process, so
 they show that the database handles the contention, not how fast a deployed service would be. The
-worst round was the first. Load tests with real latency figures belong to a later phase.
+worst round was the first. The same guarantee through the real API, with latencies, is under
+[the claim storm](#claim-storm-phase-9).
 
 **Does the test catch a race?** The claim was temporarily replaced with a naive "read the status,
 then write" version. In the first round all 100 volunteers were told they had the task, and the
@@ -60,3 +84,173 @@ and a note with a photo), reloads the page, and reconnects.
 The same batch sent twice at the same moment is applied once
 (`tests/integration/test_sync.py`). A task reassigned while its volunteer is offline stays with its
 new holder, and the volunteer is told.
+
+## Test coverage (Phase 9)
+
+`uv run pytest --cov=app --cov=worker --cov=ai` on the whole backend suite (784 tests):
+
+| Package | Statements | Covered | Target |
+|---|---|---|---|
+| `app/requests` | 524 | 99.4% | 85% |
+| `app/sync` | 154 | 95.5% | 85% |
+| `app/intake` | 249 | 97.6% | 85% |
+| `worker` | 350 | 88.3% | 85% |
+| `ai` | 1,234 | 97.5% | 85% |
+| Everything (`app`, `worker`, `ai`) | 5,350 | 95.7% | none |
+
+`ai` and `worker` were first measured at 82.2% and 88.3%: the evaluation tools (`ai/eval/report.py`
+and `run_eval.py`) and the queue-depth exporter had no tests. They have now, and the replay
+test that sometimes failed was made steadier (see [progress.md](progress.md#phase-9-proof-and-polish-2026-12-22)).
+Real providers were not excluded from the figures. Their code is covered by tests that answer
+through a stand-in HTTP transport; nothing here ran against the real services.
+
+## Flood load (Phase 9)
+
+The scenario in the plan: about 10,000 reports in 10 minutes, with a burst at three times the usual
+rate for 2 of the 10 minutes (from minute 5.5 to 7.5). `loadtest/intake_spike.js`, run with k6 1.8.3
+inside the stack's Docker network.
+
+- **The mix:** half web form, a quarter signed SMS webhooks, a quarter signed WhatsApp webhooks, in
+  English, Tanglish and Tamil script, with a different visitor address, phone number and
+  idempotency key on every message. Two in every hundred are sent a second time with the same key,
+  as a client that never saw the answer would.
+- **The rate:** 12.5 a second normally, 37.5 a second in the 2-minute burst. The plan's "10,000"
+  became 9,999 acknowledged, because k6 needs whole numbers for each stage's rate.
+- **What counts as lost:** the API answered 202 (or 200 for a resend) and the database has no row
+  for that idempotency key, or the row was processed and has no help request. After the run,
+  `backend/scripts/loadtest_verify.py` waits for the queue to drain and looks up every
+  acknowledged key.
+
+| Measure | Result |
+|---|---|
+| Messages acknowledged | 9,999 |
+| **Lost** (acknowledged, then missing) | **0** |
+| Processed into help requests | 9,999 |
+| Failed or dead-lettered | 0 |
+| Resends of an accepted key (200 expected) | 200, all answered 200 |
+| HTTP requests sent, and failed | 10,199, and 0 |
+| Intake latency: median, p95, p99 | 14.7 ms, **24.3 ms**, 36.1 ms |
+| Slowest request | 260.7 ms (the very first, on a cold process) |
+| Peak rate accepted, and processed | 37.6 per second, and 41.8 per second |
+| Peak queue depth (waiting plus in flight) | 138 |
+| Time to drain after the last message | 0 s: the worker kept up with the burst |
+
+![Messages per second, queue depth and intake latency over the 10 minutes](media/loadtest/baseline.svg)
+
+The shaded band is the burst. The orange line (processed) lags the blue (accepted) by a few
+seconds inside it and the queue peaks at 138, then both fall together.
+
+## Failure injection (Phase 9)
+
+The same scenario at half length (5,000 messages in 5 minutes, the same rates), with one fault
+injected in the middle of the burst. The faults are scripts in `loadtest/chaos/`, in PowerShell and
+bash. Each run starts from an empty database and a fresh stack. A client that gets a 5xx or no
+answer tries again, up to five times, with the same key.
+
+| Fault | Acknowledged | Lost | Duplicated | Redelivered | Retried by client | p95 intake | Peak queue | Everything processed |
+|---|---|---|---|---|---|---|---|---|
+| Worker stopped for 65 s (graceful) | 4,999 | **0** | **0** | 0 | 0 | 23.7 ms | 1,915 | 78 s after it came back |
+| Worker killed (SIGKILL) mid-message | 4,999 | **0** | **0** | 9 | 0 | 21.0 ms | 558 | 334 s after the kill |
+| Postgres restarted | 4,999 | **0** | **0** | 9 | 14 | 23.0 ms | 148 | 342 s after the restart |
+| Queue stopped for 64 s | 4,999 | **0** | **0** | 0 | 0 | **2,021 ms** | 411 | 294 s after it came back |
+
+"Duplicated" cannot happen by construction (`help_requests.raw_message_id` is unique), so it is
+checked, not assumed: every run found exactly one help request for each processed message.
+
+What each run shows:
+
+- **Worker stopped.** Reports kept being accepted at full speed while the queue grew to 1,915, and
+  the worker cleared it in about 78 s once restarted. Processing keeps up with about 38 to 42 a
+  second, so a burst at 37.5 a second leaves little spare capacity: this is where the autoscaling on
+  queue depth (ADR-028) would earn its keep, and it was not part of these local runs.
+- **Worker killed.** Nine messages were in flight and never acknowledged. They came back after the
+  queue's 60 s visibility timeout, but their rows were still marked "processing", so the other
+  copies were refused as busy. The sweeper frees a stuck row only after the 300 s processing
+  timeout, and the sweeper's next pass puts it back on the queue. So the tail is about 5 to 6
+  minutes. That is a choice (a shorter timeout recovers sooner but risks treating a slow worker as a
+  dead one), not a defect, and it is the number to know.
+- **Postgres restarted.** The database was away for about 2 seconds. 14 requests failed (no answer
+  or a 5xx), and every one succeeded on the retry with its own key: none lost, none doubled. The
+  slowest took 4.3 s with its retries. Nine messages were also redelivered and took the same slow
+  route as in the killed-worker run (a busy row, freed by the sweeper after 5 minutes), which
+  explains the same tail. I did not trace why it was nine in both runs.
+- **Queue stopped.** Intake stayed up and answered 202 to every message, because the report is
+  written to Postgres first. But each request first waited for its 2 s connection timeout to the
+  queue, so for the 64 s of the outage every report took about 2 s, which is why the overall p95
+  is 2,021 ms. The queue is in memory and came back empty, so the sweeper had to put every waiting
+  message back. It does so in batches once a minute, which is the stepped pattern in the chart.
+  Nothing was lost. A circuit breaker that skips the enqueue while the queue is known to be down would
+  remove the 2 s wait; it is not built.
+
+![Worker stopped](media/loadtest/worker-stop.svg)
+
+![Worker killed](media/loadtest/worker-kill.svg)
+
+![Postgres restarted](media/loadtest/postgres-restart.svg)
+
+![Queue stopped](media/loadtest/queue-stop.svg)
+
+### A defect the chaos runs found
+
+In the first full run, killing the worker and restarting Postgres each left **9 messages in the
+dead-letter queue**, although every one of them was processed correctly in the end. The cause: a
+copy of a message whose row was still "processing" was left on the queue, came back every 60 s,
+and after five deliveries was moved to the dead-letter queue. In AWS that would have raised the
+"dead-letter queue is not empty" alarm for nothing. The worker now deletes such a copy (the sweeper
+recovers the row anyway), a test covers it (`test_a_second_copy_of_a_message_being_processed_...`),
+and both scenarios were run again from scratch: the dead-letter queue stayed empty at 0, with the same
+0 lost and the same recovery times. The other two scenarios and the baseline never had a busy copy
+(0 redelivered) and were not repeated. The first run's figures are kept in
+`loadtest/results/before-busy-fix.json`.
+
+## Claim storm (Phase 9)
+
+`loadtest/claim_storm.js`: 25 volunteers (the seeded accounts, signed in through the real login),
+50 open tasks, and every volunteer tries every task: 1,250 claims, 50 in flight at a time. The result
+is checked in SQL, not taken from the API's answers.
+
+| Measure | Result |
+|---|---|
+| Claims that won (`200`) | 50: one for each task |
+| Claims refused (`409`) | 1,200 |
+| **Tasks won by more than one volunteer** | **0** |
+| Tasks nobody won | 0 |
+| Database disagrees with the winner the API named | 0 |
+| Latency of all 1,275 requests (1,250 claims and 25 sign-ins): median, p95, max | 352 ms, 620 ms, 977 ms |
+
+The latency is high because 50 requests are always waiting on one API process, about 70 requests a
+second; no latency target was set for claims, so none is judged.
+
+## The machine, and what it does not show
+
+All load and chaos numbers: Windows 11 on an Intel Core i7-1360P laptop (16 threads), Docker Desktop
+with 16 CPUs and 7.6 GiB, the load generator on the same machine as the system it loads (so they
+compete for the CPU).
+
+- **One API process and one worker process** (10 messages at a time), as docker compose runs them.
+  The cloud runs several and scales workers by queue depth; this was not measured.
+- **The fake AI provider and fake embedder.** The reading of each message takes almost no time, so
+  the worker's speed here is the speed of everything except a language model. A real model would be
+  slower and would need many more workers. This is the largest difference between these numbers and
+  a real flood.
+- **ElasticMQ** (in memory, one node) stands in for SQS, and a Postgres container for RDS. Their
+  failure behaviour differs: SQS would not lose its queue the way a stopped ElasticMQ does.
+- **Short runs.** 10 minutes, and 5 for the chaos scenarios, one run of each. These show the system
+  is correct under these faults, not how it behaves over hours.
+- **Not measured:** the deployed stack under load (the AWS run in
+  [progress.md](progress.md) was one test report), autoscaling, WebSocket fan-out to many
+  coordinators during the spike, and the photo upload path.
+
+Reproduce, with Docker, `uv` and the k6 image (`docker pull grafana/k6:1.8.3`) on the machine:
+
+```powershell
+python loadtest/run.py baseline
+python loadtest/run.py worker-stop
+python loadtest/run.py claim-storm
+python loadtest/report.py
+```
+
+`python loadtest/run.py all` runs everything in about 55 minutes. It uses its own Compose project
+(`reliefgrid-load`, other ports), so it does not touch a stack you already have. The raw k6 output
+is large and is not committed; the summaries, queue samples and database checks are in
+`loadtest/results/`.

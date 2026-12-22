@@ -1,0 +1,12 @@
+{
+  "tasks": 50,
+  "attempts": 1250,
+  "responses": {
+    "200": 50,
+    "409": 1200
+  },
+  "double_claims": 0,
+  "tasks_nobody_won": 0,
+  "database_disagrees": 0,
+  "claimed_in_database": 50
+}

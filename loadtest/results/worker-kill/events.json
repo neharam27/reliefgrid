@@ -1,0 +1,11 @@
+{
+  "run": "workerkill46017",
+  "k6_start": 1797946021.08977,
+  "k6_end": 1797946322.402915,
+  "k6_exit": 0,
+  "chaos": {
+    "script": "worker_kill",
+    "start_epoch": 1797946202.016,
+    "end_epoch": 1797946211.072
+  }
+}
