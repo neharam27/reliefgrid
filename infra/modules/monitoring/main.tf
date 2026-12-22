@@ -174,18 +174,20 @@ resource "aws_cloudwatch_metric_alarm" "db_cpu" {
 }
 
 # Messages are waiting and nothing is there to take them. IF() gives 1 only when both hold.
+# An idle queue sends no data at all, which means "nothing waiting", and a service that sends no
+# task count has none running, so FILL() turns both gaps into 0 rather than letting them alarm.
 resource "aws_cloudwatch_metric_alarm" "no_workers" {
   alarm_name          = "${var.name}-no-workers-with-backlog"
   alarm_description   = "No worker is running while messages are waiting"
   evaluation_periods  = 3
   threshold           = 1
   comparison_operator = "GreaterThanOrEqualToThreshold"
-  treat_missing_data  = "breaching" # no running-task data at all is the worst case of this
+  treat_missing_data  = "notBreaching"
   alarm_actions       = local.actions
 
   metric_query {
     id          = "stuck"
-    expression  = "IF(waiting > 0 AND running < 1, 1, 0)"
+    expression  = "IF(FILL(waiting, 0) > 0 AND FILL(running, 0) < 1, 1, 0)"
     label       = "Stuck"
     return_data = true
   }

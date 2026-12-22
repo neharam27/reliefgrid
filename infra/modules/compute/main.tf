@@ -735,7 +735,6 @@ resource "aws_cloudwatch_event_target" "sweeper" {
     task_definition_arn = local.sweeper_family_arn
     launch_type         = "FARGATE"
     task_count          = 1
-    propagate_tags      = "TASK_DEFINITION"
 
     network_configuration {
       subnets          = var.private_subnet_ids

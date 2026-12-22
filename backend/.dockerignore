@@ -8,3 +8,5 @@ htmlcov
 tests
 .env
 .env.*
+uploads
+coverage.xml
