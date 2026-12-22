@@ -73,7 +73,9 @@ async def login(
     settings = resources.settings
     # Counted before the password is checked, which also bounds the cost of hashing.
     account = service.login_identity(body.login)
-    await limit_login(resources.redis, settings, client_address(request), account)
+    await limit_login(
+        resources.redis, settings, client_address(request, settings.client_address_header), account
+    )
     user = await service.authenticate(session, settings, body.login, body.password)
     refresh_token = await service.issue_refresh_token(session, settings, user.id)
     return _token_response(response, settings, user, refresh_token)

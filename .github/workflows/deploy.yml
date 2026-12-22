@@ -1,0 +1,148 @@
+name: Deploy
+
+# Runs only once the cloud environment exists and the repository variables from
+# `terraform output github_variables` are set (docs/runbook.md). Until then it is skipped.
+# A person must approve each run: the "dev" environment has a required reviewer.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: Also load the demo accounts and data (dev only, needs DEMO_MODE)
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # for the OIDC token AWS checks; there is no access key
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  PREFIX: ${{ vars.PREFIX }}
+
+jobs:
+  deploy:
+    name: Deploy to dev
+    if: ${{ vars.AWS_DEPLOY_ROLE_ARN != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: dev
+      url: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: deploy-${{ github.run_id }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # One image serves both repositories. Tags are immutable, so a re-run of the same commit
+      # finds its image already there and carries on.
+      - name: Build and push the backend image
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          tag="${GITHUB_SHA}"
+          for repository in api worker; do
+            if aws ecr describe-images --repository-name "${PREFIX}-${repository}" \
+                 --image-ids imageTag="$tag" >/dev/null 2>&1; then
+              echo "${PREFIX}-${repository}:${tag} is already there"
+              continue
+            fi
+            if [ -z "${built:-}" ]; then
+              docker build -t "backend:${tag}" backend
+              built=1
+            fi
+            docker tag "backend:${tag}" "${REGISTRY}/${PREFIX}-${repository}:${tag}"
+            docker push "${REGISTRY}/${PREFIX}-${repository}:${tag}"
+          done
+          echo "TAG=${tag}" >> "$GITHUB_ENV"
+          echo "REGISTRY=${REGISTRY}" >> "$GITHUB_ENV"
+
+      - name: Register the new task definitions
+        run: |
+          api_image="${REGISTRY}/${PREFIX}-api:${TAG}"
+          worker_image="${REGISTRY}/${PREFIX}-worker:${TAG}"
+          migrate_task=$(infra/scripts/register-revision.sh "${PREFIX}-migrate" "$api_image")
+          api_task=$(infra/scripts/register-revision.sh "${PREFIX}-api" "$api_image")
+          worker_task=$(infra/scripts/register-revision.sh "${PREFIX}-worker" "$worker_image")
+          # The schedule runs the newest revision of this family, so registering is enough.
+          infra/scripts/register-revision.sh "${PREFIX}-sweeper" "$worker_image" >/dev/null
+          {
+            echo "MIGRATE_TASK=${migrate_task}"
+            echo "API_TASK=${api_task}"
+            echo "WORKER_TASK=${worker_task}"
+          } >> "$GITHUB_ENV"
+
+      # Before the new code runs, so it never meets a schema that is behind it.
+      - name: Migrate the database
+        run: |
+          infra/scripts/run-task.sh "$PREFIX" "${PREFIX}-api" "$MIGRATE_TASK" "/ecs/${PREFIX}/migrate"
+
+      - name: Load the demo data
+        if: ${{ github.event.inputs.seed == 'true' }}
+        run: |
+          infra/scripts/run-task.sh "$PREFIX" "${PREFIX}-api" "$MIGRATE_TASK" "/ecs/${PREFIX}/migrate" \
+            python -m scripts.seed
+
+      - name: Roll out the API and the worker
+        run: |
+          aws ecs update-service --cluster "$PREFIX" --service "${PREFIX}-api" \
+            --task-definition "$API_TASK" >/dev/null
+          aws ecs update-service --cluster "$PREFIX" --service "${PREFIX}-worker" \
+            --task-definition "$WORKER_TASK" >/dev/null
+          aws ecs wait services-stable --cluster "$PREFIX" \
+            --services "${PREFIX}-api" "${PREFIX}-worker"
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      # The app talks to its own origin (CloudFront forwards /api), so the build needs no API address.
+      - name: Build the frontend
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      # Files with a hash in their name are cached for good; everything else is fetched each time.
+      - name: Publish the frontend
+        run: |
+          aws s3 sync frontend/dist/assets "s3://${{ vars.FRONTEND_BUCKET }}/assets" \
+            --cache-control 'public,max-age=31536000,immutable'
+          aws s3 sync frontend/dist "s3://${{ vars.FRONTEND_BUCKET }}" \
+            --exclude 'assets/*' --delete --cache-control 'no-cache'
+
+      - name: Clear the CDN
+        run: |
+          id=$(aws cloudfront create-invalidation \
+                 --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" \
+                 --paths '/*' --query Invalidation.Id --output text)
+          aws cloudfront wait invalidation-completed \
+            --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" --id "$id"
+
+      - name: Smoke test
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl -fsS "${{ vars.APP_URL }}/readyz"; then echo; break; fi
+            echo "not ready yet ($attempt)"; sleep 10
+            if [ "$attempt" = 30 ]; then exit 1; fi
+          done
+          curl -fsS -o /dev/null -w 'home page: %{http_code}\n' "${{ vars.APP_URL }}/"
+          curl -fsS -o /dev/null -w 'a route of the app: %{http_code}\n' "${{ vars.APP_URL }}/coord"

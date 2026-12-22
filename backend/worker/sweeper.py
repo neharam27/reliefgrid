@@ -2,9 +2,13 @@
 
 Covers a failed enqueue, a queue that lost its contents and a worker that died mid-task.
 Several sweepers can run at once.
+
+With --once it makes a single pass and exits. That is how the cloud runs it: a scheduled task
+every minute, so nothing is paid for between passes.
 """
 
 import asyncio
+import sys
 import uuid
 from dataclasses import dataclass
 from datetime import timedelta
@@ -134,5 +138,9 @@ async def _main(resources: Resources, stop: asyncio.Event) -> None:
         await pause(stop, resources.settings.sweeper_interval_seconds)
 
 
+async def _once(resources: Resources, stop: asyncio.Event) -> None:
+    await sweep(resources)
+
+
 if __name__ == "__main__":
-    run_service("sweeper", _main)
+    run_service("sweeper", _once if "--once" in sys.argv[1:] else _main)

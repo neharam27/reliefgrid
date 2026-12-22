@@ -1,10 +1,8 @@
 """Photos from the field. Sent once, before the update that mentions them."""
 
-import asyncio
 import uuid
 
-from fastapi import APIRouter, Request
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel
 
 from app import ratelimit
@@ -51,20 +49,21 @@ async def upload(
     data = await _read_limited(request)
     if not data.startswith(storage.JPEG_START):
         raise AppError("Only JPEG photos are accepted.")
-    await asyncio.to_thread(storage.save, settings.upload_dir, user.id, photo_id, data)
+    await resources.photos.save(user.id, photo_id, data)
     return Uploaded(url=storage.url_for(user.id, photo_id))
 
 
-@router.get("/{volunteer_id}/{photo_id}", summary="A photo", response_class=FileResponse)
+@router.get("/{volunteer_id}/{photo_id}", summary="A photo", response_class=Response)
 async def photo(
     volunteer_id: uuid.UUID, photo_id: uuid.UUID, user: Responder, resources: ResourcesDep
-) -> FileResponse:
-    path = storage.path_for(resources.settings.upload_dir, volunteer_id, photo_id)
+) -> Response:
     # Coordinators see every photo, a volunteer their own. Otherwise it "does not exist".
-    if not (is_coordinator(user) or user.id == volunteer_id) or not path.is_file():
+    allowed = is_coordinator(user) or user.id == volunteer_id
+    data = await resources.photos.read(volunteer_id, photo_id) if allowed else None
+    if data is None:
         raise NotFoundError("No such photo.")
-    return FileResponse(
-        path,
+    return Response(
+        data,
         media_type="image/jpeg",
         headers={"Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff"},
     )

@@ -1,6 +1,7 @@
 """A fixed-window limiter in Redis."""
 
 import hashlib
+import ipaddress
 import time
 
 import structlog
@@ -43,9 +44,25 @@ async def enforce(redis: Redis, key: str, limit: int, window: int = WINDOW_SECON
         )
 
 
-def client_address(request: Request) -> str:
-    # Behind a proxy, uvicorn must be told to trust it (FORWARDED_ALLOW_IPS) or every
-    # visitor shares the proxy's address.
+def _viewer_host(value: str) -> str | None:
+    """The address in a header such as CloudFront's `1.2.3.4:5678` or `[2001:db8::1]:5678`."""
+    host = value.strip().rpartition(":")[0].strip("[]")
+    try:
+        return str(ipaddress.ip_address(host))
+    except ValueError:
+        return None
+
+
+def client_address(request: Request, header: str | None = None) -> str:
+    """Who is calling, for the limits that are kept per address.
+
+    Behind CloudFront every connection comes from the load balancer, so the peer address says
+    nothing. `header` (CLIENT_ADDRESS_HEADER) names one that CloudFront sets to the viewer's own
+    address, which a visitor cannot forge. Set it only where the load balancer accepts traffic
+    from CloudFront alone; anywhere else the header is whatever the caller says it is.
+    """
+    if header and (host := _viewer_host(request.headers.get(header, ""))):
+        return host
     return request.client.host if request.client else "unknown"
 
 
@@ -61,7 +78,7 @@ async def limit_form_by_ip(request: Request, resources: ResourcesDep) -> None:
         return
     await enforce(
         resources.redis,
-        f"form:{client_address(request)}",
+        f"form:{client_address(request, settings.client_address_header)}",
         resources.settings.rate_limit_form_per_minute,
     )
 

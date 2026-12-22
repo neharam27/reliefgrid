@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     webhook_secret: SecretStr = SecretStr("local-dev-webhook-secret-change-me")
 
+    # Header that holds the visitor's own address, for deployments behind CloudFront. See
+    # app/ratelimit.py before setting it.
+    client_address_header: str | None = None
     rate_limit_form_per_minute: int = 10  # per client address
     rate_limit_webhook_per_minute: int = 120  # per sender
     rate_limit_login_per_minute: int = 10  # per account, from one client address
@@ -70,7 +73,10 @@ class Settings(BaseSettings):
     dedup_area_similarity: float = 0.90
     dedup_radius_m: int = 500
     dedup_window_hours: int = 6
-    # Volunteers' photos. Relative paths are from the working directory.
+    # Volunteers' photos: in this S3 bucket if one is named, else in a folder (relative paths
+    # are from the working directory). Several API tasks share no disk, so the cloud needs a bucket.
+    upload_bucket: str | None = None
+    s3_endpoint_url: str | None = None  # None means real AWS S3
     upload_dir: str = "uploads"
     rate_limit_upload_per_minute: int = 30  # per volunteer
 

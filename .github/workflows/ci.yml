@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "phase-*"]
   pull_request:
 
 concurrency:
@@ -31,7 +31,12 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       # The tests start their own throwaway Postgres, Redis and queue containers.
-      - run: uv run pytest -q -p no:logging
+      - run: uv run pytest -q -p no:logging --cov --cov-report=xml --cov-report=term:skip-covered
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage.xml
+          retention-days: 14
       # The fake provider only, never a paid one. Fails if a score drops below the baseline.
       - run: uv run python -m ai.eval.run_eval --provider fake --limit 50 --check
 
@@ -95,6 +100,56 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose down -v
+
+  docker:
+    name: Docker image (builds and starts as ECS runs it)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      # One image is pushed to both the api and worker repositories, so one build covers both.
+      - run: docker build -t reliefgrid-backend backend
+      # ECS runs the containers with a read-only root filesystem and a scratch /tmp.
+      - name: Every entry point imports on a read-only filesystem
+        run: |
+          docker run --rm --read-only --tmpfs /tmp reliefgrid-backend python -c \
+            "from app.main import create_app; create_app(); import worker.main, worker.sweeper, alembic.config; print('ok')"
+
+  terraform:
+    name: Terraform (${{ matrix.dir }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [budget, bootstrap, dev, prod]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+      - run: terraform fmt -check -recursive -diff
+        working-directory: infra
+      - name: Check the shell scripts
+        run: bash -n infra/scripts/*.sh
+      # No backend and no credentials: this checks the configuration, and touches no cloud.
+      - run: terraform init -backend=false -input=false
+        working-directory: infra/envs/${{ matrix.dir }}
+      - run: terraform validate
+        working-directory: infra/envs/${{ matrix.dir }}
+
+  checkov:
+    name: Checkov (infrastructure policy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install checkov==3.4.15
+      # Skips are written beside the resource they excuse, each with its reason.
+      - run: checkov -d infra --framework terraform --quiet --compact
 
   secrets:
     name: Secret scan

@@ -23,7 +23,7 @@ from app.requests.service import get, move
 from app.requests.state_machine import HELD, Actor
 from app.requests.visibility import VOLUNTEER_RADIUS_M, present
 from app.sync.schemas import Outcome, SyncTasks, TaskUpdateIn, UpdateResult
-from app.uploads.storage import photo_url
+from app.uploads.storage import PhotoStore, url_for
 
 S = RequestStatus
 # Finished tasks stay on the phone this long, so the volunteer can see what they did.
@@ -94,7 +94,7 @@ async def _why_not_yours(session: AsyncSession, request: HelpRequest) -> str:
 async def _apply_one(
     session: AsyncSession,
     redis: Redis,
-    upload_dir: str,
+    photos: PhotoStore,
     volunteer_id: uuid.UUID,
     item: TaskUpdateIn,
 ) -> UpdateResult:
@@ -114,7 +114,9 @@ async def _apply_one(
         if current is None:
             return answer(Outcome.REJECTED, None, reason="There is no such task.")
 
-        url = photo_url(upload_dir, volunteer_id, item.photo_id) if item.photo_id else None
+        url = None
+        if item.photo_id and await photos.exists(volunteer_id, item.photo_id):
+            url = url_for(volunteer_id, item.photo_id)
         first = await session.scalar(
             insert(TaskUpdate)
             .values(
@@ -193,13 +195,13 @@ async def _apply_one(
 async def apply_updates(
     session: AsyncSession,
     redis: Redis,
-    upload_dir: str,
+    photos: PhotoStore,
     volunteer: User,
     items: list[TaskUpdateIn],
 ) -> list[UpdateResult]:
     """In the order the volunteer did them, each in its own transaction."""
     volunteer_id = volunteer.id
     return [
-        await _apply_one(session, redis, upload_dir, volunteer_id, item)
+        await _apply_one(session, redis, photos, volunteer_id, item)
         for item in sorted(items, key=lambda item: item.client_time)
     ]

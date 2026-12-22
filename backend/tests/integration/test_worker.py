@@ -27,6 +27,7 @@ from app.realtime.pubsub import CHANNEL
 from app.resources import Resources
 from tests import factories
 from tests.conftest import RoleHeaders
+from worker import sweeper
 from worker.main import Worker, retry_delay
 from worker.pipeline import Outcome, process_message
 from worker.sweeper import sweep
@@ -359,3 +360,8 @@ async def test_running_worker_processes_then_stops_cleanly(
 )
 def test_retry_delay_doubles_up_to_a_minute(received: int, base: int, expected: int) -> None:
     assert retry_delay(received, base) == expected
+
+
+async def test_the_scheduled_run_makes_one_pass_and_returns(app_resources: Resources) -> None:
+    """`--once` is what the cloud runs every minute: it must not loop."""
+    await asyncio.wait_for(sweeper._once(app_resources, asyncio.Event()), timeout=30)

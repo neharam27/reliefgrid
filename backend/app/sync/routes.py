@@ -29,6 +29,6 @@ async def updates(
     batch: UpdateBatch, user: Volunteer, session: SessionDep, resources: ResourcesDep
 ) -> BatchResult:
     results = await service.apply_updates(
-        session, resources.redis, resources.settings.upload_dir, user, batch.items
+        session, resources.redis, resources.photos, user, batch.items
     )
     return BatchResult(results=results)

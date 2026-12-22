@@ -32,6 +32,7 @@ embeddings = [
 dev = [
     "httpx",
     "matplotlib>=3.11.2",
+    "moto[server]>=5.2.7",
     "mypy",
     "numpy>=2.5.5",
     "pre-commit",
@@ -75,7 +76,7 @@ files = ["app", "worker", "ai", "scripts", "tests"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["geoalchemy2.*", "pgvector.*", "asyncpg.*", "testcontainers.*", "aioboto3.*", "fastembed.*"]
+module = ["geoalchemy2.*", "pgvector.*", "asyncpg.*", "testcontainers.*", "aioboto3.*", "boto3.*", "moto.*", "fastembed.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
