@@ -133,10 +133,25 @@ jobs:
       - name: Check the shell scripts
         run: bash -n infra/scripts/*.sh
       # No backend and no credentials: this checks the configuration, and touches no cloud.
-      - run: terraform init -backend=false -input=false
+      # The output is also written as an annotation, so a failure can be read without the full log.
+      - name: Initialise
         working-directory: infra/envs/${{ matrix.dir }}
-      - run: terraform validate
+        run: |
+          terraform init -backend=false -input=false -no-color > init.log 2>&1 || {
+            cat init.log
+            echo "::error title=terraform init::$(tr '\n' ' ' < init.log | cut -c1-1500)"
+            exit 1
+          }
+          cat init.log
+      - name: Validate
         working-directory: infra/envs/${{ matrix.dir }}
+        run: |
+          terraform validate -no-color > validate.log 2>&1 || {
+            cat validate.log
+            echo "::error title=terraform validate::$(tr '\n' ' ' < validate.log | cut -c1-1500)"
+            exit 1
+          }
+          cat validate.log
 
   checkov:
     name: Checkov (infrastructure policy)
