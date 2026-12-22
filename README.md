@@ -8,9 +8,11 @@ got no help. ReliefGrid aims to take every request into one durable intake, turn
 English and mixed text into structured tasks, and give coordinators, volunteers and relief camps
 one live picture.
 
-> **Status: Phase 7 of 9 (flood replay and monitoring) is complete.** Cloud deployment and polish
-> come in later phases. The plan is in
-> [PLAN.md](PLAN.md) and the running log in [docs/progress.md](docs/progress.md).
+> **Status: Phase 8 of 9 (cloud deployment) is written and checked in CI, and not applied.** The
+> Terraform, deploy workflow and runbook exist; nothing has been created in AWS yet, because
+> that costs money and waits for the owner's go-ahead. Load tests and final polish come next. The plan is in
+> [PLAN.md](PLAN.md), the running log in [docs/progress.md](docs/progress.md) and the cloud
+> manual in [docs/runbook.md](docs/runbook.md).
 
 ![A simulated flood night, replayed over three minutes on the coordinator map](docs/media/hero.gif)
 

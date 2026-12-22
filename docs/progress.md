@@ -368,3 +368,34 @@ none refused.
   `docker compose exec` command.
 - Checked after these changes: 742 backend tests, 174 frontend unit tests, and on a freshly seeded
   default-port stack `.\scripts\dev.ps1 e2e` passed (22 desktop and mobile, 2 replay, 3 offline).
+
+## Phase 8: cloud deployment, written and not applied (2026-12-22)
+
+Nothing was created in AWS and no AWS call was made. Everything below was checked on this machine or
+in CI, with no credentials.
+
+- **Terraform** (`infra/`): modules `budget`, `bootstrap`, `network`, `database`, `cache`, `queue`,
+  `secrets`, `uploads`, `compute`, `frontend`, `monitoring` and `deploy` (the GitHub OIDC role);
+  `envs/dev` and `envs/prod` wire them with small and large sizes, and `envs/budget` and
+  `envs/bootstrap` are applied first and separately. `prod` exists to show the pattern and is never applied.
+- **Checks:** `terraform fmt`, `init -backend=false` and `validate` for all four environments pass in
+  CI, and so does Checkov (3.4.15). Checkov first failed 59 checks; two were fixed (HSTS preload, the
+  zone filter) and the rest are skipped inline, each with its reason beside the resource: no customer
+  keys, no automatic rotation, no WAF or access logs for a demo, HTTP between CloudFront and the load
+  balancer in dev, and settings that dev and prod choose differently (multi-AZ, deletion
+  protection, retention). `validate` proves the configuration is well formed, not that AWS accepts it.
+- **App changes** (ADR-029): photos in S3 or a folder behind one interface (tested against a real S3
+  server, moto); `CLIENT_ADDRESS_HEADER` for the per-address limits behind CloudFront; the sweeper's
+  `--once` mode. The image starts with a read-only filesystem, as ECS will run it (a CI step).
+- **Pipelines:** `ci.yml` gained Terraform, Checkov, a Docker build and smoke test, and a
+  coverage artifact. `deploy.yml` (push to main, `dev` environment with a reviewer) builds once, pushes
+  to ECR, registers revisions, **runs the migration and stops if it fails**, rolls out, publishes the
+  frontend, invalidates CloudFront and smoke-tests `/readyz`. It is skipped until the repository
+  variables from `terraform output github_variables` exist.
+- **Honest numbers** (docs/runbook.md): the dev stack should cost about 0.15 USD an hour, about
+  3.60 USD a day, and 110 USD a month if forgotten, which is four times the 25 USD budget. These are
+  estimates from list prices, not measurements. Five interface endpoints cost about as much as a NAT
+  gateway, so "no NAT" is a security choice here, not a saving; the plan assumed it saves money.
+- **Not done, on purpose:** `terraform apply`, a real deployment, the end-to-end run through
+  CloudFront and its screenshots (all wait for approval), and a WAF, access logs and automatic
+  secret rotation (skipped with reasons).

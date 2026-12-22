@@ -29,7 +29,7 @@ flowchart LR
 
 The diagram shows the target system. `docs/progress.md` says which parts exist today.
 
-## What runs today (Phase 7)
+## What runs today (Phase 8)
 
 - **Intake** writes the raw message to Postgres in one transaction, then enqueues its id. If the
   queue is down the report is still accepted.
@@ -68,8 +68,8 @@ The diagram shows the target system. `docs/progress.md` says which parts exist t
   and the WebSocket event, and a test follows it (`test_one_trace_id_follows_a_message_all_the_way`).
 - **Volunteer app** (`/volunteer`): reads and writes its own database on the phone (IndexedDB); an
   outbox sends changes to `/sync/updates` and then fetches `/sync/tasks`. A service worker keeps the
-  app and the map available offline (ADR-018, ADR-019). Photos go to a local folder through
-  `/uploads`; object storage replaces it in Phase 8.
+  app and the map available offline (ADR-018, ADR-019). Photos go through
+  `/uploads` to a local folder, or to an S3 bucket in the cloud (ADR-029).
 
 ```mermaid
 sequenceDiagram
@@ -98,6 +98,31 @@ sequenceDiagram
   A->>B: WebSocket message
   B->>B: patch the cache by id, update map and ticker
 ```
+
+## In AWS (written, not yet applied)
+
+```mermaid
+flowchart LR
+  user([Browser or phone]) --> cf[CloudFront]
+  cf -- "/ (app files)" --> s3[(S3: built app)]
+  cf -- "/api, /readyz\nsecret header" --> alb[Load balancer]
+  alb --> api[ECS: API]
+  api --> rds[(RDS Postgres + PostGIS)]
+  api --> redis[(ElastiCache Redis)]
+  api --> sqs{{SQS + dead-letter}}
+  api --> photos[(S3: photos)]
+  sqs --> worker[ECS: worker, autoscaled on backlog]
+  worker --> rds
+  worker --> redis
+  eb((EventBridge, every minute)) --> sweeper[ECS: sweeper --once]
+  sweeper --> rds
+  sweeper --> sqs
+  gh[GitHub Actions] -. "OIDC, no keys" .-> ecr[ECR] -.-> api
+```
+
+Everything runs in private subnets without a route to the internet. AWS services are reached through
+VPC endpoints (or a NAT, with `use_nat`). Only CloudFront is public. The reasons for each choice, and
+what is deliberately left out, are in ADR-028; how to run it is `docs/runbook.md`.
 
 ## Life of a request
 

@@ -396,3 +396,61 @@ recorded here.
   repeats are no longer caught; a coordinator can still merge them by hand (ADR-017). The numbers
   come from the fake embedder, which separates close incidents poorly; a real embedding may want a
   different value, which is why it is a setting. No real embedding has been scored yet.
+
+## ADR-028: the AWS shape (one origin, no NAT, nothing public but CloudFront)
+
+- **Context:** the plan asks for ECS Fargate, RDS, ElastiCache, SQS, S3 and CloudFront, cheap enough
+  to leave for a day, and safe to publish as code.
+- **Decision:**
+  - **One origin.** CloudFront serves the built app from a private S3 bucket (origin access control)
+    and forwards `/api/*`, `/readyz` and `/healthz` to the load balancer, with every viewer header, so
+    WebSockets work and the app needs no API address or CORS. Paths that are not files fall back to
+    `index.html` through a CloudFront function on the app's behaviour only: a distribution-wide error
+    page would also turn the API's 404s into `index.html`.
+  - **The load balancer cannot be used directly.** Its security group admits CloudFront's managed
+    address list only, and its listener answers 403 unless the request carries a secret header that
+    CloudFront adds. The secret lives in Terraform state and in CloudFront's configuration, because
+    CloudFront can only take it as plain configuration.
+  - **No NAT by default; interface endpoints instead.** Tasks sit in private subnets with no route to
+    the internet. This is a security choice and **not a saving**: five interface endpoints cost about
+    as much as a NAT gateway (docs/runbook.md). `use_nat` flips it for a paid LLM or Nominatim.
+  - **Secrets Manager holds the secrets; each service gets only its own.** Every deployed process
+    needs `JWT_SECRET` and `WEBHOOK_SECRET` because settings refuse to start without them, so the
+    worker and migration get those too, and nothing else they do not use. The connection strings
+    (`ssl=require`, `rediss://`) are built by Terraform from the generated passwords.
+  - **AWS-managed keys, no customer keys, no automatic rotation.** A customer key is 1 USD a month
+    each and, once destroyed, makes data unreadable; rotation needs a Lambda per secret. Checkov flags
+    both; each is skipped inline with that reason. Rotation is a documented `-replace` plus redeploy.
+  - **Terraform creates services, CD runs them.** Services ignore `task_definition` and
+    `desired_count` after creation. CD registers a revision per build that differs only in its image
+    (`infra/scripts/register-revision.sh`), and rolling back is pointing the service at an earlier
+    revision. The price: a task setting changed in Terraform reaches running tasks at the next deploy.
+  - **CD has no keys.** GitHub proves who it is with an OIDC token; the role trusts only this
+    repository and only jobs in the `dev` environment (which has a required reviewer).
+  - **Autoscaling on backlog per worker.** Messages waiting divided by workers running, target 50,
+    using Container Insights' `RunningTaskCount`, so the minimum is 1 (a divide by zero otherwise).
+    Dev workers run on Fargate Spot: an interrupted worker's message returns to the queue.
+  - **The budget and bootstrap use local state** (gitignored), applied first and separately.
+- **Consequences:** nothing is applied yet; `terraform validate` and Checkov pass in CI, which proves
+  the configuration is well formed and passes policy, not that it works on AWS. Whether the whole stack
+  starts and the app works through CloudFront is what the approved `dev` apply will show. A forgotten
+  dev stack costs about 3.60 USD a day, so teardown is part of the procedure.
+
+## ADR-029: three changes to the app so that it runs on AWS
+
+- **Context:** several API tasks share no disk, a scheduled task must end, and behind CloudFront every
+  connection comes from the load balancer.
+- **Decision:**
+  - **Photos go to S3 when `UPLOAD_BUCKET` is set,** and to the folder otherwise. One `PhotoStore`
+    interface has both; the API proxies reads, so the access rules (a volunteer sees their own, a coordinator all) are unchanged and
+    the bucket is never public. The code that records an update asks the store whether the photo
+    arrived. Tested against an S3 server (moto, over HTTP) as well as the folder.
+  - **The visitor's address comes from a named header.** `CLIENT_ADDRESS_HEADER` is
+    `CloudFront-Viewer-Address` in the cloud and unset elsewhere. Without it everyone shares the
+    load balancer's address and the 10-a-minute form limit would lock out the whole site. The header is
+    trusted only because the load balancer accepts nothing but CloudFront; the setting says so.
+  - **`python -m worker.sweeper --once`** makes one pass and exits, which is what the EventBridge
+    schedule runs every minute. The long-running mode is unchanged and still used by compose.
+- **Consequences:** the API task role can read and write `photos/*` in one bucket and nothing else.
+  `s3:ListBucket` on that prefix is needed too, or a missing photo looks like "forbidden" rather
+  than "not there". The sweeper costs one small task a minute, about 9 USD a month if left running.
