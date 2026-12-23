@@ -15,15 +15,15 @@ deployed service.
 | 5 | Every role against every route | all forbidden combinations denied | enumerated from the app's own routes | `tests/security/` |
 | 6 | Report to coordinator's map | under 2 s | 169 to 429 ms | [live update](#live-update-latency-phase-3) |
 | 7 | Report, review, claim, resolve in a browser | passes in CI | passes | `happy-path.spec.ts` |
-| 8 | AI extraction, urgency and dedup | real numbers, LLM against baseline | keyword rules on all 330: needs F1 0.93, urgency 0.91. A local language model (llama3.1:8b) on 50 of them: needs F1 0.75, urgency 0.86. Anthropic's API was not run (no credits) | [AI](#language-model-evaluation-phase-9) |
+| 8 | AI extraction, urgency and dedup | real numbers, LLM against baseline | all 330 messages, keyword rules against a local language model (llama3.1:8b): needs F1 0.93 against 0.77, urgency 0.91 against 0.85, critical recall 0.86 against 0.91. Anthropic's API was not run (no credits) | [AI](#language-model-evaluation-phase-9) |
 | 9 | Work offline, reload, reconnect | 0 lost, 0 duplicated | 0 and 0 | [offline](#offline-sync-2026-12-17-phase-5) |
 | 10 | The public page leaks nothing personal | 0 personal fields | 0 | `test_public_status.py` |
 | 11 | axe on the main screens | 0 serious violations | 0 serious or critical | `a11y.spec.ts` |
 | 12 | 10,000 requests in 10 minutes with a 3x burst | 0 lost, p95 intake under 300 ms | 0 lost of 9,999 acknowledged, p95 24.3 ms | [flood load](#flood-load-phase-9) |
 | 13 | Workers, database and queue failing under load | 0 lost, 0 duplicated, time to drain reported | 0 lost, 0 duplicated in four scenarios; 78 s to 342 s to drain | [chaos](#failure-injection-phase-9) |
 
-Row 8 is met in part: a real language model was compared with the keyword baseline, but it was a
-small model on this machine, on 50 of the 330 messages, not Claude or GPT on the full set (see
+Row 8 is met in part: a real language model was compared with the keyword baseline on all 330
+messages, but it was a small model on this machine, not Claude or GPT (see
 [below](#language-model-evaluation-phase-9)). Everything else was measured as stated.
 
 ## Concurrent claim (2026-12-13, Phase 2)
@@ -250,49 +250,55 @@ The plan asked for a real language model against the keyword baseline. Anthropic
 credits that the account does not have, so the model used is **`llama3.1:8b` served by Ollama on this
 laptop**, through the project's OpenAI-style provider pointed at `http://127.0.0.1:11434/v1`
 (new settings `OPENAI_BASE_URL` and `LLM_TIMEOUT_SECONDS`). Nothing was sent off the machine and it
-cost nothing. Because one message takes about 23 s on this CPU, it ran on **the same 50-message
-slice** that the keyword baseline's quick CI run uses (the slice is fixed), not all 330. The
-embedder is the fake one in both columns.
+cost nothing. All 330 messages were scored, in about 3 hours of laptop time (median 25 s a message,
+95th percentile 47 s). The embedder is the fake one in both columns. One message out of 330 failed
+(the model's answer did not fit the schema twice) and counts as a miss.
 
-| Score (50 messages) | Keyword rules | llama3.1:8b, first run | llama3.1:8b, every field required |
-|---|---|---|---|
-| Needs found (F1) | 0.950 | 0.038 | **0.746** |
-| Vulnerable people (F1) | 0.985 | 0.000 | **0.985** |
-| Spam (F1) | 1.000 | 1.000 | 1.000 |
-| People count | 0.954 | 0.651 | 0.907 |
-| Water level | 0.884 | 0.512 | 0.861 |
-| Location | 1.000 | 1.000 | 1.000 |
-| Urgency | 0.940 | 0.160 | 0.860 |
-| Critical recall | 0.850 | 0.000 | **0.900** |
-| Under-triage rate | 7.0% | 97.7% | 7.0% |
-| Median per message | under 1 ms | 13 s | 23 s |
-| Messages that failed | 0 | 0 | 0 |
+| Score (330 messages) | Keyword rules | llama3.1:8b |
+|---|---|---|
+| Needs found (F1) | **0.929** | 0.773 |
+| Vulnerable people (F1) | 0.938 | **0.942** |
+| Spam (F1) | **1.000** | 0.959 |
+| People count | **0.949** | 0.925 |
+| Water level | **0.925** | 0.895 |
+| Location | 0.993 | 0.993 |
+| Urgency | **0.909** | 0.849 |
+| Critical recall | 0.864 | **0.907** |
+| Under-triage (said less urgent than it should be) | 9.5% | **5.4%** |
+| Duplicates (pair F1, fake embedder) | **0.766** | 0.021 |
+| Needs F1: English, Tamil, Tanglish | 0.90, 0.99, 0.91 | 0.88, 0.85, **0.60** |
 
 What it shows, and what it does not:
 
-- **The model found a real bug in my request, and fixing it changed everything.** The schema sent to
-  the model listed only three fields as required. Told only to fit the schema, the 8B model returned
-  those three and left out every need, vulnerable person, water level and place, even when its own
-  evidence field quoted "need a boat". Listing every field as required (null is still allowed) took
-  needs F1 from 0.04 to 0.75 and critical recall from 0 to 0.90, and made it faster. The change is in
-  `ai/providers/openai.py` and has a test. The Anthropic provider uses forced tool calls, which is a
-  different mechanism, and was not run, so I cannot say whether it needs the same.
-- **It does not beat the keyword rules overall.** It is level on vulnerable people and spam, ahead
-  on critical recall (0.90 against 0.85), and behind on needs (0.75 against 0.95), people count and
-  urgency. Its weakest language is Tanglish (needs F1 0.61 for the model against
-  0.95 for the keywords).
+- **The keyword rules win on most scores, the model wins on the one that matters most.** The model
+  misses fewer critical cases (recall 0.91 against 0.86) and under-triages less (5.4% against
+  9.5%), and is level on vulnerable people and location. It is behind on needs, urgency, spam and
+  water level. Its weakest needs are `water` (precision 0.44, so it reports a water need
+  that the labels do not) and `evacuation` (recall 0.58, so it misses many). I did not look into why.
+- **Tanglish is where it falls apart:** needs F1 0.60 against 0.91 for the keywords. Tamil script scores 0.85 and English 0.88, so
+  the Romanised mix is the hard case for this model.
 - **The comparison is tilted towards the keywords.** They were written while looking at this
-  dataset, so their numbers are the best they will look. Real messages would hurt them more than a
-  model.
+  dataset, so their numbers are the best they will look. The messages are also generated and cleaner
+  than real ones.
+- **The first run was nearly useless, and that was my request, not the model.** The schema sent to
+  the model listed only three fields as required. Told only to fit the schema, the 8B model returned
+  those three and left out every need, vulnerable person, water level and place (needs F1 0.04 on
+  50 messages), even when its own evidence field quoted "need a boat". Listing every field as
+  required (null is still allowed) fixed it. The change is in `ai/providers/openai.py` with a test,
+  and the first run is kept in `backend/ai/eval/results/history/`. The Anthropic provider uses forced
+  tool calls, a different mechanism, and was not run, so I cannot say whether it needs the same.
 - **The duplicate score is not a model result.** With the fake embedder it compares the summaries
-  each reader wrote (1.000 against 0.000), not a real embedding of the report. No real embedder was
-  run: `nomic-embed-text` is installed but produces 768 numbers and the database column is fixed at
-  384, and `fastembed` is still not in the Docker image.
-- **One 8B model, one run, 50 messages.** A bigger model, or Claude, may do much better, and 50
-  messages is too few to put small differences on.
+  each reader wrote, not a real embedding of the report, and the model's differently worded
+  summaries never match (recall 0.01). No real embedder was run: `nomic-embed-text` is installed but
+  produces 768 numbers and the database column is fixed at 384, and `fastembed` is still not in the
+  Docker image.
+- **One 8B model, one run.** A bigger model, or Claude, may do much better, and the same model with a
+  better prompt for Tanglish might too.
 
-The first run's file is `backend/ai/eval/results/history/`, the second is
-`openai_fake_limit50.json`, and the rendered comparison is in [ai-eval.md](ai-eval.md).
+The result is `backend/ai/eval/results/openai_fake.json` and the rendered comparison, with charts,
+is in [ai-eval.md](ai-eval.md). A run that is interrupted can be resumed with `--checkpoint`, which
+saves each message as it finishes (the first full attempt died at message 175 and was lost before
+that existed).
 
 ## The machine, and what it does not show
 

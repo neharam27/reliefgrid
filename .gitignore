@@ -59,3 +59,7 @@ loadtest/results/*/points.json.gz
 loadtest/results/*/k6.log
 loadtest/results/*/k6-output.txt
 loadtest/results/*/tasks.json
+
+# Half-finished evaluation runs, resumable with --checkpoint
+backend/ai/eval/results/*.rows.jsonl
+backend/eval_full.log*

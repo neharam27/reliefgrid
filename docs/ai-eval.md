@@ -9,58 +9,36 @@ compares. Nothing here touches the database.
 
 ## Results
 
-Latest run shown in the charts: **fake + fake embeddings**, 330 messages.
+Latest run shown in the charts: **llama3.1:8b + fake embeddings**, 330 messages.
 
-| Score | fake + fake embeddings |
-| --- | --- |
-| Needs found | 0.929 |
-| Vulnerable people | 0.938 |
-| Spam | 1.000 |
-| People count | 0.949 |
-| Water level | 0.925 |
-| Location | 0.993 |
-| Urgency | 0.909 |
-| Critical recall | 0.864 |
-| Duplicates (pair F1) | 0.766 |
+| Score | keyword rules + fake embeddings | llama3.1:8b + fake embeddings |
+| --- | --- | --- |
+| Needs found | 0.929 | 0.773 |
+| Vulnerable people | 0.938 | 0.942 |
+| Spam | 1.000 | 0.959 |
+| People count | 0.949 | 0.925 |
+| Water level | 0.925 | 0.895 |
+| Location | 0.993 | 0.993 |
+| Urgency | 0.909 | 0.849 |
+| Critical recall | 0.864 | 0.907 |
+| Duplicates (pair F1) | 0.766 | 0.021 |
 
 ![Scores by field](media/ai-eval-fields.png)
 
-### A language model on a sample
+Two cautions about the columns. The keyword rules were written while looking at this
+set, so their scores are the best they will ever look. And the model's first run, which left every
+field except three optional in the schema, found almost nothing (needs F1 0.04 on 50 messages): a
+small model told only to fit the schema leaves optional fields out. Listing every field as required
+fixed it. That first run is kept in `results/history/`. The duplicate score uses the fake embedder
+in every column, so it compares the summaries each reader wrote, not a real embedding model.
 
-The same 50 messages (a fixed slice of the set), read two ways. The model's own run is in
-`results/`, and the details of how it was run are in [results.md](results.md). The duplicate score
-uses the fake embedder in every column, so it does not measure the model: it compares the
-summaries each reader wrote, which is why it is 1.000 for one and 0.000 for the other.
-
-| Score | keyword rules | llama3.1:8b (this machine) |
-| --- | --- | --- |
-| Needs found | 0.950 | 0.746 |
-| Vulnerable people | 0.985 | 0.985 |
-| Spam | 1.000 | 1.000 |
-| People count | 0.954 | 0.907 |
-| Water level | 0.884 | 0.861 |
-| Location | 1.000 | 1.000 |
-| Urgency | 0.940 | 0.860 |
-| Critical recall | 0.850 | 0.900 |
-| Duplicates (pair F1) | 1.000 | 0.000 |
-
-| Reader | Median per message | 95th percentile | Messages that failed |
-| --- | --- | --- | --- |
-| keyword rules | 0.0 s | 0.0 s | 0 |
-| llama3.1:8b (this machine) | 23.4 s | 36.2 s | 0 |
-
-Two cautions. The keyword rules were written while looking at this set, so their scores are
-the best they will ever look. And the model's first run, which left every field except three
-optional in the schema, found almost nothing (needs F1 0.04): a small model told only to fit
-the schema leaves optional fields out. Listing every field as required fixed it. That first run is
-kept in `results/history/`.
 
 ### Urgency
 
 Urgency is never the model's decision. It comes from ten fixed rules (`ai/urgency_rules.py`) applied
 to what was extracted, so a missed need or vulnerable person is what lowers it.
 Under-triage (the pipeline said less urgent than it should be) happened in
-**9.5%** of real requests.
+**5.4%** of real requests.
 
 ![Urgency confusion](media/ai-eval-urgency.png)
 
@@ -68,20 +46,20 @@ Under-triage (the pipeline said less urgent than it should be) happened in
 
 | Need | Precision | Recall | F1 | Labelled |
 | --- | --- | --- | --- | --- |
-| evacuation | 1.00 | 0.58 | 0.73 | 52 |
-| food | 1.00 | 0.97 | 0.99 | 73 |
-| medical | 1.00 | 0.98 | 0.99 | 64 |
-| rescue | 1.00 | 0.76 | 0.86 | 71 |
-| shelter | 1.00 | 1.00 | 1.00 | 59 |
-| water | 1.00 | 0.86 | 0.92 | 49 |
+| evacuation | 0.97 | 0.58 | 0.72 | 52 |
+| food | 0.74 | 1.00 | 0.85 | 73 |
+| medical | 0.86 | 1.00 | 0.93 | 64 |
+| rescue | 0.65 | 0.87 | 0.75 | 71 |
+| shelter | 0.73 | 0.80 | 0.76 | 59 |
+| water | 0.44 | 0.96 | 0.61 | 49 |
 
 ### By language
 
 | Language | Messages | Needs F1 | Location accuracy |
 | --- | --- | --- | --- |
-| en | 119 | 0.90 | 0.98 |
-| ta | 72 | 0.99 | 1.00 |
-| tanglish | 103 | 0.91 | 1.00 |
+| en | 119 | 0.88 | 0.98 |
+| ta | 72 | 0.85 | 1.00 |
+| tanglish | 103 | 0.60 | 1.00 |
 
 ### Confidence
 
@@ -103,7 +81,8 @@ Scored on every pair of generated messages
 
 | Run | Median per message | 95th percentile | Cost per 1,000 messages |
 | --- | --- | --- | --- |
-| fake + fake embeddings | 9 ms | 18 ms | free |
+| keyword rules + fake embeddings | 9 ms | 18 ms | free |
+| llama3.1:8b + fake embeddings | 24683 ms | 46930 ms | free |
 
 Time is for extract, locate, embed and score, without the queue or database. The cost is an
 estimate from the prompt's length (4 characters a token, 200 tokens an answer) at the prices passed
@@ -145,7 +124,7 @@ two to four times in different words and languages.
 ```powershell
 cd backend
 uv run python -m ai.eval.generate                 # rebuild dataset.jsonl (deterministic)
-uv run python -m ai.eval.run_eval --provider fake --embedder fake
+uv run python -m ai.eval.run_eval --provider openai --embedder fake
 uv run python -m ai.eval.report                   # this page and the charts
 uv run python -m ai.eval.run_eval --limit 50 --check   # what CI runs
 ```

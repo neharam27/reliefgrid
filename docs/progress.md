@@ -499,9 +499,13 @@ the tooling's own checks (ruff and mypy are clean on the new scripts). Backend c
 
 - **Not run on Claude:** the Anthropic console showed a $0 balance, and a Claude Pro subscription does
   not pay for the API. The key worked, and the call was refused for credit. Nothing was spent.
-- **Run on a local model instead:** `llama3.1:8b` through Ollama, on the 50-message slice
-  (ADR-032). The first run found almost nothing because the request left most fields optional; with
-  every field required the model is level with the keyword rules on vulnerable people, ahead on
-  critical recall and behind on needs and urgency. Details and caveats: [results.md](results.md#language-model-evaluation-phase-9).
-- **Open:** Claude, all 330 messages, and a real embedder. The Anthropic provider has still never
-  made a real call, and may need `temperature` removed.
+- **Run on a local model instead:** `llama3.1:8b` through Ollama (ADR-032), first on a 50-message
+  slice and then on all 330. The first run found almost nothing because the request left most fields
+  optional; with every field required, the model is ahead of the keyword rules on critical recall
+  and under-triage, level on vulnerable people and location, behind on needs, urgency and spam, and
+  poor on Tanglish. Details and caveats: [results.md](results.md#language-model-evaluation-phase-9).
+- **The first full attempt was lost** at message 175 when the session ended and killed the process;
+  the runner saved nothing until the end. It now has `--checkpoint`, saved per message and resumable,
+  with a test. The second attempt took about 3 hours.
+- **Open:** Claude and a real embedder. The Anthropic provider has still never made a real call, and
+  may need `temperature` removed.

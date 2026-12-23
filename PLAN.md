@@ -703,7 +703,7 @@ Use fake phone numbers only (e.g. `+91 90000 0xxxx` pattern); never real numbers
 
 - [x] `docker compose up` + seed brings up the whole system locally; a newcomer gets it running from the README in under 10 minutes (verified on Windows). *(Verified from a clean clone: 43 s with a warm Docker cache; a cold build was not timed.)*
 - [x] All phase gates passed; CI green on `main`. *(CI green on 482e4dc, the Phase 9 commit. Phase 4.4 is the one gate item left open, see its note.)*
-- [ ] `docs/results.md` has **real measured numbers** for: concurrent claims, flood load (lost count + p95), failure injection, offline sync, live-update latency, AI eval (with LLM vs baseline). *(Mostly met: every item has real numbers. The AI eval compares a real LLM with the baseline only for a local llama3.1:8b on 50 of 330 messages; Claude and a real embedder were not run, because the API account has no credits.)*
+- [ ] `docs/results.md` has **real measured numbers** for: concurrent claims, flood load (lost count + p95), failure injection, offline sync, live-update latency, AI eval (with LLM vs baseline). *(Mostly met: every item has real numbers. The AI eval compares a real LLM with the baseline for a local llama3.1:8b on all 330 messages; Claude and a real embedder were not run, because the API account has no credits.)*
 - [x] The README tells the story: problem → who it helps → hero GIF → architecture → results table → design decisions → run locally.
 - [x] Deployed to AWS at least once (only after the user approves `terraform apply`), with screenshots, then torn down.
 - [x] Visual bar: the coordinator Command Center, AI Explain panel, flood replay and volunteer offline flow are all screenshot/GIF-ready and included in `docs/media/`.

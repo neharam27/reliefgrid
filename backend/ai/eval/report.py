@@ -58,7 +58,8 @@ def style(ax: Any) -> None:
 
 def label_of(result: dict[str, Any]) -> str:
     run = result["run"]
-    return f"{run['provider']} + {run['embedder']} embeddings"
+    reader = "keyword rules" if run["provider"] == "fake" else run.get("model", run["provider"])
+    return f"{reader} + {run['embedder']} embeddings"
 
 
 def fields_chart(results: list[dict[str, Any]]) -> None:
@@ -75,7 +76,14 @@ def fields_chart(results: list[dict[str, Any]]) -> None:
     ax.set_xlim(0, 1.08)
     style(ax)
     if len(results) > 1:
-        ax.legend(frameon=False, fontsize=8, labelcolor=MUTED, loc="lower right")
+        ax.legend(
+            frameon=False,
+            fontsize=8,
+            labelcolor=MUTED,
+            loc="upper center",
+            bbox_to_anchor=(0.5, -0.06),
+            ncol=len(results),
+        )
     ax.set_title(
         "How well each part reads a message (higher is better)", loc="left", color=INK, fontsize=11
     )
@@ -175,6 +183,16 @@ def cost_label(cost: float | None) -> str:
     if cost is None:
         return "not estimated"
     return "free" if cost == 0 else f"US${cost:.2f}"
+
+
+MODEL_NOTE = """Two cautions about the columns. The keyword rules were written while looking at this
+set, so their scores are the best they will ever look. And the model's first run, which left every
+field except three optional in the schema, found almost nothing (needs F1 0.04 on 50 messages): a
+small model told only to fit the schema leaves optional fields out. Listing every field as required
+fixed it. That first run is kept in `results/history/`. The duplicate score uses the fake embedder
+in every column, so it compares the summaries each reader wrote, not a real embedding model.
+
+"""
 
 
 def sample_runs() -> list[dict[str, Any]]:
@@ -278,7 +296,10 @@ def write_document(results: list[dict[str, Any]]) -> None:
         ],
         ("Run", "Median per message", "95th percentile", "Cost per 1,000 messages"),
     )
-    sample = sample_section(sample_runs())
+    has_model = any(r["run"]["provider"] != "fake" for r in results)
+    # With a language model scored on every message, the slice comparison is redundant.
+    sample = "" if has_model else sample_section(sample_runs())
+    model_note = MODEL_NOTE if has_model else ""
     DOC.write_text(
         f"""# AI evaluation
 
@@ -297,7 +318,7 @@ Latest run shown in the charts: **{label_of(main)}**, {main["messages"]} message
 
 ![Scores by field](media/ai-eval-fields.png)
 
-{sample}
+{model_note}{sample}
 ### Urgency
 
 Urgency is never the model's decision. It comes from ten fixed rules (`ai/urgency_rules.py`) applied

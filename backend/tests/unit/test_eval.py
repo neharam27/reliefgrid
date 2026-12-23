@@ -256,8 +256,9 @@ def test_the_report_turns_results_into_a_document_and_four_charts(
     ]
     document = (tmp_path / "ai-eval.md").read_text(encoding="utf-8")
     assert "Needs found" in document
-    # The committed results include a language model's run on a slice, shown beside the keywords.
-    assert "A language model on a sample" in document
+    # The committed results include a language model's full run, shown beside the keyword rules.
+    assert "llama3.1:8b + fake embeddings" in document
+    assert "keyword rules + fake embeddings" in document
 
 
 def test_the_report_says_so_when_there_are_no_results(
@@ -286,3 +287,27 @@ def test_only_the_keyword_reader_and_a_model_on_this_machine_are_free(
     settings: dict[str, Any], free: bool
 ) -> None:
     assert run_eval.runs_here(Settings(**settings)) is free
+
+
+async def test_a_run_carries_on_from_its_checkpoint_and_scores_the_same(tmp_path: Path) -> None:
+    rows = load(12)
+    settings = Settings(llm_provider="fake")
+    checkpoint = tmp_path / "rows.jsonl"
+
+    whole = await run_eval.run(settings, rows)
+    # An interrupted run: only the first five messages were finished and saved.
+    await run_eval.run(settings, rows[:5], checkpoint=checkpoint)
+    assert len(checkpoint.read_text(encoding="utf-8").splitlines()) == 5
+
+    resumed = await run_eval.run(settings, rows, checkpoint=checkpoint)
+
+    assert len(checkpoint.read_text(encoding="utf-8").splitlines()) == 12  # five were not redone
+    assert [r.id for r in resumed] == [r.id for r in whole]
+    assert (
+        metrics.summarise(resumed, run_eval.THRESHOLDS)["need_types"]
+        == (metrics.summarise(whole, run_eval.THRESHOLDS)["need_types"])
+    )
+    # A finished checkpoint is read, not recomputed.
+    again = await run_eval.run(settings, rows, checkpoint=checkpoint)
+    assert len(checkpoint.read_text(encoding="utf-8").splitlines()) == 12
+    assert [r.point for r in again] == [r.point for r in whole]

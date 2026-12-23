@@ -506,7 +506,8 @@ recorded here.
 - **Why required:** with only three required fields, the 8B model returned just those on every
   message (needs F1 0.04). With all required it reached 0.75. Optional fields are fine for a model
   that is forced to call a tool; they are not for one that is forced to fit a schema.
-- **Consequences:** a local model on a CPU takes 20 s or more a message, so a full 330-message run
-  is hours; the comparison is on the fixed 50-message slice. The Anthropic provider is unchanged and
+- **Consequences:** a local model on a CPU takes 25 s or more a message, so a full 330-message run
+  is about 3 hours; the runner has `--checkpoint` to save each message and resume after an
+  interruption. The Anthropic provider is unchanged and
   has still never been run against the real API. It sends `temperature: 0`, which the Haiku 5.5
   documentation says to omit, so it may need a change when it is first run.

@@ -13,6 +13,7 @@ import json
 import random
 import sys
 import time
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -60,11 +61,40 @@ def load(limit: int | None) -> list[dict[str, Any]]:
     return rows
 
 
-async def run(settings: Settings, rows: list[dict[str, Any]], progress: bool = False) -> list[Row]:
+def _point(value: Any) -> tuple[float, float] | None:
+    return None if value is None else (float(value[0]), float(value[1]))
+
+
+def saved_rows(checkpoint: Path | None) -> dict[str, Row]:
+    """What an earlier, interrupted run finished, by message id."""
+    if checkpoint is None or not checkpoint.exists():
+        return {}
+    found: dict[str, Row] = {}
+    for line in checkpoint.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            data = json.loads(line)
+            data["gold_point"] = _point(data["gold_point"])
+            data["point"] = _point(data["point"])
+            found[data["id"]] = Row(**data)
+    return found
+
+
+async def run(
+    settings: Settings,
+    rows: list[dict[str, Any]],
+    progress: bool = False,
+    checkpoint: Path | None = None,
+) -> list[Row]:
+    """Scores every message. With a checkpoint, each finished message is written to it at once and
+    a rerun carries on where an interrupted one stopped: a local model takes hours."""
     analyser = Analyser(build_provider(settings), build_embedder(settings), GazetteerGeocoder())
     places = {p.name: (p.lat, p.lng) for p in load_gazetteer()}
+    done = saved_rows(checkpoint)
     out: list[Row] = []
     for number, item in enumerate(rows, start=1):
+        if item["id"] in done:
+            out.append(done[item["id"]])
+            continue
         gold = item["labels"]
         started = time.perf_counter()
         error = None
@@ -87,6 +117,9 @@ async def run(settings: Settings, rows: list[dict[str, Any]], progress: bool = F
                 time.perf_counter() - started, error,
             )  # fmt: skip
         out.append(row)
+        if checkpoint is not None:
+            with checkpoint.open("a", encoding="utf-8", newline="\n") as handle:
+                handle.write(json.dumps(asdict(row), ensure_ascii=False) + "\n")
         if progress and number % 25 == 0:
             print(f"  {number}/{len(rows)}", file=sys.stderr)
     return out
@@ -142,6 +175,11 @@ def main() -> int:
     parser.add_argument("--limit", type=int)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--check", action="store_true", help="fail below the committed baseline")
+    parser.add_argument(
+        "--checkpoint",
+        type=Path,
+        help="save each message's result here as it finishes, and carry on from it if it exists",
+    )
     parser.add_argument("--write-baseline", action="store_true")
     parser.add_argument("--confirm-paid", action="store_true")
     parser.add_argument("--input-price", type=float, help="US$ per million input tokens")
@@ -159,7 +197,9 @@ def main() -> int:
         )
         return 2
 
-    scored = asyncio.run(run(settings, rows, progress=args.provider != "fake"))
+    scored = asyncio.run(
+        run(settings, rows, progress=args.provider != "fake", checkpoint=args.checkpoint)
+    )
     result = metrics.summarise(scored, THRESHOLDS)
     result["run"] = {
         "provider": args.provider,
