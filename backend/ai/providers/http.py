@@ -26,11 +26,12 @@ async def post_with_retries(
     headers: dict[str, str],
     body: dict[str, Any],
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    timeout: float = TIMEOUT_SECONDS,  # noqa: ASYNC109 - passed on to httpx, not an asyncio timeout
 ) -> dict[str, Any]:
     """POST JSON; retry rate limits and server errors with backoff; raise ProviderError."""
     for attempt in range(MAX_RETRIES + 1):
         try:
-            response = await client.post(url, headers=headers, json=body, timeout=TIMEOUT_SECONDS)
+            response = await client.post(url, headers=headers, json=body, timeout=timeout)
         except httpx.TransportError as error:
             if attempt == MAX_RETRIES:
                 raise ProviderError(f"network error: {type(error).__name__}") from error

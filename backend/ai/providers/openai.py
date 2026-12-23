@@ -7,7 +7,7 @@ import httpx
 
 from ai.prompts import system_prompt, user_content
 from ai.providers.base import FormFields, ProviderError, merge_form
-from ai.providers.http import post_with_retries, validated
+from ai.providers.http import TIMEOUT_SECONDS, post_with_retries, validated
 from ai.schemas import Extraction, extraction_json_schema
 
 API_URL = "https://api.openai.com/v1/chat/completions"
@@ -22,7 +22,9 @@ class OpenAIProvider:
         model: str,
         client: httpx.AsyncClient | None = None,
         url: str = API_URL,
+        timeout: float = TIMEOUT_SECONDS,
     ) -> None:
+        self._timeout = timeout
         self._key = api_key
         self._model = model
         self._client = client or httpx.AsyncClient()
@@ -50,11 +52,12 @@ class OpenAIProvider:
                         "type": "json_schema",
                         "json_schema": {
                             "name": "extraction",
-                            "schema": extraction_json_schema(),
+                            "schema": _all_required(extraction_json_schema()),
                             "strict": False,
                         },
                     },
                 },
+                timeout=self._timeout,
             )
             return _message_json(payload)
 
@@ -66,3 +69,14 @@ def _message_json(payload: dict[str, Any]) -> object:
         return json.loads(payload["choices"][0]["message"]["content"])
     except (KeyError, IndexError, TypeError, json.JSONDecodeError) as error:
         raise ProviderError("the answer was not valid JSON") from error
+
+
+def _all_required(schema: dict[str, Any]) -> dict[str, Any]:
+    """The schema with every property listed as required.
+
+    Optional fields are left out by smaller models when the server forces the output to fit the
+    schema: a local 8B model returned only the three required fields on every message, so no need
+    or vulnerable person was ever found. A field with nothing to report is still allowed to be
+    null, and the answer is validated with Pydantic as before.
+    """
+    return {**schema, "required": list(schema["properties"])}

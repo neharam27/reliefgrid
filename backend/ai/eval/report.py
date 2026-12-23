@@ -177,6 +177,67 @@ def cost_label(cost: float | None) -> str:
     return "free" if cost == 0 else f"US${cost:.2f}"
 
 
+def sample_runs() -> list[dict[str, Any]]:
+    """The runs on a slice of the set (`--limit`), keyword rules first, for like-for-like tables."""
+    runs = [
+        json.loads(path.read_text(encoding="utf-8"))
+        for path in sorted(RESULTS.glob("*_limit*.json"))
+    ]
+    return sorted(runs, key=lambda r: (r["run"]["provider"] != "fake", r["run"]["provider"]))
+
+
+def model_name(result: dict[str, Any]) -> str:
+    run = result["run"]
+    return "keyword rules" if run["provider"] == "fake" else str(run.get("model", run["provider"]))
+
+
+def sample_section(runs: list[dict[str, Any]]) -> str:
+    """A table of every run on the same slice, if a language model was one of them."""
+    same = [r for r in runs if r["run"]["limit"] == runs[0]["run"]["limit"]] if runs else []
+    if not any(r["run"]["provider"] != "fake" for r in same):
+        return ""
+    count = same[0]["messages"]
+    columns = [
+        f"{model_name(r)} ({r['run'].get('served_from', 'this machine')})"
+        if r["run"]["provider"] != "fake"
+        else model_name(r)
+        for r in same
+    ]
+    scores = table(
+        [(name, *[f"{pick(r, path):.3f}" for r in same]) for name, path in FIELDS],
+        ("Score", *columns),
+    )
+    speed = table(
+        [
+            (
+                column,
+                f"{r['median_seconds']:.1f} s",
+                f"{r['p95_seconds']:.1f} s",
+                str(r["failures"]),
+            )
+            for column, r in zip(columns, same, strict=True)
+        ],
+        ("Reader", "Median per message", "95th percentile", "Messages that failed"),
+    )
+    return f"""### A language model on a sample
+
+The same {count} messages (a fixed slice of the set), read two ways. The model's own run is in
+`results/`, and the details of how it was run are in [results.md](results.md). The duplicate score
+uses the fake embedder in every column, so it does not measure the model: it compares the
+summaries each reader wrote, which is why it is 1.000 for one and 0.000 for the other.
+
+{scores}
+
+{speed}
+
+Two cautions. The keyword rules were written while looking at this set, so their scores are
+the best they will ever look. And the model's first run, which left every field except three
+optional in the schema, found almost nothing (needs F1 0.04): a small model told only to fit
+the schema leaves optional fields out. Listing every field as required fixed it. That first run is
+kept in `results/history/`.
+"""
+
+
 def write_document(results: list[dict[str, Any]]) -> None:
     main = results[-1]  # the last run sorts as the most capable one
     headline = table(
@@ -217,6 +278,7 @@ def write_document(results: list[dict[str, Any]]) -> None:
         ],
         ("Run", "Median per message", "95th percentile", "Cost per 1,000 messages"),
     )
+    sample = sample_section(sample_runs())
     DOC.write_text(
         f"""# AI evaluation
 
@@ -235,6 +297,7 @@ Latest run shown in the charts: **{label_of(main)}**, {main["messages"]} message
 
 ![Scores by field](media/ai-eval-fields.png)
 
+{sample}
 ### Urgency
 
 Urgency is never the model's decision. It comes from ten fixed rules (`ai/urgency_rules.py`) applied
@@ -304,8 +367,8 @@ two to four times in different words and languages.
 - The fake embedder hashes character trigrams. It cannot tell two incidents in one street apart as well
   as a real embedding model, so its duplicate precision is low. Run with `--embedder fastembed`
   for the number that matters.
-- Real providers have not been scored yet: that needs paid calls (Anthropic, OpenAI) or a model
-  download (fastembed), and is done only after it is agreed.
+- Only one language model has been scored, and only on a slice (see above). Anthropic's own API
+  was not: it needs paid credits. The real embedding model (fastembed) was not run either.
 
 ## Reproduce
 

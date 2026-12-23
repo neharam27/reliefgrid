@@ -15,15 +15,16 @@ deployed service.
 | 5 | Every role against every route | all forbidden combinations denied | enumerated from the app's own routes | `tests/security/` |
 | 6 | Report to coordinator's map | under 2 s | 169 to 429 ms | [live update](#live-update-latency-phase-3) |
 | 7 | Report, review, claim, resolve in a browser | passes in CI | passes | `happy-path.spec.ts` |
-| 8 | AI extraction, urgency and dedup | real numbers, LLM against baseline | fake provider only: needs F1 0.93, urgency 0.91, duplicate F1 0.77. No real model was run | [AI](#ai-pipeline-phase-4) |
+| 8 | AI extraction, urgency and dedup | real numbers, LLM against baseline | keyword rules on all 330: needs F1 0.93, urgency 0.91. A local language model (llama3.1:8b) on 50 of them: needs F1 0.75, urgency 0.86. Anthropic's API was not run (no credits) | [AI](#language-model-evaluation-phase-9) |
 | 9 | Work offline, reload, reconnect | 0 lost, 0 duplicated | 0 and 0 | [offline](#offline-sync-2026-12-17-phase-5) |
 | 10 | The public page leaks nothing personal | 0 personal fields | 0 | `test_public_status.py` |
 | 11 | axe on the main screens | 0 serious violations | 0 serious or critical | `a11y.spec.ts` |
 | 12 | 10,000 requests in 10 minutes with a 3x burst | 0 lost, p95 intake under 300 ms | 0 lost of 9,999 acknowledged, p95 24.3 ms | [flood load](#flood-load-phase-9) |
 | 13 | Workers, database and queue failing under load | 0 lost, 0 duplicated, time to drain reported | 0 lost, 0 duplicated in four scenarios; 78 s to 342 s to drain | [chaos](#failure-injection-phase-9) |
 
-Row 8 is the one that is not met: the plan asked for a comparison of a real model with the keyword
-baseline, and no model was run (it needs a paid key or a model download). Everything else was measured.
+Row 8 is met in part: a real language model was compared with the keyword baseline, but it was a
+small model on this machine, on 50 of the 330 messages, not Claude or GPT on the full set (see
+[below](#language-model-evaluation-phase-9)). Everything else was measured as stated.
 
 ## Concurrent claim (2026-12-13, Phase 2)
 
@@ -242,6 +243,56 @@ is checked in SQL, not taken from the API's answers.
 
 The latency is high because 50 requests are always waiting on one API process, about 70 requests a
 second; no latency target was set for claims, so none is judged.
+
+## Language model evaluation (Phase 9)
+
+The plan asked for a real language model against the keyword baseline. Anthropic's API needs paid
+credits that the account does not have, so the model used is **`llama3.1:8b` served by Ollama on this
+laptop**, through the project's OpenAI-style provider pointed at `http://127.0.0.1:11434/v1`
+(new settings `OPENAI_BASE_URL` and `LLM_TIMEOUT_SECONDS`). Nothing was sent off the machine and it
+cost nothing. Because one message takes about 23 s on this CPU, it ran on **the same 50-message
+slice** that the keyword baseline's quick CI run uses (the slice is fixed), not all 330. The
+embedder is the fake one in both columns.
+
+| Score (50 messages) | Keyword rules | llama3.1:8b, first run | llama3.1:8b, every field required |
+|---|---|---|---|
+| Needs found (F1) | 0.950 | 0.038 | **0.746** |
+| Vulnerable people (F1) | 0.985 | 0.000 | **0.985** |
+| Spam (F1) | 1.000 | 1.000 | 1.000 |
+| People count | 0.954 | 0.651 | 0.907 |
+| Water level | 0.884 | 0.512 | 0.861 |
+| Location | 1.000 | 1.000 | 1.000 |
+| Urgency | 0.940 | 0.160 | 0.860 |
+| Critical recall | 0.850 | 0.000 | **0.900** |
+| Under-triage rate | 7.0% | 97.7% | 7.0% |
+| Median per message | under 1 ms | 13 s | 23 s |
+| Messages that failed | 0 | 0 | 0 |
+
+What it shows, and what it does not:
+
+- **The model found a real bug in my request, and fixing it changed everything.** The schema sent to
+  the model listed only three fields as required. Told only to fit the schema, the 8B model returned
+  those three and left out every need, vulnerable person, water level and place, even when its own
+  evidence field quoted "need a boat". Listing every field as required (null is still allowed) took
+  needs F1 from 0.04 to 0.75 and critical recall from 0 to 0.90, and made it faster. The change is in
+  `ai/providers/openai.py` and has a test. The Anthropic provider uses forced tool calls, which is a
+  different mechanism, and was not run, so I cannot say whether it needs the same.
+- **It does not beat the keyword rules overall.** It is level on vulnerable people and spam, ahead
+  on critical recall (0.90 against 0.85), and behind on needs (0.75 against 0.95), people count and
+  urgency. Its weakest language is Tanglish (needs F1 0.61 for the model against
+  0.95 for the keywords).
+- **The comparison is tilted towards the keywords.** They were written while looking at this
+  dataset, so their numbers are the best they will look. Real messages would hurt them more than a
+  model.
+- **The duplicate score is not a model result.** With the fake embedder it compares the summaries
+  each reader wrote (1.000 against 0.000), not a real embedding of the report. No real embedder was
+  run: `nomic-embed-text` is installed but produces 768 numbers and the database column is fixed at
+  384, and `fastembed` is still not in the Docker image.
+- **One 8B model, one run, 50 messages.** A bigger model, or Claude, may do much better, and 50
+  messages is too few to put small differences on.
+
+The first run's file is `backend/ai/eval/results/history/`, the second is
+`openai_fake_limit50.json`, and the rendered comparison is in [ai-eval.md](ai-eval.md).
 
 ## The machine, and what it does not show
 

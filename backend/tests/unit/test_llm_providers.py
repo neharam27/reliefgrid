@@ -155,6 +155,10 @@ async def test_openai_uses_a_json_schema_response_format() -> None:
     assert body["response_format"]["type"] == "json_schema"
     assert body["messages"][0]["role"] == "system"
     assert "untrusted data" in body["messages"][0]["content"]
+    # Every field is required, or a small model that is forced to fit the schema leaves out
+    # the optional ones; the answer may still say null.
+    schema = body["response_format"]["json_schema"]["schema"]
+    assert set(schema["required"]) == set(schema["properties"])
 
 
 @respx.mock
@@ -197,3 +201,23 @@ def test_a_real_provider_without_a_key_refuses_to_start() -> None:
         build_provider(Settings(llm_provider="anthropic", anthropic_api_key=None))
     with pytest.raises(ProviderError, match="OPENAI_API_KEY"):
         build_provider(Settings(llm_provider="openai", openai_api_key=None))
+
+
+@respx.mock
+async def test_openai_can_be_pointed_at_a_server_on_this_machine_and_given_longer_to_answer() -> (
+    None
+):
+    local = "http://127.0.0.1:11434/v1"
+    route = respx.post(f"{local}/chat/completions").mock(return_value=openai_reply())
+    settings = Settings(
+        llm_provider="openai",
+        openai_api_key="not-used-by-ollama",
+        openai_base_url=local + "/",  # a trailing slash is forgiven
+        llm_timeout_seconds=300,
+    )
+
+    extraction = await build_provider(settings).extract("Velachery thanni")
+
+    assert extraction.need_types == ["rescue"]
+    assert route.call_count == 1
+    assert route.calls[0].request.extensions["timeout"]["read"] == 300

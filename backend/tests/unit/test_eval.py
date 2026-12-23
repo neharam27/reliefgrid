@@ -10,6 +10,7 @@ from ai.eval.generate import DATASET, build
 from ai.eval.metrics import Row
 from ai.eval.run_eval import GATED, check, load
 from ai.schemas import NEED_TYPES, VULNERABLE, WATER_LEVELS
+from app.config import Settings
 
 
 def test_the_committed_dataset_is_what_the_generator_makes() -> None:
@@ -253,7 +254,10 @@ def test_the_report_turns_results_into_a_document_and_four_charts(
         "ai-eval-fields.png",
         "ai-eval-urgency.png",
     ]
-    assert "Needs found" in (tmp_path / "ai-eval.md").read_text(encoding="utf-8")
+    document = (tmp_path / "ai-eval.md").read_text(encoding="utf-8")
+    assert "Needs found" in document
+    # The committed results include a language model's run on a slice, shown beside the keywords.
+    assert "A language model on a sample" in document
 
 
 def test_the_report_says_so_when_there_are_no_results(
@@ -263,3 +267,22 @@ def test_the_report_says_so_when_there_are_no_results(
     monkeypatch.setattr(report, "MEDIA", tmp_path / "media")
     with pytest.raises(SystemExit, match="No results yet"):
         report.main()
+
+
+@pytest.mark.parametrize(
+    ("settings", "free"),
+    [
+        ({"llm_provider": "fake"}, True),
+        ({"llm_provider": "anthropic"}, False),
+        ({"llm_provider": "openai"}, False),
+        ({"llm_provider": "openai", "openai_base_url": "http://127.0.0.1:11434/v1"}, True),
+        ({"llm_provider": "openai", "openai_base_url": "http://localhost:8000/v1"}, True),
+        ({"llm_provider": "openai", "openai_base_url": "https://llm.example.com/v1"}, False),
+        # Only the OpenAI-style provider can be pointed elsewhere.
+        ({"llm_provider": "anthropic", "openai_base_url": "http://127.0.0.1:11434/v1"}, False),
+    ],
+)
+def test_only_the_keyword_reader_and_a_model_on_this_machine_are_free(
+    settings: dict[str, Any], free: bool
+) -> None:
+    assert run_eval.runs_here(Settings(**settings)) is free

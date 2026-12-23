@@ -19,7 +19,12 @@ def build_provider(settings: Settings) -> LLMProvider:
 
         if settings.openai_api_key is None:
             raise ProviderError("LLM_PROVIDER=openai needs OPENAI_API_KEY")
-        return OpenAIProvider(settings.openai_api_key.get_secret_value(), settings.llm_model)
+        return OpenAIProvider(
+            settings.openai_api_key.get_secret_value(),
+            settings.llm_model,
+            url=settings.openai_base_url.rstrip("/") + "/chat/completions",
+            timeout=settings.llm_timeout_seconds,
+        )
     from ai.providers.fake import FakeProvider
 
     return FakeProvider()

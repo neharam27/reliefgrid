@@ -15,6 +15,7 @@ import sys
 import time
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from ai.embeddings import build_embedder
 from ai.eval import metrics
@@ -91,6 +92,14 @@ async def run(settings: Settings, rows: list[dict[str, Any]], progress: bool = F
     return out
 
 
+def runs_here(settings: Settings) -> bool:
+    """True for the keyword reader, or a model served from this machine: nothing is billed."""
+    if settings.llm_provider == "fake":
+        return True
+    host = urlparse(settings.openai_base_url).hostname
+    return settings.llm_provider == "openai" and host in {"127.0.0.1", "localhost", "::1"}
+
+
 def cost_per_thousand(
     provider: str,
     texts: list[str],
@@ -139,7 +148,8 @@ def main() -> int:
     parser.add_argument("--output-price", type=float, help="US$ per million output tokens")
     args = parser.parse_args()
 
-    paid = args.provider != "fake" or args.embedder == "openai"
+    settings = Settings(llm_provider=args.provider, embedder=args.embedder)
+    paid = not runs_here(settings) or args.embedder == "openai"
     rows = load(args.limit)
     if paid and not args.confirm_paid:
         print(
@@ -149,17 +159,22 @@ def main() -> int:
         )
         return 2
 
-    settings = Settings(llm_provider=args.provider, embedder=args.embedder)
-    scored = asyncio.run(run(settings, rows, progress=paid))
+    scored = asyncio.run(run(settings, rows, progress=args.provider != "fake"))
     result = metrics.summarise(scored, THRESHOLDS)
     result["run"] = {
         "provider": args.provider,
+        "model": "keyword rules" if args.provider == "fake" else settings.llm_model,
+        "served_from": "this machine" if runs_here(settings) else "a paid API",
         "embedder": args.embedder,
         "limit": args.limit,
         "dataset_messages": len(rows),
     }
-    result["cost_per_1000_usd"] = cost_per_thousand(
-        args.provider, [row["text"] for row in rows], args.input_price, args.output_price
+    result["cost_per_1000_usd"] = (
+        0.0
+        if runs_here(settings)
+        else cost_per_thousand(
+            args.provider, [row["text"] for row in rows], args.input_price, args.output_price
+        )
     )
 
     out = (

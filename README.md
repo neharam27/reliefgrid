@@ -106,9 +106,10 @@ Measured on one laptop, with a fake AI provider; the limits are in
 | 100 volunteers claim one task, 20 times over | **0 double claims** |
 | A report appears on a coordinator's screen | **169 to 429 ms** |
 | Volunteer works offline, reloads, reconnects | **0 changes lost, 0 duplicated** |
+| A real language model against the keyword rules (llama3.1:8b on this laptop, 50 messages) | Level on vulnerable people (0.99) and ahead on critical recall (0.90 against 0.85), behind on needs (0.75 against 0.95) and urgency (0.86 against 0.94). Not Claude: no API credits |
 | Backend test coverage | **95.7%** of 5,350 statements; each of the five target packages is above 85% |
 
-Not measured, and said so in the results: a real language model (needs a key or a model download),
+Not measured, and said so in the results: Claude or any hosted model, a real embedding model,
 autoscaling, and load against the deployed AWS stack.
 
 ## Key design decisions
@@ -348,8 +349,8 @@ Score the pipeline on the 330 labelled messages with
 
 What is not done, in the order I would do it:
 
-1. Run the AI pipeline with a real language model and embedder and compare it with the keyword
-   baseline on the 330 messages. The code is there; it needs an API key and a model download.
+1. Score Claude (needs API credits) and a real embedding model on all 330 messages. A local 8B model
+   has been compared with the keyword rules on 50, see the results.
 2. Have a native Tamil speaker review the Tamil text in the screens and the message samples.
 3. Load-test the deployed stack, with autoscaling and many connected coordinators.
 4. Real SMS and WhatsApp providers behind the existing signed webhooks.

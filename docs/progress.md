@@ -494,3 +494,14 @@ the tooling's own checks (ruff and mypy are clean on the new scripts). Backend c
 - **4.4 stays unticked:** the real embedding model and a paid language model were never run.
 - Tamil text has not been reviewed by a native speaker; the load tests used the fake AI provider;
   nothing was load-tested on AWS.
+
+### The language model evaluation (2026-12-23)
+
+- **Not run on Claude:** the Anthropic console showed a $0 balance, and a Claude Pro subscription does
+  not pay for the API. The key worked, and the call was refused for credit. Nothing was spent.
+- **Run on a local model instead:** `llama3.1:8b` through Ollama, on the 50-message slice
+  (ADR-032). The first run found almost nothing because the request left most fields optional; with
+  every field required the model is level with the keyword rules on vulnerable people, ahead on
+  critical recall and behind on needs and urgency. Details and caveats: [results.md](results.md#language-model-evaluation-phase-9).
+- **Open:** Claude, all 330 messages, and a real embedder. The Anthropic provider has still never
+  made a real call, and may need `temperature` removed.

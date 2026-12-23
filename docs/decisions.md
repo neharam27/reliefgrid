@@ -492,3 +492,21 @@ recorded here.
 - **Consequences:** reports that arrive just after the queue returns may wait for the sweeper
   instead of going straight in (up to the 10 s cooldown's worth). The thresholds are constants, not
   settings; nothing needed them to be tunable yet.
+
+## ADR-032: the OpenAI-style provider can talk to a server on this machine, and requires every field
+
+- **Context:** the plan asked for a real language model scored against the keyword baseline.
+  Anthropic's API needs paid credits the account does not have, but Ollama is installed with
+  `llama3.1:8b`, and it speaks the OpenAI chat protocol.
+- **Decision:** `OPENAI_BASE_URL` (default OpenAI) and `LLM_TIMEOUT_SECONDS` (default 20) are
+  settings, so `LLM_PROVIDER=openai` works against any server with that protocol, and the evaluation
+  runner treats a model served from localhost as free (no `--confirm-paid`). The request now lists
+  every property of the extraction schema as required; null is still a valid answer. The answer is
+  validated with Pydantic exactly as before.
+- **Why required:** with only three required fields, the 8B model returned just those on every
+  message (needs F1 0.04). With all required it reached 0.75. Optional fields are fine for a model
+  that is forced to call a tool; they are not for one that is forced to fit a schema.
+- **Consequences:** a local model on a CPU takes 20 s or more a message, so a full 330-message run
+  is hours; the comparison is on the fixed 50-message slice. The Anthropic provider is unchanged and
+  has still never been run against the real API. It sends `temperature: 0`, which the Haiku 5.5
+  documentation says to omit, so it may need a change when it is first run.

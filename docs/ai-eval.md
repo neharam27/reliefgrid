@@ -25,6 +25,36 @@ Latest run shown in the charts: **fake + fake embeddings**, 330 messages.
 
 ![Scores by field](media/ai-eval-fields.png)
 
+### A language model on a sample
+
+The same 50 messages (a fixed slice of the set), read two ways. The model's own run is in
+`results/`, and the details of how it was run are in [results.md](results.md). The duplicate score
+uses the fake embedder in every column, so it does not measure the model: it compares the
+summaries each reader wrote, which is why it is 1.000 for one and 0.000 for the other.
+
+| Score | keyword rules | llama3.1:8b (this machine) |
+| --- | --- | --- |
+| Needs found | 0.950 | 0.746 |
+| Vulnerable people | 0.985 | 0.985 |
+| Spam | 1.000 | 1.000 |
+| People count | 0.954 | 0.907 |
+| Water level | 0.884 | 0.861 |
+| Location | 1.000 | 1.000 |
+| Urgency | 0.940 | 0.860 |
+| Critical recall | 0.850 | 0.900 |
+| Duplicates (pair F1) | 1.000 | 0.000 |
+
+| Reader | Median per message | 95th percentile | Messages that failed |
+| --- | --- | --- | --- |
+| keyword rules | 0.0 s | 0.0 s | 0 |
+| llama3.1:8b (this machine) | 23.4 s | 36.2 s | 0 |
+
+Two cautions. The keyword rules were written while looking at this set, so their scores are
+the best they will ever look. And the model's first run, which left every field except three
+optional in the schema, found almost nothing (needs F1 0.04): a small model told only to fit
+the schema leaves optional fields out. Listing every field as required fixed it. That first run is
+kept in `results/history/`.
+
 ### Urgency
 
 Urgency is never the model's decision. It comes from ten fixed rules (`ai/urgency_rules.py`) applied
@@ -107,8 +137,8 @@ two to four times in different words and languages.
 - The fake embedder hashes character trigrams. It cannot tell two incidents in one street apart as well
   as a real embedding model, so its duplicate precision is low. Run with `--embedder fastembed`
   for the number that matters.
-- Real providers have not been scored yet: that needs paid calls (Anthropic, OpenAI) or a model
-  download (fastembed), and is done only after it is agreed.
+- Only one language model has been scored, and only on a slice (see above). Anthropic's own API
+  was not: it needs paid credits. The real embedding model (fastembed) was not run either.
 
 ## Reproduce
 

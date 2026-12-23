@@ -64,6 +64,10 @@ class Settings(BaseSettings):
     llm_model: str = "claude-haiku-5-5"
     anthropic_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None
+    # Any server that speaks the OpenAI chat API works, for example Ollama on this machine
+    # (http://127.0.0.1:11434/v1). A local model on a CPU is slow, so the wait is a setting too.
+    openai_base_url: str = "https://api.openai.com/v1"
+    llm_timeout_seconds: float = 20.0
 
     embedder: Literal["fake", "fastembed", "openai"] = "fake"
     geocoder: Literal["gazetteer", "nominatim"] = "gazetteer"
