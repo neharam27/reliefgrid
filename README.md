@@ -355,7 +355,8 @@ What is not done, in the order I would do it:
 1. Score Claude (needs API credits) and a real embedding model. A local 8B model has been compared
    with the keyword rules on all 330 messages, see the results. The Anthropic provider was corrected
    from the API documentation but has still never made a real call.
-2. Have a native Tamil speaker review the Tamil text in the screens and the message samples.
+2. Have a native Tamil speaker review the Tamil text in the screens and the message samples. The
+   sheets and a safe way to apply the corrections are ready, see [docs/i18n.md](docs/i18n.md#getting-it-reviewed).
 3. Load-test the deployed stack, with autoscaling and many connected coordinators.
 4. Real SMS and WhatsApp providers behind the existing signed webhooks.
 

@@ -510,4 +510,8 @@ the tooling's own checks (ruff and mypy are clean on the new scripts). Backend c
 - **Anthropic provider fixed from the docs (ADR-033):** it no longer sends `temperature`, it does not
   force a tool call on the models that reject one, and it names a refusal. It has still never made a
   real call, so this is checked against recorded-shape tests only.
+- **Tamil review made ready:** `docs/review/` has a sheet of all 741 screen strings (the 230 urgent
+  ones first) and one of the 82 Tamil evaluation messages, and `scripts/tamil_review.py apply` takes
+  a reviewer's corrections into `ta.json` or refuses all of them if one would break a placeholder.
+  A native speaker has still not looked at any of it.
 - **Open:** Claude and a real embedder.
