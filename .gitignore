@@ -44,6 +44,9 @@ docker-compose.override.yml
 
 # AI evaluation: partial runs are throwaway, the full runs are committed
 backend/ai/eval/results/*_limit*.json
+# The two runs that docs/ai-eval.md compares on the same 50 messages.
+!backend/ai/eval/results/fake_fake_limit50.json
+!backend/ai/eval/results/openai_fake_limit50.json
 
 # Volunteers' photos kept by a local run
 uploads/
