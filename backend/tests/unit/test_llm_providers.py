@@ -70,7 +70,52 @@ async def test_anthropic_asks_for_a_forced_tool_call_and_returns_the_extraction(
     assert body["tools"][0]["input_schema"]["properties"]["need_types"]
     assert "untrusted data" in body["system"]
     assert body["messages"][0]["content"].startswith("<message>Velachery")
-    assert body["temperature"] == 0
+    # Haiku 5.5 and API version 2026-10-21 reject sampling parameters.
+    assert not {"temperature", "top_p", "top_k"} & body.keys()
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    "model",
+    ["claude-sonnet-5-6", "claude-opus-5-5", "claude-fable-5-2", "claude-mythos-5-1"],
+)
+async def test_anthropic_does_not_force_a_tool_call_on_models_that_reject_it(model: str) -> None:
+    route = respx.post(ANTHROPIC_URL).mock(return_value=anthropic_reply())
+
+    result = await AnthropicProvider("k", model).extract("Velachery 4 peru")
+
+    assert result.people_count == 4
+    body: dict[str, Any] = json.loads(route.calls.last.request.content)
+    assert body["tool_choice"] == {"type": "auto"}
+    assert "calling the record_extraction tool" in body["messages"][0]["content"]
+    assert body["max_tokens"] > 1024  # room to think first
+    assert "temperature" not in body
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    "model", ["claude-haiku-5-5", "claude-haiku-4-5-20251001", "claude-opus-5"]
+)
+async def test_anthropic_forces_the_tool_call_where_it_is_accepted(model: str) -> None:
+    route = respx.post(ANTHROPIC_URL).mock(return_value=anthropic_reply())
+
+    await AnthropicProvider("k", model).extract("Velachery 4 peru")
+
+    body: dict[str, Any] = json.loads(route.calls.last.request.content)
+    assert body["tool_choice"] == {"type": "tool", "name": "record_extraction"}
+    assert "calling the record_extraction tool" not in body["messages"][0]["content"]
+
+
+@respx.mock
+async def test_anthropic_names_a_refusal_instead_of_calling_it_a_missing_tool_call() -> None:
+    respx.post(ANTHROPIC_URL).mock(
+        return_value=httpx.Response(
+            200,
+            json={"content": [], "stop_reason": "refusal", "stop_details": {"category": "bio"}},
+        )
+    )
+    with pytest.raises(ProviderError, match=r"declined the request.*bio"):
+        await AnthropicProvider("k", "claude-haiku-5-5").extract("text")
 
 
 @respx.mock

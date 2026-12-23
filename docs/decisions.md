@@ -508,6 +508,21 @@ recorded here.
   that is forced to call a tool; they are not for one that is forced to fit a schema.
 - **Consequences:** a local model on a CPU takes 25 s or more a message, so a full 330-message run
   is about 3 hours; the runner has `--checkpoint` to save each message and resume after an
-  interruption. The Anthropic provider is unchanged and
-  has still never been run against the real API. It sends `temperature: 0`, which the Haiku 5.5
-  documentation says to omit, so it may need a change when it is first run.
+  interruption.
+
+## ADR-033: the Anthropic provider follows the current API documentation
+
+- **Context:** the provider was written from memory and never run, because the account has no
+  credits. Reading the current documentation found three problems for the default model
+  (`claude-haiku-5-5`) and its neighbours.
+- **Decision:** (1) `temperature` is no longer sent: Haiku 5.5 says to omit it and API version
+  2026-10-21 returns a 400 for it. The version header stays `2023-06-01`, which still works.
+  (2) A forced tool call returns a 400 on Sonnet 5.5 and 5.6, Opus 5.5 and 5.6, Fable 5.1 and 5.2
+  and Mythos 5.1 and 5.2, so for those models `tool_choice` is `auto`, the message says to call the
+  tool, and `max_tokens` is 4096 because thinking counts towards it. Haiku 5.5 and the other models
+  keep the forced call. (3) `stop_reason: "refusal"`, which arrives as a normal 200, becomes an
+  error that names the category instead of "no tool call".
+- **Consequences:** the model list is a prefix list in `ai/providers/anthropic.py` that will go
+  stale as models are released; a new model that rejects forced calls will fail with a 400 until it
+  is added. All of this is checked only against recorded-shape tests, not the live API. Dropping
+  `temperature` also means answers are no longer pinned to the same output for the same message.

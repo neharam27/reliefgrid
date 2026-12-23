@@ -507,5 +507,7 @@ the tooling's own checks (ruff and mypy are clean on the new scripts). Backend c
 - **The first full attempt was lost** at message 175 when the session ended and killed the process;
   the runner saved nothing until the end. It now has `--checkpoint`, saved per message and resumable,
   with a test. The second attempt took about 3 hours.
-- **Open:** Claude and a real embedder. The Anthropic provider has still never made a real call, and
-  may need `temperature` removed.
+- **Anthropic provider fixed from the docs (ADR-033):** it no longer sends `temperature`, it does not
+  force a tool call on the models that reject one, and it names a refusal. It has still never made a
+  real call, so this is checked against recorded-shape tests only.
+- **Open:** Claude and a real embedder.

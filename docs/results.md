@@ -285,8 +285,8 @@ What it shows, and what it does not:
   those three and left out every need, vulnerable person, water level and place (needs F1 0.04 on
   50 messages), even when its own evidence field quoted "need a boat". Listing every field as
   required (null is still allowed) fixed it. The change is in `ai/providers/openai.py` with a test,
-  and the first run is kept in `backend/ai/eval/results/history/`. The Anthropic provider uses forced
-  tool calls, a different mechanism, and was not run, so I cannot say whether it needs the same.
+  and the first run is kept in `backend/ai/eval/results/history/`. The Anthropic provider uses a
+  tool call, a different mechanism, and was not run, so I cannot say whether it needs the same.
 - **The duplicate score is not a model result.** With the fake embedder it compares the summaries
   each reader wrote, not a real embedding of the report, and the model's differently worded
   summaries never match (recall 0.01). No real embedder was run: `nomic-embed-text` is installed but
