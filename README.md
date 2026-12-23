@@ -249,11 +249,11 @@ pytest with testcontainers, Playwright, Vitest.
 
 ## Testing
 
-- **790 backend tests** against real Postgres, Redis and a real queue in throwaway containers;
+- **807 backend tests** against real Postgres, Redis and a real queue in throwaway containers;
   they include a test that checks every route against every role, and the idempotency, redelivery
   and concurrent-claim tests.
-- **174 frontend unit tests** and **22 browser tests** (desktop and mobile, including offline mode and
-  an accessibility scan with no serious violations).
+- **174 frontend unit tests** and **27 browser tests** (desktop, mobile, the flood replay and offline
+  mode, including an accessibility scan with no serious violations).
 - An AI evaluation on 330 labelled messages ([docs/ai-eval.md](docs/ai-eval.md)).
 - Load and failure-injection tests in [`loadtest/`](loadtest): `.\scripts\dev.ps1 loadtest` runs
   the 10-minute scenario on its own stack.
@@ -300,9 +300,9 @@ uv run --directory backend pytest
 
 The frontend needs [Node 20](https://nodejs.org/) and pnpm (`npm install -g pnpm@9`). Install once
 with `pnpm install` in `frontend/`. On Windows, keep the checkout in a short path such as
-`C:\src\reliefgrid`: pnpm's folder names are long and a deep path goes over the 260-character limit. For fast edits, run the Vite server on your machine against
-the stack in Docker (first run `docker compose stop frontend`; the app is then at
-<http://localhost:5173>):
+`C:\src\reliefgrid`: pnpm's folder names are long and a deep path goes over the 260-character
+limit. For fast edits, run the Vite server on your machine against the stack in Docker (first run
+`docker compose stop frontend`; the app is then at <http://localhost:5173>):
 
 ```powershell
 cd frontend
@@ -316,8 +316,9 @@ pnpm install
 pnpm dev
 ```
 
-The browser tests drive a running, seeded stack. The offline ones build the app first. They use a blank map style, so they never ask a
-public tile server for anything, and they use Edge on Windows (set `PW_CHANNEL` to use another):
+The browser tests drive a running, seeded stack. The offline ones build the app first. They use a
+blank map style, so they never ask a public tile server for anything, and they use Edge on Windows
+(set `PW_CHANNEL` to use another):
 
 ```powershell
 pnpm e2e
@@ -337,20 +338,23 @@ set these in `.env` (see `.env.example`):
 
 | Setting | Values | Notes |
 |---|---|---|
-| `LLM_PROVIDER` | `fake`, `anthropic`, `openai` | the last two need `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` |
+| `LLM_PROVIDER` | `fake`, `anthropic`, `openai` | the last two need `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`. `openai` also works with a model on your own machine (Ollama, for example): set `OPENAI_BASE_URL=http://127.0.0.1:11434/v1`, any `OPENAI_API_KEY`, and `LLM_MODEL=llama3.1:8b`. The `anthropic` provider has never made a real call (no credits), see [ADR-033](docs/decisions.md) |
 | `EMBEDDER` | `fake`, `fastembed`, `openai` | `fastembed` works only when the backend runs outside Docker: `uv sync --extra embeddings` (downloads a model). The Docker image does not include it yet |
 | `GEOCODER` | `gazetteer`, `nominatim` | `nominatim` adds OpenStreetMap search, 1 request a second, cached |
 
 Score the pipeline on the 330 labelled messages with
 `uv run python -m ai.eval.run_eval --provider fake` (in `backend/`). A paid provider asks for
-`--confirm-paid`, because it makes one call per message.
+`--confirm-paid`, because it makes one call per message. A model on your own machine is free but slow
+(about 25 seconds a message, so 330 messages take around 3 hours); add
+`--checkpoint ai/eval/results/<name>.rows.jsonl` and an interrupted run carries on where it stopped.
 
 ## Roadmap
 
 What is not done, in the order I would do it:
 
 1. Score Claude (needs API credits) and a real embedding model. A local 8B model has been compared
-   with the keyword rules on all 330 messages, see the results.
+   with the keyword rules on all 330 messages, see the results. The Anthropic provider was corrected
+   from the API documentation but has still never made a real call.
 2. Have a native Tamil speaker review the Tamil text in the screens and the message samples.
 3. Load-test the deployed stack, with autoscaling and many connected coordinators.
 4. Real SMS and WhatsApp providers behind the existing signed webhooks.
