@@ -212,3 +212,28 @@ def test_main_exports_applies_and_reports_problems(
     err = capsys.readouterr().err
     assert "camp.left: placeholders must be exactly" in err
     assert "ta.json was not changed" in err
+
+
+def test_every_question_points_at_a_real_screen_string() -> None:
+    """A renamed key would silently drop its question from the sheet."""
+    if not (review.LOCALES / "en.json").exists():  # pragma: no cover - backend checked out alone
+        pytest.skip("no frontend directory")
+    keys = {row["key"] for row in review.ui_rows()}
+    assert set(review.QUESTIONS) <= keys, sorted(set(review.QUESTIONS) - keys)
+    asked = [row for row in review.ui_rows() if row["question_for_you"]]
+    assert len(asked) == len(review.QUESTIONS)
+
+
+def test_a_question_travels_with_its_row(tmp_path: Path) -> None:
+    folder = tmp_path / "loc"
+    folder.mkdir()
+    (folder / "en.json").write_text(json.dumps({"urgency": {"high": "High", "x": "X"}}))
+    (folder / "ta.json").write_text(
+        json.dumps({"urgency": {"high": "அவசரம்", "x": "எக்ஸ்"}}, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    rows = {row["key"]: row for row in review.ui_rows(folder)}
+
+    assert "same word" in rows["urgency.high"]["question_for_you"]
+    assert rows["urgency.x"]["question_for_you"] == ""

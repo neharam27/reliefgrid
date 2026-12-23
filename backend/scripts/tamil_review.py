@@ -39,13 +39,116 @@ HIGH = {
 LOW = {"admin", "sim", "replay", "stats", "cluster", "shortcuts", "palette", "layers"}
 
 UI_COLUMNS = [
-    "priority", "key", "english", "tamil", "keep_these",
+    "priority", "key", "english", "tamil", "question_for_you", "keep_these",
     "ok_yes_or_no", "suggested_tamil", "comment",
 ]  # fmt: skip
 MESSAGE_COLUMNS = [
     "id", "tamil_message", "place", "needs", "vulnerable", "natural_yes_or_no", "better_tamil",
     "comment",
 ]  # fmt: skip
+
+
+def _same(*keys: str, note: str) -> dict[str, str]:
+    return dict.fromkeys(keys, note)
+
+
+# Questions a consistency check of the Tamil raised and that only a Tamil speaker can answer.
+# The check found nothing to fix on its own: the main terms are used the same way everywhere and no
+# informal "you" forms appear. These are places where the wording itself is in doubt.
+QUESTIONS: dict[str, str] = {
+    **_same(
+        "urgency.high",
+        "drawer.label.urgency",
+        "requests.urgency",
+        note="The level 'High' and the heading 'Urgency' are the same word (அவசரம்), so a column "
+        "headed அவசரம் can show the value அவசரம். Is there a better word for one of them?",
+    ),
+    **_same(
+        "urgency.medium",
+        "urgency.low",
+        note="Are நடுத்தரம் and குறைவு natural for 'Medium' and 'Low' urgency? குறைவு can also "
+        "mean 'shortage'.",
+    ),
+    **_same(
+        "review.request",
+        "cluster.report",
+        "report.send",
+        note="கோரிக்கை is used for both 'request' (the stored record) and 'report' (what a person "
+        "sends): 33 strings. Is one word right for both, or should they differ?",
+    ),
+    **_same(
+        "common.dismiss",
+        "camp.removeConfirm",
+        note="Both are நீக்கு, but 'Dismiss' closes a notice and 'Remove' deletes something. "
+        "Should they differ?",
+    ),
+    **_same(
+        "common.tryAgain",
+        "admin.retry",
+        note="'Try again' is written two ways: polite மீண்டும் முயற்சிக்கவும் and the noun "
+        "மீண்டும் முயற்சி. Which one?",
+    ),
+    **_same(
+        "report.send",
+        "report.continue",
+        "task.call",
+        "common.save",
+        "common.close",
+        note="Most buttons are bare commands (அனுப்பு, சேமி, மூடு), which is common on Tamil "
+        "buttons, but four strings elsewhere use the polite form (…ங்கள்). Should buttons the "
+        "public sees, like this one, be polite? Or is bare right for every button?",
+    ),
+    **_same(
+        "landing.tryTitle",
+        "drawer.chooseVolunteer",
+        "replay.watch",
+        note="This one uses the polite form (…ங்கள்) while most buttons are bare commands. "
+        "Which register should the app use throughout?",
+    ),
+    **_same(
+        "water.ankle",
+        "water.knee",
+        note="Written in two words (கணுக்கால் அளவு), but waist and chest are one word "
+        "(இடுப்பளவு, மார்பளவு). Which spelling?",
+    ),
+    "task.directions": "வழி alone for 'Directions' (to the place): is it clear, or is another "
+    "word better?",
+    **_same(
+        "need.water",
+        "evidence.water",
+        "task.waterLabel",
+        note="The need is குடிநீர் (drinking water) but the same word elsewhere is தண்ணீர் "
+        "(water). Intended: the need is drinking water. Is that right?",
+    ),
+    **_same(
+        "explain.location",
+        "drawer.place",
+        "evidence.place",
+        "task.where",
+        note="Location, Place and Where are all இடம். Fine, or should any differ?",
+    ),
+    **_same(
+        "stats.chart",
+        "coord.map",
+        note="'Chart' and 'Map' are both வரைபடம். Is that clear, or is there a better word for "
+        "chart?",
+    ),
+    **_same(
+        "landing.steps.ai.title",
+        "explain.title",
+        note="'AI' is written in English letters, with Tamil endings (AI-க்கு). Would readers "
+        "understand it, or should it be செயற்கை நுண்ணறிவு?",
+    ),
+    "task.claim": "'Claim this task' became ஏற்றுக்கொள் ('accept'). The meaning is 'take this "
+    "job so nobody else does'. Is 'accept' clear enough?",
+    **_same(
+        "admin.state",
+        "admin.system",
+        note="State and Status are both நிலை; System and Organisation are both அமைப்பு. "
+        "(Admin screens only.)",
+    ),
+}
+
 PLACEHOLDER = re.compile(r"\{\{[^}]+\}\}")
 
 
@@ -81,6 +184,7 @@ def ui_rows(locales: Path | None = None) -> list[dict[str, str]]:
             "key": key,
             "english": text,
             "tamil": tamil[key],
+            "question_for_you": QUESTIONS.get(key, ""),
             "keep_these": " ".join(placeholders(text)),
             "ok_yes_or_no": "",
             "suggested_tamil": "",
