@@ -431,10 +431,11 @@ recorded here.
     using Container Insights' `RunningTaskCount`, so the minimum is 1 (a divide by zero otherwise).
     Dev workers run on Fargate Spot: an interrupted worker's message returns to the queue.
   - **The budget and bootstrap use local state** (gitignored), applied first and separately.
-- **Consequences:** nothing is applied yet; `terraform validate` and Checkov pass in CI, which proves
-  the configuration is well formed and passes policy, not that it works on AWS. Whether the whole stack
-  starts and the app works through CloudFront is what the approved `dev` apply will show. A forgotten
-  dev stack costs about 3.60 USD a day, so teardown is part of the procedure.
+- **Consequences:** `terraform validate` and Checkov pass in CI, which proves the configuration is
+  well formed and passes policy, not that it works on AWS. The `dev` stack was then applied once to a
+  real account (2026-12-22, 130 resources), worked through CloudFront, and was destroyed the same day;
+  what that apply found is in `docs/progress.md`. A forgotten dev stack costs about 3.60 USD a day, so
+  teardown is part of the procedure.
 
 ## ADR-029: three changes to the app so that it runs on AWS
 
