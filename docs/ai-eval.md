@@ -11,17 +11,17 @@ compares. Nothing here touches the database.
 
 Latest run shown in the charts: **llama3.1:8b + fake embeddings**, 330 messages.
 
-| Score | keyword rules + fake embeddings | llama3.1:8b + fake embeddings |
-| --- | --- | --- |
-| Needs found | 0.929 | 0.773 |
-| Vulnerable people | 0.938 | 0.942 |
-| Spam | 1.000 | 0.959 |
-| People count | 0.949 | 0.925 |
-| Water level | 0.925 | 0.895 |
-| Location | 0.993 | 0.993 |
-| Urgency | 0.909 | 0.849 |
-| Critical recall | 0.864 | 0.907 |
-| Duplicates (pair F1) | 0.766 | 0.021 |
+| Score | keyword rules + fake embeddings | keyword rules + fastembed embeddings | llama3.1:8b + fake embeddings |
+| --- | --- | --- | --- |
+| Needs found | 0.929 | 0.929 | 0.773 |
+| Vulnerable people | 0.938 | 0.938 | 0.942 |
+| Spam | 1.000 | 1.000 | 0.959 |
+| People count | 0.949 | 0.949 | 0.925 |
+| Water level | 0.925 | 0.925 | 0.895 |
+| Location | 0.993 | 0.993 | 0.993 |
+| Urgency | 0.909 | 0.909 | 0.849 |
+| Critical recall | 0.864 | 0.864 | 0.907 |
+| Duplicates (pair F1) | 0.766 | 0.742 | 0.021 |
 
 ![Scores by field](media/ai-eval-fields.png)
 
@@ -29,8 +29,9 @@ Two cautions about the columns. The keyword rules were written while looking at 
 set, so their scores are the best they will ever look. And the model's first run, which left every
 field except three optional in the schema, found almost nothing (needs F1 0.04 on 50 messages): a
 small model told only to fit the schema leaves optional fields out. Listing every field as required
-fixed it. That first run is kept in `results/history/`. The duplicate score uses the fake embedder
-in every column, so it compares the summaries each reader wrote, not a real embedding model.
+fixed it. That first run is kept in `results/history/`. A column that says "fake embeddings" scores
+duplicates by the words in each reader's summary, not their meaning, which is why the model scores
+0.02 there. What is embedded is the reader's English summary and the place, not the raw message.
 
 
 ### Urgency
@@ -75,6 +76,14 @@ pipeline applies to such reports (0.90). Two map pins need only
 Scored on every pair of generated messages
 (92 pairs really are the same incident).
 
+| Run | Precision | Recall | F1 at 0.90 | Best F1 on any cut-off scored |
+| --- | --- | --- | --- | --- |
+| keyword rules + fake embeddings | 0.75 | 0.78 | 0.766 | 0.795 (at 0.95) |
+| keyword rules + fastembed embeddings | 0.71 | 0.78 | 0.742 | 0.777 (at 0.95) |
+| llama3.1:8b + fake embeddings | 1.00 | 0.01 | 0.021 | 0.265 (at 0.60) |
+
+The last column picks the best cut-off after seeing these answers, so it flatters every run alike.
+
 ![Duplicate cut-off](media/ai-eval-dedup.png)
 
 ### Speed and cost
@@ -82,6 +91,7 @@ Scored on every pair of generated messages
 | Run | Median per message | 95th percentile | Cost per 1,000 messages |
 | --- | --- | --- | --- |
 | keyword rules + fake embeddings | 9 ms | 18 ms | free |
+| keyword rules + fastembed embeddings | 12 ms | 18 ms | free |
 | llama3.1:8b + fake embeddings | 24683 ms | 46930 ms | free |
 
 Time is for extract, locate, embed and score, without the queue or database. The cost is an

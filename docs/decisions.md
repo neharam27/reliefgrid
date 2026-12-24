@@ -199,8 +199,8 @@ recorded here.
     (`ai_evidence`, `geocode_source`, migration 0003) so the explain panel can show them later.
   - Pipeline steps are published as `pipeline.step` events only when `DEMO_MODE` is on.
 - **Consequences:** a wrong extraction can lower urgency but never invent it from an instruction.
-  The 0.85 cut-off was chosen for real embeddings; the fake embedder is noisier (see
-  [ai-eval.md](ai-eval.md)), so its duplicate precision is low.
+  The 0.85 cut-off was chosen for real embeddings, on the expectation that the fake embedder is
+  noisier. Scored later with a real model, it was not (ADR-034).
 
 ## ADR-017: merging duplicates
 
@@ -394,8 +394,8 @@ recorded here.
     needed" are still not requests.
 - **Consequences:** fewer false "possible duplicate" flags in the review queue, and some true area-only
   repeats are no longer caught; a coordinator can still merge them by hand (ADR-017). The numbers
-  come from the fake embedder, which separates close incidents poorly; a real embedding may want a
-  different value, which is why it is a setting. No real embedding has been scored yet.
+  come from the fake embedder. A real embedding was scored later and was no better, with the
+  same best cut-off (ADR-034); the value stays a setting.
 
 ## ADR-028: the AWS shape (one origin, no NAT, nothing public but CloudFront)
 
@@ -526,3 +526,26 @@ recorded here.
   stale as models are released; a new model that rejects forced calls will fail with a 400 until it
   is added. All of this is checked only against recorded-shape tests, not the live API. Dropping
   `temperature` also means answers are no longer pinned to the same output for the same message.
+
+## ADR-034: a real embedding model was scored, and it did not improve duplicate detection
+
+- **Context:** the documents expected a real embedding model to separate close incidents better than
+  the hashing "fake" embedder (ADR-016, ADR-027). It had never been run. The project's own model,
+  `paraphrase-multilingual-MiniLM-L12-v2` (384 numbers, so the database column fits), was run through
+  `ai.eval.run_eval --embedder fastembed` on all 330 messages with the keyword reader. fastembed
+  downloaded a quantized build, 241 MB on disk in the system temp folder.
+- **Result:** no gain. At the 0.90 cut-off in use, duplicate pair F1 is 0.742 (precision 0.71,
+  recall 0.78) against 0.766 for the fake embedder. At 0.85, precision is 0.48 against 0.49. The
+  best cut-off for both is 0.95 (F1 0.777 against 0.795), and at 0.98 they are identical.
+- **Probable reason, not tested:** what is embedded is the reader's English summary plus the place
+  name, not the raw message. With the keyword reader those summaries are near-identical for one
+  incident however it was first written, so word overlap does most of the work and a model that
+  understands meaning has little to add.
+- **Not covered:** the real embedder with the language model's summaries. The fake embedder scores
+  those 0.02 because the model words each summary differently, so this is where a model of meaning
+  could matter. It needs another full run of the language model, about 3 hours.
+- **Decision:** nothing changes. The cut-off stays 0.90 and the default embedder stays `fake`;
+  `fastembed` stays optional and out of the Docker image.
+- **Consequences:** the earlier statement that a real embedding "should improve" duplicate
+  precision was wrong for this setup. The 0.90 cut-off is now measured with two embedders and is
+  not far from the best on either.

@@ -63,6 +63,8 @@ A report posted to the API is readable on a coordinator's dashboard, in a second
 330 labelled messages (English, Tanglish, Tamil, spam) scored with the fake provider and fake embedder:
 needs F1 0.93, location 0.99, spam F1 1.00, urgency 0.91, critical recall 0.86, duplicate pair F1 0.77
 (at the stricter cut-off for area-only reports, ADR-027; it was 0.64 at 0.85).
+With the real multilingual embedding model instead of the fake one (fastembed, 330 messages, keyword
+reader) duplicate pair F1 is 0.74 at the same cut-off: no better (ADR-034).
 These show that the harness works and give CI something to guard; they are not a claim about a real
 model. Method, charts and caveats are in [ai-eval.md](ai-eval.md).
 
@@ -289,8 +291,9 @@ What it shows, and what it does not:
   tool call, a different mechanism, and was not run, so I cannot say whether it needs the same.
 - **The duplicate score is not a model result.** With the fake embedder it compares the summaries
   each reader wrote, not a real embedding of the report, and the model's differently worded
-  summaries never match (recall 0.01). No real embedder was run: `nomic-embed-text` is installed but
-  produces 768 numbers and the database column is fixed at 384, and `fastembed` is still not in the
+  summaries never match (recall 0.01). The real embedder was run only with the keyword reader
+  (F1 0.742 against 0.766, ADR-034). It was not run with the model's summaries, which is where a
+  model of meaning could matter and would take about 3 more hours. `fastembed` is still not in the
   Docker image.
 - **One 8B model, one run.** A bigger model, or Claude, may do much better, and the same model with a
   better prompt for Tanglish might too.

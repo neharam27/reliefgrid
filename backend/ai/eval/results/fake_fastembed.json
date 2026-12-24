@@ -1,0 +1,219 @@
+{
+  "messages": 330,
+  "failures": 0,
+  "need_types": {
+    "precision": 1.0,
+    "recall": 0.8668,
+    "f1": 0.9287,
+    "support": 368
+  },
+  "need_types_by_type": {
+    "evacuation": {
+      "precision": 1.0,
+      "recall": 0.5769,
+      "f1": 0.7317,
+      "support": 52
+    },
+    "food": {
+      "precision": 1.0,
+      "recall": 0.9726,
+      "f1": 0.9861,
+      "support": 73
+    },
+    "medical": {
+      "precision": 1.0,
+      "recall": 0.9844,
+      "f1": 0.9921,
+      "support": 64
+    },
+    "rescue": {
+      "precision": 1.0,
+      "recall": 0.7606,
+      "f1": 0.864,
+      "support": 71
+    },
+    "shelter": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 59
+    },
+    "water": {
+      "precision": 1.0,
+      "recall": 0.8571,
+      "f1": 0.9231,
+      "support": 49
+    }
+  },
+  "vulnerable": {
+    "precision": 1.0,
+    "recall": 0.8835,
+    "f1": 0.9381,
+    "support": 206
+  },
+  "people_count_accuracy": 0.949,
+  "water_level_accuracy": 0.9252,
+  "location_accuracy": 0.9932,
+  "spam": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "support": 36
+  },
+  "urgency_accuracy": 0.9091,
+  "urgency_under_triage_rate": 0.0952,
+  "critical_recall": 0.8644,
+  "urgency_confusion": [
+    [
+      59,
+      1,
+      0,
+      0
+    ],
+    [
+      1,
+      38,
+      1,
+      0
+    ],
+    [
+      6,
+      5,
+      101,
+      0
+    ],
+    [
+      7,
+      3,
+      6,
+      102
+    ]
+  ],
+  "duplicates": {
+    "precision": 0.7059,
+    "recall": 0.7826,
+    "f1": 0.7423,
+    "support": 92,
+    "threshold": 0.9,
+    "gold_pairs": 92
+  },
+  "duplicate_sweep": [
+    {
+      "threshold": 0.5,
+      "precision": 0.0548,
+      "recall": 1.0,
+      "f1": 0.1038,
+      "support": 92
+    },
+    {
+      "threshold": 0.6,
+      "precision": 0.068,
+      "recall": 1.0,
+      "f1": 0.1274,
+      "support": 92
+    },
+    {
+      "threshold": 0.7,
+      "precision": 0.1149,
+      "recall": 1.0,
+      "f1": 0.206,
+      "support": 92
+    },
+    {
+      "threshold": 0.75,
+      "precision": 0.166,
+      "recall": 0.9674,
+      "f1": 0.2834,
+      "support": 92
+    },
+    {
+      "threshold": 0.8,
+      "precision": 0.2575,
+      "recall": 0.9348,
+      "f1": 0.4038,
+      "support": 92
+    },
+    {
+      "threshold": 0.85,
+      "precision": 0.4824,
+      "recall": 0.8913,
+      "f1": 0.626,
+      "support": 92
+    },
+    {
+      "threshold": 0.9,
+      "precision": 0.7059,
+      "recall": 0.7826,
+      "f1": 0.7423,
+      "support": 92
+    },
+    {
+      "threshold": 0.95,
+      "precision": 0.9385,
+      "recall": 0.663,
+      "f1": 0.7771,
+      "support": 92
+    },
+    {
+      "threshold": 0.98,
+      "precision": 0.9833,
+      "recall": 0.6413,
+      "f1": 0.7763,
+      "support": 92
+    }
+  ],
+  "calibration": {
+    "edges": [
+      0.0,
+      0.5,
+      0.7,
+      0.85,
+      1.0001
+    ],
+    "count": [
+      35,
+      1,
+      182,
+      76
+    ],
+    "correct": [
+      0.2,
+      1.0,
+      0.9231,
+      0.9211
+    ]
+  },
+  "by_language": {
+    "en": {
+      "messages": 119,
+      "need_types_f1": 0.903,
+      "location_accuracy": 0.9832
+    },
+    "ta": {
+      "messages": 72,
+      "need_types_f1": 0.9945,
+      "location_accuracy": 1.0
+    },
+    "tanglish": {
+      "messages": 103,
+      "need_types_f1": 0.9068,
+      "location_accuracy": 1.0
+    }
+  },
+  "median_seconds": 0.0115,
+  "p95_seconds": 0.0182,
+  "language_counts": {
+    "tanglish": 114,
+    "ta": 82,
+    "en": 134
+  },
+  "run": {
+    "provider": "fake",
+    "model": "keyword rules",
+    "served_from": "this machine",
+    "embedder": "fastembed",
+    "limit": null,
+    "dataset_messages": 330
+  },
+  "cost_per_1000_usd": 0.0
+}

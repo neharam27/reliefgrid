@@ -107,10 +107,11 @@ Measured on one laptop, with a fake AI provider; the limits are in
 | A report appears on a coordinator's screen | **169 to 429 ms** |
 | Volunteer works offline, reloads, reconnects | **0 changes lost, 0 duplicated** |
 | A real language model against the keyword rules (llama3.1:8b on this laptop, all 330 messages) | Ahead on critical recall (0.91 against 0.86) and under-triage (5.4% against 9.5%), level on vulnerable people, behind on needs (0.77 against 0.93) and urgency (0.85 against 0.91), and poor on Tanglish (0.60 against 0.91). Not Claude: no API credits |
+| Duplicate detection with a real embedding model (multilingual MiniLM, 330 messages, keyword reader) | F1 **0.74** at the 0.90 cut-off: **no better** than the fake embedder (0.77). Not tried on the language model's summaries |
 | Backend test coverage | **95.7%** of 5,350 statements; each of the five target packages is above 85% |
 
-Not measured, and said so in the results: Claude or any hosted model, a real embedding model,
-autoscaling, and load against the deployed AWS stack.
+Not measured, and said so in the results: Claude or any hosted model, a real embedding model
+together with the language model, autoscaling, and load against the deployed AWS stack.
 
 ## Key design decisions
 
@@ -339,7 +340,7 @@ set these in `.env` (see `.env.example`):
 | Setting | Values | Notes |
 |---|---|---|
 | `LLM_PROVIDER` | `fake`, `anthropic`, `openai` | the last two need `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`. `openai` also works with a model on your own machine (Ollama, for example): set `OPENAI_BASE_URL=http://127.0.0.1:11434/v1`, any `OPENAI_API_KEY`, and `LLM_MODEL=llama3.1:8b`. The `anthropic` provider has never made a real call (no credits), see [ADR-033](docs/decisions.md) |
-| `EMBEDDER` | `fake`, `fastembed`, `openai` | `fastembed` works only when the backend runs outside Docker: `uv sync --extra embeddings` (downloads a model). The Docker image does not include it yet |
+| `EMBEDDER` | `fake`, `fastembed`, `openai` | `fastembed` works only when the backend runs outside Docker: `uv sync --extra embeddings` (downloads a 241 MB model). The Docker image does not include it yet |
 | `GEOCODER` | `gazetteer`, `nominatim` | `nominatim` adds OpenStreetMap search, 1 request a second, cached |
 
 Score the pipeline on the 330 labelled messages with
@@ -352,8 +353,9 @@ Score the pipeline on the 330 labelled messages with
 
 What is not done, in the order I would do it:
 
-1. Score Claude (needs API credits) and a real embedding model. A local 8B model has been compared
-   with the keyword rules on all 330 messages, see the results. The Anthropic provider was corrected
+1. Score Claude (needs API credits), and the real embedder on the language model's summaries (about
+   3 hours). A local 8B model has been compared with the keyword rules on all 330 messages, and the
+   real embedder has been scored on the keyword rules, see the results. The Anthropic provider was corrected
    from the API documentation but has still never made a real call.
 2. Have a native Tamil speaker review the Tamil text in the screens and the message samples. The
    sheets and a safe way to apply the corrections are ready, see [docs/i18n.md](docs/i18n.md#getting-it-reviewed).

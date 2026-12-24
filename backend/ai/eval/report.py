@@ -136,34 +136,44 @@ def calibration_chart(result: dict[str, Any]) -> None:
     plt.close(fig)
 
 
-def dedup_chart(result: dict[str, Any]) -> None:
-    sweep = result["duplicate_sweep"]
-    xs = [s["threshold"] for s in sweep]
-    fig, ax = plt.subplots(figsize=(6.4, 3.8), dpi=160)
-    for key, colour in (("precision", SERIES[0]), ("recall", SERIES[1]), ("f1", SERIES[2])):
-        ys = [s[key] for s in sweep]
-        ax.plot(xs, ys, color=colour, linewidth=2, marker="o", markersize=5,
-                markeredgecolor="white", markeredgewidth=1.5)  # fmt: skip
-        ax.text(xs[-1] + 0.006, ys[-1], key, color=INK, fontsize=8, va="center")
-    ax.axvline(result["duplicates"]["threshold"], color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
-    ax.text(
-        result["duplicates"]["threshold"] - 0.004,
-        0.04,
-        "in use",
-        ha="right",
-        color=MUTED,
-        fontsize=8,
-    )
-    ax.set_xlim(min(xs) - 0.01, max(xs) + 0.06)
+def dedup_chart(results: list[dict[str, Any]]) -> None:
+    fig, ax = plt.subplots(figsize=(6.8, 4.0), dpi=160)
+    for index, result in enumerate(results):
+        sweep = result["duplicate_sweep"]
+        ax.plot(
+            [t["threshold"] for t in sweep],
+            [t["f1"] for t in sweep],
+            color=SERIES[index],
+            linewidth=2,
+            marker="o",
+            markersize=5,
+            markeredgecolor="white",
+            markeredgewidth=1.5,
+            label=label_of(result),
+        )
+    in_use = results[-1]["duplicates"]["threshold"]
+    ax.axvline(in_use, color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
+    ax.text(in_use - 0.004, 0.97, "in use", ha="right", color=MUTED, fontsize=8)
+    xs = [t["threshold"] for t in results[-1]["duplicate_sweep"]]
+    ax.set_xlim(min(xs) - 0.01, max(xs) + 0.01)
     ax.set_ylim(0, 1.05)
     ax.set_xlabel(
         "Similarity needed to call two reports the same incident", color=MUTED, fontsize=9
     )
+    ax.set_ylabel("F1 (higher is better)", color=MUTED, fontsize=9)
     style(ax)
     ax.grid(axis="y", color=GRID, linewidth=1)
     ax.grid(axis="x", visible=False)
+    ax.legend(
+        frameon=False,
+        fontsize=8,
+        labelcolor=MUTED,
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.2),
+        ncol=min(len(results), 2),
+    )
     ax.set_title(
-        "Duplicate detection: the cut-off trades recall for precision",
+        "Duplicate detection at each cut-off, by reader and embedder",
         loc="left",
         color=INK,
         fontsize=11,
@@ -189,8 +199,9 @@ MODEL_NOTE = """Two cautions about the columns. The keyword rules were written w
 set, so their scores are the best they will ever look. And the model's first run, which left every
 field except three optional in the schema, found almost nothing (needs F1 0.04 on 50 messages): a
 small model told only to fit the schema leaves optional fields out. Listing every field as required
-fixed it. That first run is kept in `results/history/`. The duplicate score uses the fake embedder
-in every column, so it compares the summaries each reader wrote, not a real embedding model.
+fixed it. That first run is kept in `results/history/`. A column that says "fake embeddings" scores
+duplicates by the words in each reader's summary, not their meaning, which is why the model scores
+0.02 there. What is embedded is the reader's English summary and the place, not the raw message.
 
 """
 
@@ -296,6 +307,20 @@ def write_document(results: list[dict[str, Any]]) -> None:
         ],
         ("Run", "Median per message", "95th percentile", "Cost per 1,000 messages"),
     )
+    duplicate_table = table(
+        [
+            (
+                label_of(r),
+                f"{r['duplicates']['precision']:.2f}",
+                f"{r['duplicates']['recall']:.2f}",
+                f"{r['duplicates']['f1']:.3f}",
+                f"{max(r['duplicate_sweep'], key=lambda t: t['f1'])['f1']:.3f} "
+                f"(at {max(r['duplicate_sweep'], key=lambda t: t['f1'])['threshold']:.2f})",
+            )
+            for r in results
+        ],
+        ("Run", "Precision", "Recall", "F1 at 0.90", "Best F1 on any cut-off scored"),
+    )
     has_model = any(r["run"]["provider"] != "fake" for r in results)
     # With a language model scored on every message, the slice comparison is redundant.
     sample = "" if has_model else sample_section(sample_runs())
@@ -349,6 +374,10 @@ pipeline applies to such reports ({main["duplicates"]["threshold"]:.2f}). Two ma
 0.85, and one caller's own repeats too; this set has neither, so those are not measured here.
 Scored on every pair of generated messages
 ({main["duplicates"]["gold_pairs"]} pairs really are the same incident).
+
+{duplicate_table}
+
+The last column picks the best cut-off after seeing these answers, so it flatters every run alike.
 
 ![Duplicate cut-off](media/ai-eval-dedup.png)
 
@@ -422,7 +451,7 @@ def main() -> None:
     fields_chart(results)
     urgency_chart(main_result)
     calibration_chart(main_result)
-    dedup_chart(main_result)
+    dedup_chart(results)
     write_document(results)
     print(f"wrote {DOC} and 4 charts in {MEDIA}")
 

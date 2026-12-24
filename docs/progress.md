@@ -158,7 +158,8 @@ Found and fixed while checking:
 Not done: no paid provider (Anthropic, OpenAI) and no downloaded embedding model (fastembed) has been
 scored, so there is no measured number for either. Running them needs the owner's agreement. The
 fake embedder separates close incidents poorly (duplicate precision 0.46 at the 0.85 cut-off), which a
-real embedding should improve.
+real embedding should improve. *(Later measured, ADR-034: it did not. The real model's precision at
+0.85 is 0.48.)*
 
 ### Phase 4 re-check (2026-12-17)
 
@@ -491,7 +492,8 @@ the tooling's own checks (ruff and mypy are clean on the new scripts). Backend c
 
 ### Not done, and why
 
-- **4.4 stays unticked:** the real embedding model and a paid language model were never run.
+- **4.4 stays unticked:** the embedding model is not built into the Docker image, and a paid language
+  model was never run. (The embedding model itself was run later, see below.)
 - Tamil text has not been reviewed by a native speaker; the load tests used the fake AI provider;
   nothing was load-tested on AWS.
 
@@ -517,4 +519,8 @@ the tooling's own checks (ruff and mypy are clean on the new scripts). Backend c
   rows with a question for the reviewer (the level "High" and the heading "Urgency" are the same
   word, "request" and "report" share a word, and so on). No Tamil was changed. A native speaker has
   still not looked at any of it.
-- **Open:** Claude and a real embedder.
+- **A real embedder was scored (ADR-034):** the multilingual MiniLM model through fastembed, on all
+  330 messages with the keyword reader. Duplicate pair F1 is 0.742 at the 0.90 cut-off against 0.766
+  for the fake embedder: no improvement, and the earlier expectation that it would help was wrong.
+  Not yet tried with the language model's summaries, which would take about 3 hours.
+- **Open:** Claude; the real embedder with the language model's summaries; fastembed in the image.
