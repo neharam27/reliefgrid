@@ -9,6 +9,9 @@
 durable intake, reads messy Tamil, English and mixed text with an AI pipeline, and gives
 coordinators, volunteers and relief camps one live picture, including when the phone has no signal.
 
+**[▶ Watch the 5-minute walkthrough on YouTube](https://youtu.be/cfNVaZTfUyw)**: every screen, with
+captions (simulated data, no audio).
+
 ![A simulated flood night, replayed over three minutes on the coordinator map](docs/media/hero.gif)
 
 *A made-up night of about 600 reports across Chennai, replayed in three minutes through the real
